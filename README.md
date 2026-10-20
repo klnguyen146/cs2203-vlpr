@@ -11,7 +11,7 @@ Nhóm:
 
 ## Scope
 
-Mỗi ảnh một xe, một biển số Việt Nam. Ngoài phạm vi: nhiều biển trong một ảnh, biển đặc biệt (quân đội, ngoại giao...), video. Chi tiết: [docs/scope.md](docs/scope.md).
+Một ảnh chụp, có thể thấy một hoặc nhiều biển số Việt Nam — Stage 1 detect **tất cả** biển trong ảnh, không giới hạn 1 biển/ảnh. Ngoài phạm vi: biển đặc biệt (quân đội, ngoại giao...), video. Chi tiết: [docs/scope.md](docs/scope.md).
 
 ## Approach
 

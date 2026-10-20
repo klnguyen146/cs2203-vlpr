@@ -1,34 +1,22 @@
-"""Gộp 5 bộ dataset Phase 1 (plate detection) đã giải nén cục bộ thành 1 pool
-ảnh+label chuẩn YOLO, rồi loại ảnh trùng bằng perceptual hash.
-
-Thứ tự xử lý (ngược lại thứ tự gọi tên "dedup rồi normalize" cho dễ nói, nhưng
-cần normalize trước để có label đi kèm khi copy vào pool, rồi mới hash):
-  1. Với mỗi bộ, với mỗi ảnh có label hợp lệ: chuẩn hoá label về 1 class (plate=0),
-     convert OBB -> bbox thường nếu cần (lpr.labels), copy ảnh+label vào
-     <out>/raw/images,labels (hàng thô, chưa dedup, để ngoài staging/) với tên có
-     prefix <tên_bộ>__ (tránh đè file trùng tên giữa các bộ, ví dụ nghiaphm20 và
-     ngkhtr có nhiều file tên giống nhau).
-  2. Gộp TẤT CẢ ảnh mọi split (train/val/test/valid) của mọi bộ vào chung 1 pool
-     trước khi dedup -- vì ảnh trùng có thể nằm ở train bộ này, test bộ khác.
-  3. Hash toàn bộ pool bằng phash (lpr.dedup), gom nhóm ảnh trùng/gần trùng.
-  4. Mỗi nhóm chỉ giữ 1 ảnh đại diện (file ảnh lớn nhất trong nhóm, coi là bản
-     nét nhất) + label của ảnh đó, ghi vào <out>/staging/images, <out>/staging/labels
-     -- staging/ chứa các bộ ĐÃ sẵn dạng YOLO, chờ gộp/dedup chung với
-     staging/VNLP_detection (xem scripts/later_vnlp_build_pool.py) trước khi dùng train
-     thật.
-  5. Ghi báo cáo (<out>/report.json, <out>/duplicate_groups.csv) và tự điền vào
-     mục "Deduplication" của docs/dataset_audit.md.
+"""Gộp 7 bộ dataset Phase 1 thành 1 pool ảnh+label chuẩn YOLO (class plate=0),
+loại ảnh trùng bằng phash. Normalize label trước dedup vì cần label đi kèm khi
+copy vào pool; gộp mọi split (train/val/test) trước dedup vì ảnh trùng có thể
+nằm ở split khác nhau giữa các bộ. Không chia train/val/test -- xem 04_split.py.
 
 Chạy: python scripts/phase1_build_pool.py [--raw-root ...] [--out data/phase1_pool]
-Output KHÔNG chia train/val/test -- đó là việc của scripts/04_split.py, chạy
-sau, trên kết quả của script này (để tránh leak giữa các tập).
+Cờ --audit: chỉ kiểm kê raw-root (số ảnh/nhãn/class mỗi bộ), không merge/dedup.
 """
 import argparse
+import collections
 import csv
+import glob
 import json
+import os
 import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
+
+import yaml
 
 from lpr.config import RAW_PHASE1_DIR
 from lpr.dedup import phash_groups
@@ -129,6 +117,47 @@ def build_raw_pool(raw_root, out_raw_images, out_raw_labels, limit_per_dataset=N
     return stats
 
 
+def _audit_count_images(dataset_dir):
+    return [f for ext in IMG_EXTS for f in glob.glob(f"{dataset_dir}/**/*{ext}", recursive=True)]
+
+
+def _audit_count_label_classes(dataset_dir, max_files=2000):
+    """Đọc tối đa max_files file nhãn, đếm: class nào dùng bao nhiêu lần,
+    mỗi dòng nhãn có bao nhiêu cột (5 = khung thường, 9 = khung xoay OBB)."""
+    label_files = glob.glob(f"{dataset_dir}/**/labels/**/*.txt", recursive=True)
+    class_counts, col_counts = collections.Counter(), collections.Counter()
+    for label_file in label_files[:max_files]:
+        for line in open(label_file):
+            parts = line.split()
+            if parts:
+                class_counts[parts[0]] += 1
+                col_counts[len(parts)] += 1
+    return label_files, class_counts, col_counts
+
+
+def _audit_read_class_names(dataset_dir):
+    yaml_files = glob.glob(f"{dataset_dir}/**/*.yaml", recursive=True)
+    if not yaml_files:
+        return None
+    return yaml.safe_load(open(yaml_files[0])).get("names")
+
+
+def audit_raw_datasets(root):
+    """Kiểm kê các bộ dataset thô (số ảnh, loại nhãn, số class) trước khi merge,
+    để điền tay vào docs/dataset_audit.md. Không normalize/copy gì cả."""
+    for dataset_name in sorted(os.listdir(root)):
+        dataset_dir = os.path.join(root, dataset_name)
+        images = _audit_count_images(dataset_dir)
+        label_files, class_counts, col_counts = _audit_count_label_classes(dataset_dir)
+        names = _audit_read_class_names(dataset_dir)
+
+        print(f"\n== {dataset_name}")
+        print(f" ảnh: {len(images)} | file nhãn: {len(label_files)}")
+        print(" số cột/dòng nhãn (5 = khung thường, 9 = khung xoay OBB):", dict(col_counts))
+        print(" số class dùng:", len(class_counts),
+              "| names:", names if not names or len(names) < 40 else f"{len(names)} classes")
+
+
 def dataset_of(path):
     return path.stem.split("__", 1)[0]
 
@@ -196,9 +225,17 @@ def main():
     ap.add_argument("--raw-root", default=RAW_PHASE1_DIR, help="thư mục chứa 5 bộ dataset đã giải nén")
     ap.add_argument("--out", default="data/phase1_dataset_raw", help="thư mục output (images/, labels/)")
     ap.add_argument("--thr-bits", type=int, default=4, help="ngưỡng Hamming distance coi là trùng")
+    ap.add_argument("--audit", action="store_true",
+                    help="chỉ kiểm kê raw-root (số ảnh/nhãn/class mỗi bộ), không merge/dedup")
     args = ap.parse_args()
 
     raw_root = Path(args.raw_root)
+    if args.audit:
+        if not raw_root.is_dir():
+            raise SystemExit(f"Không thấy {raw_root} -- kiểm tra lại --raw-root")
+        audit_raw_datasets(raw_root)
+        return
+
     out_dir = Path(args.out)
     repo_root = Path(__file__).resolve().parents[1]
     if not out_dir.is_absolute():

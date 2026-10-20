@@ -1,6 +1,6 @@
 # Dataset Audit (10 bộ)
 
-Điền sau khi chạy `scripts/01_audit_datasets.py` và xem bằng mắt 20 ảnh/bộ.
+Điền sau khi chạy `python scripts/phase1_build_pool.py --audit` và xem bằng mắt 20 ảnh/bộ.
 
 | Dataset | # Images | Label type | Format | License | Quality | Use? | Stage |
 |---|---|---|---|---|---|---|---|

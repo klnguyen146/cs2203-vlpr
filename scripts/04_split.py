@@ -1,5 +1,5 @@
-"""Chia train/val/test theo nhóm ảnh giống nhau (từ 02_dedup), không chia từng
-ảnh riêng lẻ, để tránh leak giữa các tập. Tỷ lệ 80/10/10."""
+"""Chia train/val/test theo nhóm ảnh đã dedup (phase1_build_pool.dedup_pool),
+không chia từng ảnh riêng lẻ, để tránh leak giữa các tập. Tỷ lệ 80/10/10."""
 import random
 
 
