@@ -1,0 +1,39 @@
+# dữ liệu và kết quả nặng: để trên Drive, không đưa lên Git
+data/*
+!data/.gitkeep
+weights/*
+!weights/.gitkeep
+runs/
+real_test/
+*.pt
+*.onnx
+*.zip
+
+# bí mật và file tạm
+.env
+*.token
+.ipynb_checkpoints/
+__pycache__/
+.DS_Store
+
+# file do AI/agent (Claude Code, Cursor, Copilot...) sinh ra khi làm việc local:
+# giữ ở máy mỗi người, không commit lên repo chung
+.claude/
+CLAUDE.md
+.clauderules
+.cursor/
+.cursorrules
+.windsurfrules
+AGENTS.md
+.aider*
+
+# LaTeX build artifacts
+docs/paper/*.aux
+docs/paper/*.bbl
+docs/paper/*.blg
+docs/paper/*.log
+docs/paper/*.out
+docs/paper/*.synctex.gz
+docs/paper/*.fls
+docs/paper/*.fdb_latexmk
+docs/paper/*.pdf

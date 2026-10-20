@@ -1,0 +1,27 @@
+# Paper (LaTeX)
+
+Template: `IEEEtran` (2-column), mặc định theo thống nhất nhóm — **chờ xác nhận giảng viên**.
+
+## Structure
+
+- `main.tex` — main file, abstract, include các section, bibliography.
+- `sections/` — mỗi file một section: `introduction`, `related_work`, `problem_formulation`, `method`, `experiments`, `discussion`, `limitations`, `conclusion`.
+- `refs.bib` — citations (BibTeX).
+
+## Compile
+
+```bash
+cd docs/paper
+latexmk -pdf main.tex
+# hoặc: pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
+```
+
+## Target Length
+
+6–8 trang (IEEEtran 2-column).
+
+## Writing Convention
+
+Viết dần theo tiến độ code, không dồn cuối:
+- Method (4.2–4.3) viết được ngay sau khi chốt dataset và architecture (Stage 1 xong).
+- Experiments chỉ điền số khi có kết quả thật — không điền placeholder vào bản nộp cuối.
