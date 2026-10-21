@@ -1,6 +1,7 @@
 # Dataset Audit (10 bộ)
 
-Điền sau khi chạy `python scripts/phase1_build_pool.py --audit` và xem bằng mắt 20 ảnh/bộ.
+Điền tay khi gộp/normalize từng bộ dataset thủ công (trước khi đưa vào 1 folder
+chung cho `phase1_build_pool.py`), và xem bằng mắt 20 ảnh/bộ.
 
 | Dataset | # Images | Label type | Format | License | Quality | Use? | Stage |
 |---|---|---|---|---|---|---|---|
