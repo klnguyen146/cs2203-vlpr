@@ -9,6 +9,8 @@ Nhóm:
 
 **Hạn nộp: 27/11/2026** (sản phẩm + slides + paper LaTeX).
 
+**Người mới vào project, bắt đầu từ đây:** [docs/onboarding.md](docs/onboarding.md).
+
 ## Scope
 
 Một ảnh chụp, có thể thấy một hoặc nhiều biển số Việt Nam — Stage 1 detect **tất cả** biển trong ảnh, không giới hạn 1 biển/ảnh. Ngoài phạm vi: biển đặc biệt (quân đội, ngoại giao...), video. Chi tiết: [docs/scope.md](docs/scope.md).
