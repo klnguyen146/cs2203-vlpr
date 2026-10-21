@@ -55,7 +55,6 @@ chuỗi biển số, ví dụ 30A12345
 ├── notebooks/                 # Colab notebooks, theo thứ tự 00 → 05
 ├── scripts/                   # data processing/evaluation scripts, chạy một lần theo thứ tự
 ├── src/lpr/                   # main package (importable): pipeline, readers, postprocess, eval_utils...
-├── tests/                     # unit tests (pytest)
 ├── reports/                   # artifact nhỏ copy từ kết quả train để lưu vết (args.yaml, results.csv...)
 ├── data/, weights/            # (gitignored) dataset & weights nặng, chỉ tồn tại local/Colab
 └── .github/                   # PR template
@@ -73,6 +72,18 @@ Chi tiết từng file trong `src/lpr/` và `scripts/` dùng cho bước nào: x
 End-to-end trên tập test tự chụp: exact-match accuracy ...%, character accuracy ...%.
 
 ## Getting Started
+
+### Chạy local (scripts, tests, app.py)
+
+```bash
+uv venv .venv
+.venv\Scripts\activate       # Windows PowerShell — hoặc source .venv/bin/activate trên Linux/macOS
+uv pip install -r requirements.txt
+```
+
+Chi tiết setup/convention: xem [docs/conventions.md](docs/conventions.md).
+
+### Train trên Colab
 
 1. Mở `notebooks/00_setup_colab.ipynb` trên Colab (install dependencies, clone repo).
 2. Dataset: 10 bộ dataset Kaggle, đã nén trên Google Drive `MyDrive/lpr/raw_zips/` (xem [docs/dataset_audit.md](docs/dataset_audit.md) khi đã kiểm kê).

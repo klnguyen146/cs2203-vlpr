@@ -42,11 +42,15 @@ Format: `type(scope): message`, viết thường, imperative mood ("add", không
 
 ## Setup (chạy một lần sau khi clone)
 
+Dùng [uv](https://docs.astral.sh/uv/) để tạo venv — nếu máy không có `uv`, cài theo hướng dẫn ở link trên (cần vì Python trên Windows qua Microsoft Store/launcher thường không cho `pip install` trực tiếp — externally-managed-environment).
+
 ```bash
-python -m venv .venv && source .venv/bin/activate   # hoặc .venv\Scripts\activate trên Windows
-pip install -r requirements.txt
+uv venv .venv
+source .venv/bin/activate   # hoặc .venv\Scripts\activate trên Windows (PowerShell)
+uv pip install -r requirements.txt
 nbstripout --install        # tự xoá output notebook trước mỗi commit
-pytest tests/ -q            # chạy unit test
 ```
+
+(chưa có thư mục `tests/` — thêm `pytest tests/ -q` vào bước setup khi có unit test đầu tiên)
 
 `.github/pull_request_template.md` — checklist khi mở PR.

@@ -1,5 +1,6 @@
 ultralytics
 imagehash
+opencv-python
 pandas
 matplotlib
 pyyaml

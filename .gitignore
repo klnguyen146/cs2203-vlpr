@@ -1,6 +1,8 @@
 # dữ liệu và kết quả nặng: để trên Drive, không đưa lên Git
 data/*
 !data/.gitkeep
+# ngoại lệ: fixture nhỏ (~60 ảnh) để test pipeline Phase 1 local, xem data/phase1_raw/README.md
+!data/phase1_raw/
 weights/*
 !weights/.gitkeep
 runs/
@@ -15,6 +17,7 @@ real_test/
 .ipynb_checkpoints/
 __pycache__/
 .DS_Store
+.venv/
 
 # file do AI/agent (Claude Code, Cursor, Copilot...) sinh ra khi làm việc local:
 # giữ ở máy mỗi người, không commit lên repo chung

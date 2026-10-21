@@ -9,7 +9,7 @@ CLASSES_PATH = "configs/classes_char.txt"
 
 def build(rows_by_split, out_dir):
     """rows_by_split: {'train': [(path, text), ...], 'val': [...], 'test': [...]}.
-    Chia theo nhóm ảnh gốc (dùng lại nhóm từ 04_split) trước khi gọi hàm này."""
+    Chia theo nhóm ảnh gốc (dùng lại nhóm từ lpr.split.split_groups) trước khi gọi hàm này."""
     classes = [line.strip() for line in open(CLASSES_PATH) if line.strip()]
     label_files = {}
     for split_name, rows in rows_by_split.items():
