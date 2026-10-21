@@ -1,7 +1,4 @@
-"""Dedup 1 pool ảnh+label YOLO (class plate=0, box 5 cột) đã được gộp sẵn từ
-nhiều dataset khác nguồn -- loại ảnh trùng/gần trùng bằng phash, mỗi nhóm giữ
-1 ảnh đại diện (file lớn nhất). Input đã chuẩn hoá từ trước (merge + OBB->box
-không còn là việc của script này). Không chia train/val/test -- xem lpr.split.split_groups.
+"""CLI cho lpr.pool.dedup_pool -- xem logic ở đó.
 
 Chạy: python scripts/phase1_build_pool.py --raw-root <folder gộp> [--out data/phase1_pool]
 """

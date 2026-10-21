@@ -9,6 +9,7 @@ from PIL import Image
 
 
 def popcount(a):
+    """Đếm số bit 1 trong mỗi phần tử (Hamming weight), vector hoá cho numpy array."""
     a = a.astype(np.uint64)
     a = a - ((a >> np.uint64(1)) & np.uint64(0x5555555555555555))
     a = (a & np.uint64(0x3333333333333333)) + ((a >> np.uint64(2)) & np.uint64(0x3333333333333333))

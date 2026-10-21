@@ -53,12 +53,7 @@ def save_run_info(run_dir, extra=None):
 
 
 def eval_and_log(weights, data_yaml, run_dir, split="test"):
-    """Log sau khi train: kết quả eval.
-
-    split="test" chỉ nên gọi một lần cho bản cuối cùng được chọn. Khi so sánh
-    nhiều config/experiment (yolo26s vs n, imgsz khác nhau...), dùng
-    split="val" để tránh leak qua test set.
-    """
+    """Log kết quả eval. split="test" chỉ gọi 1 lần cho bản cuối; so sánh config thì dùng split="val"."""
     from ultralytics import YOLO
 
     r = YOLO(weights).val(data=data_yaml, split=split)
