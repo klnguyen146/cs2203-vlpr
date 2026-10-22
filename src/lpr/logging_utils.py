@@ -56,7 +56,9 @@ def eval_and_log(weights, data_yaml, run_dir, split="test"):
     """Log kết quả eval. split="test" chỉ gọi 1 lần cho bản cuối; so sánh config thì dùng split="val"."""
     from ultralytics import YOLO
 
-    r = YOLO(weights).val(data=data_yaml, split=split)
+    from lpr.device import get_device
+
+    r = YOLO(weights).val(data=data_yaml, split=split, device=get_device())
     res = {
         "split": split,
         "mAP50": float(r.box.map50),
