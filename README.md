@@ -87,9 +87,7 @@ Chi tiết setup/convention: xem [docs/conventions.md](docs/conventions.md).
 
 ### Train trên Colab
 
-1. Mở `notebooks/00_setup_colab.ipynb` trên Colab (install dependencies, clone repo).
-2. Dataset: 10 bộ dataset Kaggle, đã nén trên Google Drive `MyDrive/lpr/raw_zips/` (xem [docs/dataset_audit.md](docs/dataset_audit.md) khi đã kiểm kê).
-3. Chạy các notebook `01` → `05` theo thứ tự.
+Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
 
 ## Contributing
 
