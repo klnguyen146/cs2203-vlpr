@@ -31,12 +31,12 @@ AGENTS.md
 .aider*
 
 # LaTeX build artifacts
-docs/paper/*.aux
-docs/paper/*.bbl
-docs/paper/*.blg
-docs/paper/*.log
-docs/paper/*.out
-docs/paper/*.synctex.gz
-docs/paper/*.fls
-docs/paper/*.fdb_latexmk
-docs/paper/*.pdf
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.pdf

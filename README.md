@@ -52,11 +52,11 @@ chuỗi biển số, ví dụ 30A12345
 │   ├── scope.md               # scope, input/output
 │   ├── dataset_audit.md       # dataset audit table
 │   ├── labeling_rules.md      # character labeling rules
-│   ├── conventions.md         # code/commit conventions, setup
-│   └── paper/                 # LaTeX paper (IEEEtran)
+│   └── conventions.md         # code/commit conventions, setup
 ├── notebooks/                 # Colab notebooks, theo thứ tự 00 → 05
 ├── scripts/                   # data processing/evaluation scripts, chạy một lần theo thứ tự
 ├── src/lpr/                   # main package (importable): pipeline, readers, postprocess, eval_utils...
+├── paper/                     # bản nộp cuối kỳ, LaTeX dạng paper khoa học (IEEEtran)
 ├── reports/                   # artifact nhỏ copy từ kết quả train để lưu vết (args.yaml, results.csv...)
 ├── data/, weights/            # (gitignored) dataset & weights nặng, chỉ tồn tại local/Colab
 └── .github/                   # PR template
@@ -103,4 +103,4 @@ Git/commit convention, setup lint/test local: xem [docs/conventions.md](docs/con
 
 ## Paper
 
-Bản LaTeX đầy đủ nằm ở [docs/paper/](docs/paper/main.tex), theo cấu trúc paper khoa học (xem outline trong `docs/paper/README.md`).
+Bản LaTeX đầy đủ nằm ở [paper/](paper/main.tex), theo cấu trúc paper khoa học (xem outline trong `paper/README.md`).

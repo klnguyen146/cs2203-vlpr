@@ -90,4 +90,4 @@ Quy ước code/commit đầy đủ (Git branch, Conventional Commits, code styl
 
 - [dataset_audit.md](dataset_audit.md) — dataset đã kiểm kê: số ảnh, loại nhãn, số liệu dedup mỗi bộ.
 - [labeling_rules.md](labeling_rules.md) — quy tắc gán nhãn ký tự thủ công cho Stage 2.
-- [paper/](paper/main.tex) — bản LaTeX đầy đủ của paper khoa học nộp cuối kỳ.
+- [../paper/](../paper/main.tex) — bản LaTeX đầy đủ của paper khoa học nộp cuối kỳ.

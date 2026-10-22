@@ -1,6 +1,8 @@
-# Paper (LaTeX)
+# Report (LaTeX, dạng paper khoa học)
 
-Template: `IEEEtran` (2-column), mặc định theo thống nhất nhóm — **chờ xác nhận giảng viên**.
+Bản nộp cuối kỳ, viết theo format bài báo khoa học (không phải báo cáo đồ án thông
+thường). Template: `IEEEtran` (2-column), mặc định theo thống nhất nhóm — **chờ xác
+nhận giảng viên**.
 
 ## Structure
 
@@ -11,7 +13,7 @@ Template: `IEEEtran` (2-column), mặc định theo thống nhất nhóm — **c
 ## Compile
 
 ```bash
-cd docs/paper
+cd paper
 latexmk -pdf main.tex
 # hoặc: pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 ```
