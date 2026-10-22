@@ -1,0 +1,33 @@
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Dataset Statistics}
+% TODO: số ảnh mỗi split, phân bố class, tỷ lệ gán nhãn tay/auto.
+
+\subsection{Implementation Details}
+% TODO: library versions, GPU, key hyperparameters.
+
+\subsection{Evaluation Metrics}
+% TODO: mAP50/mAP50-95 (Stage 1); exact-match + character accuracy
+% (Levenshtein) (Stage 2 và end-to-end); latency (ms/image).
+
+\subsection{Results}
+% TODO: điền số sau khi có kết quả thật.
+\begin{table}[h]
+  \centering
+  \caption{Comparison of character recognition approaches}
+  \label{tab:compare-approaches}
+  \begin{tabular}{lccccc}
+    \toprule
+    Approach & Labels needed & Exact match & Char. accuracy & ms/image \\
+    \midrule
+    1. YOLO character detection & character boxes & & & \\
+    2. LPRNet / PARSeq & text only & & & \\
+    3. PaddleOCR & none & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Error Analysis}
+% TODO: phân loại lỗi (plate_miss, char_missing, char_extra, char_substitution),
+% kèm vài ảnh minh hoạ.

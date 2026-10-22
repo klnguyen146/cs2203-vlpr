@@ -1,0 +1,97 @@
+# Hướng dẫn: Set up Google Colab & chạy pipeline Phase 1 (detect biển số)
+
+Tham khảo thêm [scope.md](scope.md) và [conventions.md](conventions.md).
+
+## Pipeline
+
+```
+CV_dataset/raw.zip (Drive) → giải nén vào /content → 1 folder images/+labels/
+  → lpr.pool.dedup_pool                (dedup phash trên folder đã gộp)
+  → lpr.split.split_groups             (chia 80/10/10 theo nhóm dedup, tránh leak)
+  → copy vào /content/plate_det/{images,labels}/{train,val,test}
+  → lpr.viz.show_samples · lpr.logging_utils.log_dataset
+  → train YOLO26 (configs/plate_det.yaml) → save_run_info / eval_and_log / save_report
+```
+
+Input của pipeline này là **1 file zip đã gộp sẵn** nhiều dataset khác nguồn,
+label đã chuẩn hoá về 1 class `plate=0`, box 5 cột (không còn OBB) -- bước
+gộp/normalize làm thủ công trước, ngoài pipeline. Toàn bộ chạy trên Colab
+(GPU T4 free tier đủ cho Stage 1). Dataset gốc và weights không đưa lên
+GitHub — nằm trên Google Drive.
+
+## 1. Chuẩn bị Google Drive
+
+```
+MyDrive/
+├── CV_dataset/
+│   └── raw.zip   # ảnh+label đã gộp+normalize sẵn (images/, labels/ -- class=0, box 5 cột)
+└── lpr/
+    └── runs/     # YOLO ghi kết quả train vào đây (project=... khi model.train)
+```
+
+`src/lpr/config.py` đọc `DRIVE_ROOT = /content/drive/MyDrive/lpr` làm gốc cho `runs/`
+— path `raw.zip` ở `CV_dataset/` đọc riêng ở cell giải nén trong `01_phase1_data.ipynb`
+(xem mục 4), đổi path trong cell đó nếu Drive bạn để khác chỗ.
+
+## 2. GitHub token cho Colab
+
+`00_setup_colab.ipynb` clone repo bằng token (Colab là máy tạm, không dùng SSH):
+
+1. GitHub → Settings → Developer settings → Fine-grained tokens → tạo token mới, chỉ scope repo `klnguyen146/cs2203-vlpr`, quyền `Contents: Read and write`.
+2. Colab → 🔑 Secrets → New secret `GITHUB_TOKEN` = token đó, bật Notebook access.
+
+Đọc bằng `userdata.get('GITHUB_TOKEN')` — không hard-code hoặc commit token.
+
+## 3. Mở notebook trực tiếp từ GitHub (mỗi notebook tự bootstrap)
+
+Colab không share runtime giữa các notebook mở riêng: mở `01_phase1_data.ipynb`
+bằng nút "Open in Colab" (hoặc URL GitHub) luôn chạy trên 1 runtime **mới**,
+trống — kể cả khi bạn vừa chạy `00_setup_colab.ipynb` ở tab khác. Mở file khác
+qua Files panel trong Colab chỉ ra màn xem (view), không gắn vào runtime đang
+chạy để execute được.
+
+Vì vậy mỗi notebook cần chạy thật (hiện tại: `01_phase1_data.ipynb`) tự có cell
+Setup đầu tiên: mount Drive, clone repo bằng `GITHUB_TOKEN` vào
+`/content/lpr-proj` (bỏ qua nếu đã có — idempotent), cài `ultralytics`/
+`requirements.txt`, thêm `src/` vào `sys.path` (logic dùng lại nằm trong
+package `lpr`, `scripts/*.py` chỉ là CLI mỏng gọi vào `lpr`, không cần thêm
+vào `sys.path`). Chỉ cần mở notebook
+đó, Runtime → GPU (T4) → Run all — không cần chạy `00_setup_colab.ipynb` trước.
+
+> `/content` không giữ được giữa các phiên Colab — mỗi lần runtime bị ngắt,
+> chạy lại từ đầu notebook (cell Setup sẽ tự clone lại).
+
+`00_setup_colab.ipynb` giữ lại để kiểm tra nhanh môi trường (GPU, token, clone)
+trước khi viết notebook mới — khi viết `02_phase1_train.ipynb` trở đi, copy
+cùng pattern cell Setup từ `01_phase1_data.ipynb` vào đầu notebook đó.
+
+## 4. Chuẩn bị dữ liệu — `01_phase1_data.ipynb`
+
+Cell Setup trên Colab tự giải nén `MyDrive/CV_dataset/raw.zip` vào
+`/content/phase1_raw` và set `LPR_RAW_PHASE1` trỏ tới đó (local thì tự dùng
+fixture `data/phase1_raw` trong repo, không cần set tay). Đổi path zip trong
+cell Setup nếu Drive bạn để dataset ở chỗ khác. Chạy từng cell theo thứ tự
+(không chạy lại `dedup_pool`/`split_groups` nhiều lần với seed khác nhau, vì sẽ
+làm train/val/test đổi giữa các lần chạy). Notebook tự làm hết: giải nén →
+dedup → split → ghi dataset YOLO → soi nhãn bằng mắt → log dataset.
+
+## 5. Train — `02_phase1_train.ipynb` (còn TODO)
+
+1. Train YOLO26 trên `configs/plate_det.yaml` (`model.train(..., project="/content/drive/MyDrive/lpr/runs")`).
+2. `save_run_info(run_dir)`.
+3. Eval: so sánh nhiều config dùng `split="val"`; chỉ chạy `split="test"` một lần
+   duy nhất cho bản cuối cùng (xem [conventions.md](conventions.md#code-conventions)).
+4. `save_report(...)` copy report nhẹ vào `reports/phase1/<run_name>/` để commit
+   (weights `best.pt` vẫn nằm trên Drive, không commit).
+5. Commit `exp(plate): yolo26n 640, mAP50-95=0.xx`, mở PR (không push thẳng `main`).
+
+## 6. Checklist
+
+- [ ] `MyDrive/CV_dataset/raw.zip` và `MyDrive/lpr/runs/` đã tạo.
+- [ ] `GITHUB_TOKEN` trong Colab Secrets.
+- [ ] Runtime GPU (T4) đã chọn, cell Setup đầu `01_phase1_data.ipynb` chạy xong (clone
+      + import `lpr` không lỗi).
+- [ ] `docs/dataset_audit.md` đã điền (số liệu dedup, tự ghi khi chạy `phase1_build_pool.py`).
+- [ ] Đã quyết định `duphany`/`topkek69` có phải ảnh biển crop sẵn kèm chuỗi text
+      không (ảnh hưởng Hướng 2/3 ở Phase 2).
+- [ ] `02_phase1_train.ipynb` còn TODO — viết trước khi train thật.

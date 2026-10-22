@@ -1,0 +1,9 @@
+ultralytics
+imagehash
+opencv-python
+pandas
+matplotlib
+pyyaml
+gradio
+pytest
+nbstripout
