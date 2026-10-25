@@ -2,7 +2,7 @@
 import shutil
 from pathlib import Path
 
-from lpr.dedup import phash_groups
+from lpr.data.dedup import phash_groups
 
 
 def dedup_pool(raw_images_dir, raw_labels_dir, out_images_dir, out_labels_dir, thr_bits=4):

@@ -1,14 +1,11 @@
-"""Đường dẫn dùng chung. Colab: dữ liệu ở /content. Local: fixture trong repo
-(data/phase1_raw); trỏ sang dataset thật bằng env LPR_RAW_PHASE1."""
-import os
-from pathlib import Path
+"""Cấu hình suy luận (inference) -- tách khỏi đường dẫn dữ liệu (lpr.data.paths)."""
+from dataclasses import dataclass
 
-from lpr.device import in_colab
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-
-DRIVE_ROOT = Path(os.environ.get("LPR_DRIVE", "/content/drive/MyDrive/lpr"))   # nơi giữ dữ liệu nặng
-DATA_ROOT = Path(os.environ.get("LPR_DATA", "/content" if in_colab() else REPO_ROOT / "data"))   # nơi ghi dataset YOLO
-
-# folder Phase 1 đã gộp+normalize sẵn (images/, labels/ -- class=0, box 5 cột)
-RAW_PHASE1_DIR = Path(os.environ.get("LPR_RAW_PHASE1", DATA_ROOT / "phase1_raw"))
+@dataclass(frozen=True)
+class InferenceConfig:
+    plate_weights: str = "weights/plate_det_best.pt"
+    plate_conf: float = 0.25        # ngưỡng confidence của Stage 1 (mặc định Ultralytics)
+    crop_pad: float = 0.08          # padding khi crop biển trước Stage 2
+    min_text_conf: float = 0.5      # dưới ngưỡng này -> "unrecognize"; tạm, chốt sau Phase 2 (docs/scope.md)
+    device: str | int | None = None  # None -> lpr.device.get_device()

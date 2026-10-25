@@ -45,6 +45,7 @@ chuỗi biển số, ví dụ 30A12345
 
 ```
 .
+├── pyproject.toml            # package `lpr`, dependencies (lõi + extras train/demo/dev)
 ├── configs/                  # YOLO data config (plate_det.yaml, char_det.yaml), character classlist
 ├── docs/
 │   ├── scope.md               # scope, input/output
@@ -53,7 +54,7 @@ chuỗi biển số, ví dụ 30A12345
 │   └── conventions.md         # code/commit conventions, setup
 ├── notebooks/                 # Colab notebooks, theo thứ tự 00 → 05
 ├── scripts/                   # data processing/evaluation scripts, chạy một lần theo thứ tự
-├── src/lpr/                   # package dùng chung: dedup, pool, split, viz, logging, device. Stage 2 (readers, pipeline) chưa có
+├── src/lpr/                   # package `lpr`: config (InferenceConfig), device; data/ = dedup, pool, split, viz, logging. Stage 2 (readers, pipeline) chưa có
 ├── paper/                     # bản nộp cuối kỳ, LaTeX dạng paper khoa học (IEEEtran)
 ├── reports/                   # artifact nhỏ copy từ kết quả train để lưu vết (args.yaml, results.csv...)
 ├── data/, weights/            # (gitignored) dataset & weights nặng, chỉ tồn tại local/Colab
@@ -73,18 +74,18 @@ _Chưa có kết quả — bảng mAP50/mAP50-95 (Stage 1, Stage 2) và accuracy
 ```bash
 uv venv .venv
 .venv\Scripts\activate       # Windows PowerShell — hoặc source .venv/bin/activate trên Linux/macOS
-uv pip install -r requirements.txt
+uv pip install -e ".[train,dev]"
 ```
 
 Chi tiết setup/convention: xem [docs/conventions.md](docs/conventions.md).
 
 ### Train trên Colab
 
-Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
+Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/cs2203-vlpr/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
 
 ## Contributing
 
-Git/commit convention, setup lint/test local: xem [docs/conventions.md](docs/conventions.md).
+Git/commit convention, setup local: xem [docs/conventions.md](docs/conventions.md).
 
 ## Weights
 

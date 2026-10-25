@@ -1,11 +1,13 @@
 """Crop biển cho Stage 2 (chưa dùng ở Phase 1): padding random + lệch nhẹ để model
 quen với box không hoàn hảo của Stage 1. Chia train/val/test theo ảnh gốc
-(lpr.split) TRƯỚC khi crop, tránh crop của cùng 1 ảnh rơi vào cả train lẫn test."""
+(lpr.data.split) TRƯỚC khi crop, tránh crop của cùng 1 ảnh rơi vào cả train lẫn test."""
 import glob
 import os
 import random
 
 import cv2
+
+from lpr.data.paths import STAGE1_DATASET_DIR
 
 
 def _jitter(jitter, size):
@@ -45,7 +47,7 @@ def crop_plates(img_dir, lbl_dir, out_dir, pad_range=(0.03, 0.12), jitter=0.03, 
 if __name__ == "__main__":
     for split in ("train", "val", "test"):
         crop_plates(
-            f"/content/plate_det/images/{split}",
-            f"/content/plate_det/labels/{split}",
+            f"{STAGE1_DATASET_DIR}/images/{split}",
+            f"{STAGE1_DATASET_DIR}/labels/{split}",
             f"/content/char_crops/{split}",
         )

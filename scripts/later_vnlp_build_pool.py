@@ -14,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from lpr.config import RAW_PHASE1_DIR, REPO_ROOT
+from lpr.data.paths import RAW_PHASE1_DIR, REPO_ROOT
 
 SUBFOLDERS = ("one_row", "two_rows", "two_rows_label_xe_may")
 

@@ -7,8 +7,8 @@ import csv
 import json
 from pathlib import Path
 
-from lpr.config import RAW_PHASE1_DIR, REPO_ROOT
-from lpr.pool import dedup_pool, format_stats
+from lpr.data.paths import RAW_PHASE1_DIR, REPO_ROOT
+from lpr.data.pool import dedup_pool, format_stats
 
 
 def update_dataset_audit_doc(doc_path, stats):
