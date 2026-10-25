@@ -18,7 +18,7 @@ Một ảnh chụp, có thể thấy một hoặc nhiều biển số Việt Nam
 ## Approach
 
 ```
-ảnh có 1 xe
+ảnh (có thể nhiều biển)
    │
    ▼
 [Stage 1] YOLO26 detect biển → bounding box
@@ -37,16 +37,15 @@ chuỗi biển số, ví dụ 30A12345
 - **Detection:** [Ultralytics YOLO26](https://docs.ultralytics.com/) (Stage 1: plate detection; Approach 1 của Stage 2: character detection).
 - **Text recognition (Stage 2):** [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR) (Approach 3), [PARSeq](https://github.com/baudm/parseq) / LPRNet (Approach 2).
 - **Image processing & data:** OpenCV, NumPy, Pillow, `imagehash` (dedup), Pandas.
-- **Demo:** [Gradio](https://www.gradio.dev/).
+- **Demo:** [Gradio](https://www.gradio.dev/) (dự kiến, chưa có code).
 - **Training:** Google Colab (GPU T4), dataset lưu trên Google Drive.
-- **Testing:** pytest.
 - **Report:** LaTeX (IEEEtran).
 
 ## Project Structure
 
 ```
 .
-├── app.py                    # Gradio demo
+├── pyproject.toml            # package `lpr`, dependencies (lõi + extras train/demo/dev)
 ├── configs/                  # YOLO data config (plate_det.yaml, char_det.yaml), character classlist
 ├── docs/
 │   ├── scope.md               # scope, input/output
@@ -55,7 +54,7 @@ chuỗi biển số, ví dụ 30A12345
 │   └── conventions.md         # code/commit conventions, setup
 ├── notebooks/                 # Colab notebooks, theo thứ tự 00 → 05
 ├── scripts/                   # data processing/evaluation scripts, chạy một lần theo thứ tự
-├── src/lpr/                   # main package (importable): pipeline, readers, postprocess, eval_utils...
+├── src/lpr/                   # package `lpr`: config (InferenceConfig), device; data/ = dedup, pool, split, viz, logging. Stage 2 (readers, pipeline) chưa có
 ├── paper/                     # bản nộp cuối kỳ, LaTeX dạng paper khoa học (IEEEtran)
 ├── reports/                   # artifact nhỏ copy từ kết quả train để lưu vết (args.yaml, results.csv...)
 ├── data/, weights/            # (gitignored) dataset & weights nặng, chỉ tồn tại local/Colab
@@ -66,40 +65,35 @@ Chi tiết từng file trong `src/lpr/` và `scripts/` dùng cho bước nào: x
 
 ## Results
 
-| | mAP50 | mAP50-95 |
-|---|---|---|
-| Stage 1 (plate detection) | | |
-| Stage 2 (character recognition) | | |
-
-End-to-end trên tập test tự chụp: exact-match accuracy ...%, character accuracy ...%.
+_Chưa có kết quả — bảng mAP50/mAP50-95 (Stage 1, Stage 2) và accuracy end-to-end sẽ điền sau khi train._
 
 ## Getting Started
 
-### Chạy local (scripts, tests, app.py)
+### Chạy local (scripts, notebook 01)
 
 ```bash
 uv venv .venv
 .venv\Scripts\activate       # Windows PowerShell — hoặc source .venv/bin/activate trên Linux/macOS
-uv pip install -r requirements.txt
+uv pip install -e ".[train,dev]"
 ```
 
 Chi tiết setup/convention: xem [docs/conventions.md](docs/conventions.md).
 
 ### Train trên Colab
 
-Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
+Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/cs2203-vlpr/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
 
 ## Contributing
 
-Git/commit convention, setup lint/test local: xem [docs/conventions.md](docs/conventions.md).
+Git/commit convention, setup local: xem [docs/conventions.md](docs/conventions.md).
 
 ## Weights
 
-<link tới file best.pt của hai stage — cập nhật khi có>
+_Chưa có — cập nhật link `best.pt` của hai stage khi train xong._
 
 ## Dataset & License
 
-<bảng các bộ dataset, link Kaggle, license — điền sau khi kiểm kê, xem docs/dataset_audit.md>
+_Chưa điền — bảng dataset, link Kaggle, license: xem [docs/dataset_audit.md](docs/dataset_audit.md)._
 
 ## Paper
 

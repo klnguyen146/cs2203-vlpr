@@ -1,8 +1,11 @@
-import os
+"""Cấu hình suy luận (inference) -- tách khỏi đường dẫn dữ liệu (lpr.data.paths)."""
+from dataclasses import dataclass
 
-DRIVE_ROOT = os.environ.get("LPR_DRIVE", "/content/drive/MyDrive/lpr")   # nơi giữ dữ liệu nặng
-DATA_ROOT  = os.environ.get("LPR_DATA", "/content")                       # nơi giải nén khi train
 
-_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# folder Phase 1 đã gộp+normalize sẵn (images/, labels/ -- class=0, box 5 cột), ngoài repo
-RAW_PHASE1_DIR = os.environ.get("LPR_RAW_PHASE1", os.path.normpath(os.path.join(_REPO_ROOT, "..", "datatset", "phase 1")))
+@dataclass(frozen=True)
+class InferenceConfig:
+    plate_weights: str = "weights/plate_det_best.pt"
+    plate_conf: float = 0.25        # ngưỡng confidence của Stage 1 (mặc định Ultralytics)
+    crop_pad: float = 0.08          # padding khi crop biển trước Stage 2
+    min_text_conf: float = 0.5      # dưới ngưỡng này -> "unrecognize"; tạm, chốt sau Phase 2 (docs/scope.md)
+    device: str | int | None = None  # None -> lpr.device.get_device()

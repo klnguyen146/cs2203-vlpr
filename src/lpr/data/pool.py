@@ -1,11 +1,8 @@
-"""Dedup 1 pool ảnh+label YOLO (class plate=0, box 5 cột) đã được gộp sẵn từ
-nhiều dataset khác nguồn -- loại ảnh trùng/gần trùng bằng phash, mỗi nhóm giữ
-1 ảnh đại diện (file lớn nhất). Input đã chuẩn hoá từ trước (merge + OBB->box
-không còn là việc ở đây). Không chia train/val/test -- xem lpr.split."""
+"""Dedup pool ảnh+label YOLO đã gộp sẵn: mỗi nhóm trùng giữ 1 ảnh (file lớn nhất)."""
 import shutil
 from pathlib import Path
 
-from lpr.dedup import phash_groups
+from lpr.data.dedup import phash_groups
 
 
 def dedup_pool(raw_images_dir, raw_labels_dir, out_images_dir, out_labels_dir, thr_bits=4):
@@ -14,10 +11,9 @@ def dedup_pool(raw_images_dir, raw_labels_dir, out_images_dir, out_labels_dir, t
         out_dir.mkdir(parents=True, exist_ok=True)
 
     files = sorted(raw_images_dir.iterdir())
-    groups = phash_groups([str(f) for f in files], thr_bits=thr_bits)
+    groups, unreadable = phash_groups([str(f) for f in files], thr_bits=thr_bits)
 
     group_rows = []
-    n_duplicates_removed = 0
     for gid, members in groups.items():
         members = [Path(m) for m in members]
         rep = max(members, key=lambda p: (p.stat().st_size, p.name))
@@ -25,13 +21,19 @@ def dedup_pool(raw_images_dir, raw_labels_dir, out_images_dir, out_labels_dir, t
         lbl_src = raw_labels_dir / f"{rep.stem}.txt"
         if lbl_src.is_file():
             shutil.copyfile(lbl_src, out_labels_dir / lbl_src.name)
+        group_rows += [(gid, m.name, m == rep) for m in members]
 
-        n_duplicates_removed += len(members) - 1
-        for m in members:
-            group_rows.append((gid, m.name, m == rep))
-
-    return {
+    stats = {
         "n_before": len(files),
-        "n_groups": len(groups),
-        "n_duplicates_removed": n_duplicates_removed,
-    }, group_rows
+        "n_unreadable": len(unreadable),                       # bỏ qua, không vào pool
+        "n_after": len(groups),
+        "n_duplicates_removed": len(files) - len(unreadable) - len(groups),
+    }
+    return stats, group_rows
+
+
+def format_stats(stats):
+    return (
+        f"Trước dedup: {stats['n_before']} ảnh | Sau dedup: {stats['n_after']} ảnh "
+        f"(loại {stats['n_duplicates_removed']} trùng/gần trùng, {stats['n_unreadable']} không đọc được)"
+    )

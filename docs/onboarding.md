@@ -14,13 +14,15 @@ Tổng quan kiến trúc, tech stack, cấu trúc thư mục toàn repo: [README
 
 ## 2. Set up Google Colab (chạy 1 lần, giữ nguyên cho các lần sau)
 
-1. **Google Drive** — tạo sẵn 2 chỗ trong `MyDrive/`:
+1. **Google Drive** — tạo sẵn thư mục dự án trong `MyDrive/`:
    ```
    MyDrive/
-   ├── CV_dataset/
-   │   └── raw.zip   # ảnh+label đã gộp+normalize sẵn: giải nén ra phải có images/, labels/
-   └── lpr/
-       └── runs/      # notebook train sẽ tự ghi kết quả (checkpoint, log) vào đây
+   └── cs2203-vlpr/
+       ├── CV_dataset/
+       │   └── raw.zip   # ảnh+label đã gộp+normalize sẵn: giải nén ra phải có images/, labels/
+       ├── dedup.zip     # (notebook 01 tự tạo) data sau dedup, cùng layout images/, labels/
+       ├── stage1_plate_dataset.zip # (notebook 01 tự tạo) data sau split, dùng để train ở notebook 02
+       └── runs/         # notebook train sẽ tự ghi kết quả (checkpoint, log) vào đây
    ```
    `raw.zip` là dataset thật (không phải fixture test nhỏ trong repo) — hỏi người đã
    có bộ dataset nếu chưa có file này.
@@ -32,7 +34,7 @@ Tổng quan kiến trúc, tech stack, cấu trúc thư mục toàn repo: [README
      `GITHUB_TOKEN`, dán token vào Value, bật **Notebook access** cho notebook đang mở
      (mỗi notebook mới mở phải tự bật lại quyền này 1 lần).
 3. Xong 2 bước trên là đủ — không cần cài gì thêm thủ công. Mỗi notebook tự mount Drive,
-   tự `git clone` repo + `pip install -r requirements.txt` ngay ở cell đầu tiên khi chạy.
+   tự `git clone` repo + `pip install -e ".[train]"` ngay ở cell đầu tiên khi chạy.
    Nếu thiếu `GITHUB_TOKEN` hoặc chưa bật Notebook access, cell đó sẽ báo lỗi rõ ràng
    (không lấy được secret) thay vì treo im lặng.
 
@@ -53,7 +55,7 @@ Thứ tự chạy, trong `notebooks/`:
 | Notebook | Làm gì | Cần GPU? | Trạng thái |
 |---|---|---|---|
 | `00_setup_colab.ipynb` | Kiểm tra môi trường nhanh (GPU, token, clone) trước khi viết notebook mới | Không | sẵn sàng |
-| `01_phase1_data.ipynb` | Chuẩn bị dataset Stage 1: giải nén → dedup (phash) → split 80/10/10 → ghi dataset YOLO → soi nhãn bằng mắt → log dataset | Không | sẵn sàng |
+| `01_phase1_data.ipynb` | Chuẩn bị dataset Stage 1: giải nén → dedup (phash) → lưu `dedup.zip` lên Drive (Colab) → split 80/10/10 → ghi dataset YOLO → lưu `stage1_plate_dataset.zip` lên Drive → soi nhãn bằng mắt → log dataset | Không | sẵn sàng |
 | `02_phase1_train.ipynb` | Train + eval YOLO26 Stage 1 | Có | TODO |
 | `03_phase2_label.ipynb` | Chọn approach Stage 2 + labeling | Không | TODO |
 | `04_phase2_train.ipynb` | Train + eval Stage 2 | Có | TODO |
@@ -71,7 +73,7 @@ Lưu ý khi chạy:
 
 ## 4. Chạy local (không qua Colab)
 
-Dùng khi: viết/sửa code trong `src/lpr`, `scripts/`, chạy `app.py` demo, hoặc chạy thử
+Dùng khi: viết/sửa code trong `src/lpr`, `scripts/`, hoặc chạy thử
 `01_phase1_data.ipynb` bằng Jupyter/VSCode local (không cần GPU, repo đã có sẵn fixture
 dataset nhỏ ở `data/phase1_raw/` để test không cần tải dataset thật từ Drive).
 
@@ -80,7 +82,7 @@ Setup 1 lần sau khi clone:
 ```bash
 uv venv .venv
 .venv\Scripts\activate       # Windows PowerShell — hoặc source .venv/bin/activate trên Linux/macOS
-uv pip install -r requirements.txt
+uv pip install -e ".[train,dev]"
 nbstripout --install          # tự xoá output notebook trước mỗi commit
 ```
 
