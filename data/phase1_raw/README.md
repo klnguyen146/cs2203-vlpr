@@ -6,11 +6,9 @@ cột, không còn OBB). Chỉ để chạy thử pipeline với vài chục ả
 dataset train thật. Ngoại lệ trong `.gitignore` (`!data/phase1_raw/`) để
 commit được dù `data/*` bị ignore.
 
-Cách dùng: set env var trước khi mở notebook/chạy script --
-```
-LPR_RAW_PHASE1=<repo>/data/phase1_raw
-```
-rồi chạy `01_phase1_data.ipynb` hoặc `python scripts/phase1_build_pool.py`.
+Cách dùng: local mặc định dùng folder này (`config.RAW_PHASE1_DIR`), chỉ cần chạy
+`01_phase1_data.ipynb` hoặc `python scripts/phase1_build_pool.py`. Muốn dùng
+dataset thật ở chỗ khác thì set env `LPR_RAW_PHASE1=<folder>`.
 
 ## Nội dung
 

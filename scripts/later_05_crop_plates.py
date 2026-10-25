@@ -1,10 +1,6 @@
-# CHƯA DÙNG Ở PHASE 1 -- thuộc Stage 2, xem lại khi bắt đầu phase đó.
-"""Crop biển ra từ ảnh + nhãn Stage 1, padding random + lệch nhẹ vị trí để
-model Stage 2 quen với box không hoàn hảo của model Stage 1.
-
-Chia train/val/test theo ảnh gốc (lpr.split.split_groups) trước, rồi mới crop trong từng
-tập -- nếu crop xong mới chia thì các bản crop của cùng ảnh gốc có thể rơi
-vào cả train lẫn test."""
+"""Crop biển cho Stage 2 (chưa dùng ở Phase 1): padding random + lệch nhẹ để model
+quen với box không hoàn hảo của Stage 1. Chia train/val/test theo ảnh gốc
+(lpr.split) TRƯỚC khi crop, tránh crop của cùng 1 ảnh rơi vào cả train lẫn test."""
 import glob
 import os
 import random

@@ -3,26 +3,30 @@ import glob
 import json
 import os
 import platform
+import shutil
 
 import numpy as np
+
+
+def _dump_json(obj, path):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=2)
 
 
 def log_dataset(root, out_path):
     """Stage 1: log dataset trước khi train."""
     info = {"time": datetime.datetime.now().isoformat(), "splits": {}}
     for sp in ("train", "val", "test"):
-        imgs = glob.glob(f"{root}/images/{sp}/*")
-        ratios = []
-        n_boxes = 0
+        ratios = []   # diện tích box / diện tích ảnh (w * h, toạ độ đã chuẩn hoá)
         for lbl in glob.glob(f"{root}/labels/{sp}/*.txt"):
-            for line in open(lbl):
-                p = line.split()
-                if len(p) == 5:
-                    n_boxes += 1
-                    ratios.append(float(p[3]) * float(p[4]))
+            with open(lbl) as f:
+                for line in f:
+                    p = line.split()
+                    if len(p) == 5:
+                        ratios.append(float(p[3]) * float(p[4]))
         info["splits"][sp] = {
-            "n_images": len(imgs),
-            "n_boxes": n_boxes,
+            "n_images": len(glob.glob(f"{root}/images/{sp}/*")),
+            "n_boxes": len(ratios),
             "box_area_ratio": {
                 "mean": float(np.mean(ratios)) if ratios else None,
                 "p5": float(np.percentile(ratios, 5)) if ratios else None,
@@ -30,7 +34,7 @@ def log_dataset(root, out_path):
             },
         }
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    json.dump(info, open(out_path, "w"), ensure_ascii=False, indent=2)
+    _dump_json(info, out_path)
     return info
 
 
@@ -48,7 +52,7 @@ def save_run_info(run_dir, extra=None):
     }
     if extra:
         info.update(extra)
-    json.dump(info, open(f"{run_dir}/run_info.json", "w"), ensure_ascii=False, indent=2)
+    _dump_json(info, f"{run_dir}/run_info.json")
     return info
 
 
@@ -66,14 +70,12 @@ def eval_and_log(weights, data_yaml, run_dir, split="test"):
         "precision": float(r.box.mp),
         "recall": float(r.box.mr),
     }
-    json.dump(res, open(f"{run_dir}/eval_{split}.json", "w"), indent=2)
+    _dump_json(res, f"{run_dir}/eval_{split}.json")
     return res
 
 
 def save_report(run_dir, run_name, phase, repo="."):
     """Copy các file nhỏ từ run (trên Drive) về reports/<phase>/<run_name>/ để commit."""
-    import shutil
-
     dst = f"{repo}/reports/{phase}/{run_name}"
     os.makedirs(dst, exist_ok=True)
     for f in ("args.yaml", "results.csv", "run_info.json", "eval_test.json", "confusion_matrix.png"):

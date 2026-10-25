@@ -29,7 +29,7 @@ MyDrive/
     └── runs/     # YOLO ghi kết quả train vào đây (project=... khi model.train)
 ```
 
-`src/lpr/config.py` đọc `DRIVE_ROOT = /content/drive/MyDrive/lpr` làm gốc cho `runs/`
+`src/lpr/config.py` có `DRIVE_ROOT = /content/drive/MyDrive/lpr` làm gốc cho `runs/`
 — path `raw.zip` ở `CV_dataset/` đọc riêng ở cell giải nén trong `01_phase1_data.ipynb`
 (xem mục 4), đổi path trong cell đó nếu Drive bạn để khác chỗ.
 
@@ -68,8 +68,8 @@ cùng pattern cell Setup từ `01_phase1_data.ipynb` vào đầu notebook đó.
 ## 4. Chuẩn bị dữ liệu — `01_phase1_data.ipynb`
 
 Cell Setup trên Colab tự giải nén `MyDrive/CV_dataset/raw.zip` vào
-`/content/phase1_raw` và set `LPR_RAW_PHASE1` trỏ tới đó (local thì tự dùng
-fixture `data/phase1_raw` trong repo, không cần set tay). Đổi path zip trong
+`config.RAW_PHASE1_DIR` (= `/content/phase1_raw` trên Colab; local thì tự dùng
+fixture `data/phase1_raw` trong repo, không cần set gì). Đổi path zip trong
 cell Setup nếu Drive bạn để dataset ở chỗ khác. Chạy từng cell theo thứ tự
 (không chạy lại `dedup_pool`/`split_groups` nhiều lần với seed khác nhau, vì sẽ
 làm train/val/test đổi giữa các lần chạy). Notebook tự làm hết: giải nén →

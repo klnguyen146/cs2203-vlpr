@@ -27,11 +27,10 @@ Format: `type(scope): message`, viết thường, imperative mood ("add", không
 ## Code Conventions
 
 - Ảnh luôn đọc bằng OpenCV (BGR).
-- Padding khi crop biển lúc inference là 8% (`PAD` trong `src/lpr/config.py`), lúc crop để train Stage 2 là random 3–12%.
+- Padding khi crop biển: lúc inference dự kiến 8%, lúc crop để train Stage 2 là random 3–12% (`scripts/later_05_crop_plates.py`).
 - Character classlist ở `configs/classes_char.txt`, chỉ một nguồn — chốt trước khi labeling, không đổi giữa chừng.
-- Mọi path và threshold nằm trong `src/lpr/config.py`.
-- Chuỗi biển được normalize bằng `lpr.eval_utils.norm` (`re.sub(r'[^0-9A-Z]', '', s.upper())`).
-- Mọi character reader dùng chung interface `read(crop_bgr) -> (text, confidence)` (`src/lpr/readers.py`), để pipeline đổi approach mà không phải sửa code.
+- Đường dẫn dùng chung nằm trong `src/lpr/config.py` (Colab: `/content`, local: `data/`; ghi đè bằng env `LPR_RAW_PHASE1`, `LPR_DATA`, `LPR_DRIVE`).
+- Quy ước dự kiến cho Stage 2 (chưa có code): chuỗi biển normalize bằng `re.sub(r'[^0-9A-Z]', '', s.upper())`; mọi character reader dùng chung interface `read(crop_bgr) -> (text, confidence)` để đổi approach mà không sửa pipeline.
 - **Dùng validation set khi so sánh nhiều config/experiment; test set chỉ chạy đúng một lần cho bản được chọn cuối cùng** (tránh data leakage qua test set).
 - Comment ngắn gọn nhưng dễ hiểu: chỉ viết khi có lý do không hiển nhiên (ngưỡng/hệ số chọn tuỳ ý, workaround, bẫy dễ nhầm...), không diễn giải lại code đã rõ qua tên biến/hàm; tối đa 1-2 dòng.
 
@@ -50,7 +49,5 @@ source .venv/bin/activate   # hoặc .venv\Scripts\activate trên Windows (Power
 uv pip install -r requirements.txt
 nbstripout --install        # tự xoá output notebook trước mỗi commit
 ```
-
-(chưa có thư mục `tests/` — thêm `pytest tests/ -q` vào bước setup khi có unit test đầu tiên)
 
 `.github/pull_request_template.md` — checklist khi mở PR.

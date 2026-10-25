@@ -1,19 +1,10 @@
-# CHƯA DÙNG Ở PHASE 1 -- chưa được notebooks/01_phase1_data.ipynb gọi tới, xem lại khi cần gộp bộ này.
-"""Chuyển bộ VNLP_detection sang YOLO: bộ này không có file .txt nhãn riêng,
-bbox + chuỗi biển số nằm trong tên file (ví dụ 1_1010_1_36A38587_102_344_227_413.jpg).
+"""Chuyển bộ VNLP_detection sang YOLO (chưa dùng ở Phase 1).
 
-Theo VNLP_readme: 3 token đầu không liên quan, token kế là chuỗi biển, 4 token
-cuối là bbox. README ghi 4 số cuối là "left_top_width_height" nhưng SAI -- đã
-kiểm tra thực tế trên nhiều ảnh (kích thước ảnh khác nhau: 640x480 ô tô,
-640x352/360 xe máy), cách đó cho toạ độ vượt ngoài ảnh. Cách đúng, verify khớp
-100%: 4 số cuối là x1_y1_x2_y2 (toạ độ pixel tuyệt đối, góc trên-trái/dưới-phải).
+Bộ này không có file nhãn: chuỗi biển + bbox nằm trong tên file, dạng
+<...>_<biển>_x1_y1_x2_y2.jpg. README gốc ghi 4 số cuối là left_top_width_height
+nhưng SAI -- đã kiểm tra, đúng là x1_y1_x2_y2 (pixel tuyệt đối).
 
-Chỉ xử lý riêng bộ này (không gộp/dedup chung với phase1_build_pool.py) --
-khác hẳn format các bộ khác nên để riêng 1 thư mục trong staging/, dedup chung
-để sau. Output nằm cùng staging/ với raw/ của phase1_build_pool.py -- cả hai
-đều là hàng chờ, chưa vào pool train cuối cùng (<out>/images, <out>/labels).
-
-Chạy: python scripts/later_vnlp_build_pool.py [--raw-root ...] [--out data/phase1_dataset_raw/staging/VNLP_detection]
+Chạy: python scripts/later_vnlp_build_pool.py [--raw-root ...] [--out ...]
 """
 import argparse
 import csv
@@ -23,7 +14,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from lpr.config import RAW_PHASE1_DIR
+from lpr.config import RAW_PHASE1_DIR, REPO_ROOT
 
 SUBFOLDERS = ("one_row", "two_rows", "two_rows_label_xe_may")
 
@@ -80,7 +71,7 @@ def build(raw_root, out_dir):
             counts["kept"] += 1
 
     with open(out_dir / "plate_text.csv", "w", newline="", encoding="utf-8") as f:
-        # bonus: chuỗi biển đọc từ tên file, dùng được làm ground-truth cho Phase 2
+        # chuỗi biển đọc từ tên file, dùng làm ground-truth Phase 2
         csv.writer(f).writerows([("image", "plate_text"), *plate_rows])
 
     return counts
@@ -92,10 +83,7 @@ def main():
     ap.add_argument("--out", default="data/phase1_dataset_raw/staging/VNLP_detection")
     args = ap.parse_args()
 
-    repo_root = Path(__file__).resolve().parents[1]
-    out_dir = Path(args.out)
-    if not out_dir.is_absolute():
-        out_dir = repo_root / out_dir
+    out_dir = REPO_ROOT / args.out   # args.out tuyệt đối thì giữ nguyên
 
     counts = build(Path(args.raw_root), out_dir)
     print(f"found={counts['found']} kept={counts['kept']} "

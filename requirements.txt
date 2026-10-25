@@ -1,9 +1,8 @@
 ultralytics
 imagehash
+numpy>=2.0
 opencv-python
 pandas
 matplotlib
 pyyaml
-gradio
-pytest
 nbstripout

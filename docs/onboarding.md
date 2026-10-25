@@ -71,7 +71,7 @@ Lưu ý khi chạy:
 
 ## 4. Chạy local (không qua Colab)
 
-Dùng khi: viết/sửa code trong `src/lpr`, `scripts/`, chạy `app.py` demo, hoặc chạy thử
+Dùng khi: viết/sửa code trong `src/lpr`, `scripts/`, hoặc chạy thử
 `01_phase1_data.ipynb` bằng Jupyter/VSCode local (không cần GPU, repo đã có sẵn fixture
 dataset nhỏ ở `data/phase1_raw/` để test không cần tải dataset thật từ Drive).
 
