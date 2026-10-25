@@ -1,4 +1,4 @@
-# Dataset Audit (10 bộ)
+# Dataset Audit (5 bộ OBB: `congtuu`, `duydieunguyen`, `vehicle_v3i`, `vlp_v2i`, `vlp_v8t6`)
 
 Điền tay khi gộp/normalize từng bộ dataset thủ công (trước khi đưa vào 1 folder
 chung cho `phase1_build_pool.py`), và xem bằng mắt 20 ảnh/bộ.
@@ -15,16 +15,4 @@ chung cho `phase1_build_pool.py`), và xem bằng mắt 20 ảnh/bộ.
 
 ## Deduplication
 
-Số ảnh trước / sau khi dedup: 42796 / 22551 (loại 20245 ảnh trùng/gần trùng, phash hamming <= 4 bit).
-Dataset nào trùng với dataset nào nhiều nhất (số ảnh chung trong các nhóm trùng):
-
-- `phatphat9blht` <-> `tranhaiquan`: 20648 ảnh
-- `baocaovan` <-> `phatphat9blht`: 11071 ảnh
-- `baocaovan` <-> `tranhaiquan`: 11071 ảnh
-- `nghiaphm20` <-> `ngkhtr`: 9572 ảnh
-- `nghiaphm20` <-> `phatphat9blht`: 422 ảnh
-- `nghiaphm20` <-> `tranhaiquan`: 422 ảnh
-- `ngkhtr` <-> `phatphat9blht`: 422 ảnh
-- `ngkhtr` <-> `tranhaiquan`: 422 ảnh
-- `baocaovan` <-> `nghiaphm20`: 408 ảnh
-- `baocaovan` <-> `ngkhtr`: 408 ảnh
+Chưa chạy trên pool OBB -- `scripts/phase1_build_pool.py` sẽ tự ghi số liệu vào mục này.

@@ -5,19 +5,20 @@ Tham khảo thêm [scope.md](scope.md) và [conventions.md](conventions.md).
 ## Pipeline
 
 ```
-cs2203-vlpr/CV_dataset/raw.zip (Drive) → giải nén vào /content → 1 folder images/+labels/
+cs2203-vlpr/CV_dataset/raw_obb.zip (Drive) → giải nén vào /content → 1 folder images/+labels/
   → lpr.data.pool.dedup_pool           (dedup phash trên folder đã gộp)
   → nén data sau dedup → Drive cs2203-vlpr/dedup.zip (dùng lại cho các bước sau)
   → lpr.data.split.split_groups        (chia 80/10/10 theo nhóm dedup, tránh leak)
   → copy vào /content/stage1_plate_dataset/{images,labels}/{train,val,test}
   → nén lưu Drive cs2203-vlpr/stage1_plate_dataset.zip (notebook 02 giải nén để train)
   → lpr.data.viz.show_samples · lpr.data.logging_utils.log_dataset
-  → train YOLO26 (configs/plate_det.yaml) → save_run_info / eval_and_log / save_report (lpr.data.logging_utils)
+  → train YOLO26-OBB (configs/plate_det.yaml) → save_run_info / eval_and_log / save_report (lpr.data.logging_utils)
 ```
 
 Input của pipeline này là **1 file zip đã gộp sẵn** nhiều dataset khác nguồn,
-label đã chuẩn hoá về 1 class `plate=0`, box 5 cột (không còn OBB) -- bước
-gộp/normalize làm thủ công trước, ngoài pipeline. Toàn bộ chạy trên Colab
+label đã chuẩn hoá về 1 class `plate=0`, **OBB 9 cột** (`cls x1 y1 x2 y2 x3 y3 x4 y4`,
+toạ độ 0-1) -- bước gộp/normalize làm thủ công trước, ngoài pipeline.
+Không trộn box 5 cột với OBB: `log_dataset` báo lỗi nếu nhãn lẫn hai loại. Toàn bộ chạy trên Colab
 (GPU T4 free tier đủ cho Stage 1). Dataset gốc và weights không đưa lên
 GitHub — nằm trên Google Drive.
 
@@ -27,7 +28,7 @@ GitHub — nằm trên Google Drive.
 MyDrive/
 └── cs2203-vlpr/
     ├── CV_dataset/
-    │   └── raw.zip   # ảnh+label đã gộp+normalize sẵn (images/, labels/ -- class=0, box 5 cột)
+    │   └── raw_obb.zip   # ảnh+label đã gộp sẵn (images/, labels/ -- class=0, OBB 9 cột)
     ├── dedup.zip # notebook 01 tự tạo sau bước dedup (cùng layout images/, labels/)
     ├── stage1_plate_dataset.zip # notebook 01 tự tạo sau bước split (images/, labels/ x train/val/test)
     └── runs/         # YOLO ghi kết quả train vào đây (project=... khi model.train)
@@ -69,7 +70,7 @@ cùng pattern cell Setup từ `01_phase1_data.ipynb` vào đầu notebook đó.
 
 ## 4. Chuẩn bị dữ liệu — `01_phase1_data.ipynb`
 
-Cell Setup trên Colab tự giải nén `MyDrive/cs2203-vlpr/CV_dataset/raw.zip` vào
+Cell Setup trên Colab tự giải nén `MyDrive/cs2203-vlpr/CV_dataset/raw_obb.zip` vào
 `paths.RAW_PHASE1_DIR` (= `/content/phase1_raw` trên Colab; local thì tự dùng
 fixture `data/phase1_raw` trong repo, không cần set gì). Đổi path zip trong
 cell Setup nếu Drive bạn để dataset ở chỗ khác. Chạy từng cell theo thứ tự
@@ -89,7 +90,7 @@ dedup → split → ghi dataset YOLO → soi nhãn bằng mắt → log dataset.
 
 ## 6. Checklist
 
-- [ ] `MyDrive/cs2203-vlpr/CV_dataset/raw.zip` và `MyDrive/cs2203-vlpr/runs/` đã tạo.
+- [ ] `MyDrive/cs2203-vlpr/CV_dataset/raw_obb.zip` và `MyDrive/cs2203-vlpr/runs/` đã tạo.
 - [ ] `GITHUB_TOKEN` trong Colab Secrets.
 - [ ] Runtime GPU (T4) đã chọn, cell Setup đầu `01_phase1_data.ipynb` chạy xong (clone
       + import `lpr` không lỗi).

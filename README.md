@@ -21,7 +21,7 @@ Một ảnh chụp, có thể thấy một hoặc nhiều biển số Việt Nam
 ảnh (có thể nhiều biển)
    │
    ▼
-[Stage 1] YOLO26 detect biển → bounding box
+[Stage 1] YOLO26-OBB detect biển → oriented bounding box
    │  crop biển (pad ~8%)
    ▼
 [Stage 2] character reader (so sánh 3 approach)
@@ -81,7 +81,7 @@ Chi tiết setup/convention: xem [docs/conventions.md](docs/conventions.md).
 
 ### Train trên Colab
 
-Dataset (đã gộp+normalize sẵn từ 10 bộ Kaggle, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/cs2203-vlpr/CV_dataset/raw.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
+Dataset (pool OBB đã gộp+normalize sẵn từ 5 bộ nguồn `congtuu`, `duydieunguyen`, `vehicle_v3i`, `vlp_v2i`, `vlp_v8t6`, xem [docs/dataset_audit.md](docs/dataset_audit.md)) nằm trên Google Drive `MyDrive/cs2203-vlpr/CV_dataset/raw_obb.zip`. Mỗi notebook trong `notebooks/` tự mount Drive + clone repo + cài dependencies ở cell đầu, chạy độc lập được (không bắt buộc theo đúng thứ tự `00` → `05`) — chi tiết set up và trạng thái từng notebook: [docs/onboarding.md](docs/onboarding.md).
 
 ## Contributing
 
