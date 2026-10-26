@@ -3,7 +3,7 @@
 **Input:** một ảnh chụp, có thể thấy một hoặc nhiều biển số Việt Nam.
 
 **Output:**
-- Stage 1: vị trí của **tất cả** biển số detect được trong ảnh (một bounding box mỗi biển).
+- Stage 1: vị trí của **tất cả** biển số detect được trong ảnh (một oriented bounding box -- OBB, 4 đỉnh -- mỗi biển).
 - Stage 2: với mỗi biển đã crop, chuỗi ký tự (0–9, A–Z) đọc được; nếu model không đủ tin cậy để đọc, output `"unrecognize"` thay vì một chuỗi sai.
   - Tiêu chí "unrecognize" (tạm thời): confidence dưới một threshold. Giá trị threshold cụ thể và có cần thêm tiêu chí khác (ví dụ số ký tự không hợp lệ) hay không — **chốt sau khi làm xong Phase 2**.
 - Final output: danh sách chuỗi biển số theo từng box, ví dụ `["30A12345", "unrecognize"]`.

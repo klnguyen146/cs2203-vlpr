@@ -6,7 +6,7 @@ Hướng dẫn nhanh cho người mới vào project: project làm gì, set up C
 
 Nhận diện biển số xe Việt Nam từ ảnh chụp (có thể thấy nhiều biển trong 1 ảnh), chia làm 2 giai đoạn:
 
-- **Stage 1** — detect vị trí tất cả biển số trong ảnh bằng YOLO26, trả về bounding box cho mỗi biển.
+- **Stage 1** — detect vị trí tất cả biển số trong ảnh bằng YOLO26, trả về oriented bounding box (OBB) cho mỗi biển.
 - **Stage 2** — với mỗi biển đã crop, đọc ra chuỗi ký tự (ví dụ `30A12345`). Đang so sánh 3 approach khác nhau (YOLO detect từng ký tự, LPRNet/PARSeq đọc cả chuỗi, PaddleOCR pretrained) để chọn ra cách tốt nhất — xem chi tiết ở [README](../README.md).
 
 Input/output chính xác, giới hạn phạm vi (loại biển nào không xử lý, v.v.): [scope.md](scope.md).
@@ -19,12 +19,12 @@ Tổng quan kiến trúc, tech stack, cấu trúc thư mục toàn repo: [README
    MyDrive/
    └── cs2203-vlpr/
        ├── CV_dataset/
-       │   └── raw.zip   # ảnh+label đã gộp+normalize sẵn: giải nén ra phải có images/, labels/
+       │   └── raw_obb.zip   # ảnh+label OBB đã gộp sẵn: giải nén ra phải có images/, labels/
        ├── dedup.zip     # (notebook 01 tự tạo) data sau dedup, cùng layout images/, labels/
        ├── stage1_plate_dataset.zip # (notebook 01 tự tạo) data sau split, dùng để train ở notebook 02
        └── runs/         # notebook train sẽ tự ghi kết quả (checkpoint, log) vào đây
    ```
-   `raw.zip` là dataset thật (không phải fixture test nhỏ trong repo) — hỏi người đã
+   `raw_obb.zip` là dataset thật (không phải fixture test nhỏ trong repo) — hỏi người đã
    có bộ dataset nếu chưa có file này.
 2. **GitHub token** — cần vì notebook tự `git clone` repo bằng token thay vì SSH (Colab là máy ảo tạm, không có SSH key sẵn):
    - GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token.
@@ -75,7 +75,7 @@ Lưu ý khi chạy:
 
 Dùng khi: viết/sửa code trong `src/lpr`, `scripts/`, hoặc chạy thử
 `01_phase1_data.ipynb` bằng Jupyter/VSCode local (không cần GPU, repo đã có sẵn fixture
-dataset nhỏ ở `data/phase1_raw/` để test không cần tải dataset thật từ Drive).
+dataset nhỏ ở `data/phase1_raw/` (OBB, 60 ảnh), dùng qua env `LPR_RAW_PHASE1` để test không cần tải dataset thật từ Drive).
 
 Setup 1 lần sau khi clone:
 

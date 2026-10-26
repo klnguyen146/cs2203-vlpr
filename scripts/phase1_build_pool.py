@@ -1,6 +1,6 @@
 """Dedup folder ảnh+label đã gộp sẵn, ghi report + cập nhật docs/dataset_audit.md.
 
-Chạy: python scripts/phase1_build_pool.py [--raw-root <folder>] [--out data/phase1_dataset_raw]
+Chạy: python scripts/phase1_build_pool.py [--raw-root <folder>] [--out data/phase1_dataset_sample/staging]
 """
 import argparse
 import csv
@@ -20,7 +20,7 @@ def update_dataset_audit_doc(doc_path, stats):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--raw-root", type=Path, default=RAW_PHASE1_DIR, help="folder ảnh+label đã gộp sẵn (images/, labels/)")
-    ap.add_argument("--out", type=Path, default=REPO_ROOT / "data" / "phase1_dataset_raw")
+    ap.add_argument("--out", type=Path, default=REPO_ROOT / "data" / "phase1_dataset_sample" / "staging")
     ap.add_argument("--thr-bits", type=int, default=4, help="ngưỡng Hamming distance coi là trùng")
     args = ap.parse_args()
 
