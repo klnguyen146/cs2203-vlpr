@@ -3,7 +3,6 @@ data/*
 !data/.gitkeep
 # ngoại lệ: fixture nhỏ (~60 ảnh) để test pipeline Phase 1 local, xem data/phase1_raw/README.md
 !data/phase1_raw/
-scripts/phase1_merge_obb.py
 weights/*
 !weights/.gitkeep
 runs/

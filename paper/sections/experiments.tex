@@ -15,15 +15,14 @@
 % TODO: điền số sau khi có kết quả thật.
 \begin{table}[h]
   \centering
-  \caption{Comparison of character recognition approaches}
-  \label{tab:compare-approaches}
-  \begin{tabular}{lccccc}
+  \caption{Ablation: plate rectification (end-to-end)}
+  \label{tab:ablation-rectify}
+  \begin{tabular}{lcccc}
     \toprule
-    Approach & Labels needed & Exact match & Char. accuracy & ms/image \\
+    Crop for Stage 2 & Tilt $<5^\circ$ & $5$--$15^\circ$ & $>15^\circ$ & All \\
     \midrule
-    1. YOLO character detection & character boxes & & & \\
-    2. LPRNet / PARSeq & text only & & & \\
-    3. PaddleOCR & none & & & \\
+    Axis-aligned crop around OBB & & & & \\
+    Rotation rectified & & & & \\
     \bottomrule
   \end{tabular}
 \end{table}
