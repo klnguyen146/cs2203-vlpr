@@ -7,7 +7,7 @@ dataset train thật. Ngoại lệ trong `.gitignore` (`!data/phase1_raw/`) đ�
 commit được dù `data/*` bị ignore.
 
 Cách dùng: local mặc định dùng folder này (`paths.RAW_PHASE1_DIR`), chỉ cần chạy
-`01_phase1_data.ipynb` hoặc `python scripts/phase1_build_pool.py`. Muốn dùng
+`01_phase1_data.ipynb`. Muốn dùng
 dataset thật ở chỗ khác thì set env `LPR_RAW_PHASE1=<folder>`.
 
 ## Nội dung

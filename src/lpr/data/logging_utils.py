@@ -16,14 +16,23 @@ def _dump_json(obj, path):
 def log_dataset(root, out_path):
     """Stage 1: log dataset trước khi train."""
     info = {"time": datetime.datetime.now().isoformat(), "splits": {}}
+    n_cols = set()
     for sp in ("train", "val", "test"):
-        ratios = []   # diện tích box / diện tích ảnh (w * h, toạ độ đã chuẩn hoá)
+        ratios = []   # diện tích box / diện tích ảnh (toạ độ đã chuẩn hoá)
         for lbl in glob.glob(f"{root}/labels/{sp}/*.txt"):
             with open(lbl) as f:
                 for line in f:
                     p = line.split()
                     if len(p) == 5:
                         ratios.append(float(p[3]) * float(p[4]))
+                    elif len(p) == 9:   # OBB: diện tích đa giác bằng công thức shoelace
+                        x, y = np.array(p[1::2], dtype=float), np.array(p[2::2], dtype=float)
+                        ratios.append(0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1))))
+                    else:
+                        continue
+                    n_cols.add(len(p))
+        if len(n_cols) > 1:
+            raise ValueError(f"{root}: label lẫn box 5 cột và OBB 9 cột")
         info["splits"][sp] = {
             "n_images": len(glob.glob(f"{root}/images/{sp}/*")),
             "n_boxes": len(ratios),
