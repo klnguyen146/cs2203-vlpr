@@ -1,0 +1,308 @@
+# Công cụ duyệt nhãn biển số (Review Tool)
+
+Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nhãn biển số do Stage 2 sinh ra**, loại box sai, gắn cờ box cần sửa, bổ sung biển bị sót, rồi **xuất ra dataset YOLO** (ảnh và nhãn) để train sau này. Đặc tả gốc: `REVIEW_TOOL_SPEC_2026-11-08.md`.
+
+- Chạy offline trên `127.0.0.1`, đọc ảnh đã tải về máy, **không sửa dữ liệu gốc** và không ghi lên Drive.
+- Mọi thao tác **tự lưu ngay** vào file CSV; đóng trình duyệt hoặc tắt server không mất dữ liệu.
+- Đây là bộ lọc và gắn cờ, không phải công cụ vẽ nhãn đầy đủ: việc nhanh (loại dương tính giả, thêm box ngang trục, xác nhận) làm trong công cụ; việc chậm (box xoay, sửa phức tạp) chuyển sang CVAT.
+
+## Mục lục
+
+1. [Cài đặt](#1-cài-đặt)
+2. [Bắt đầu nhanh](#2-bắt-đầu-nhanh)
+3. [Quy trình hai người](#3-quy-trình-hai-người)
+4. [Lấy dữ liệu từ Drive hoặc thư mục local](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)
+5. [Giao diện và cách duyệt](#5-giao-diện-và-cách-duyệt)
+6. [Đầu ra và dataset YOLO](#6-đầu-ra-và-dataset-yolo)
+7. [Tham chiếu lệnh](#7-tham-chiếu-lệnh)
+8. [Giả định và hạn chế](#8-giả-định-và-hạn-chế)
+9. [Xử lý lỗi thường gặp](#9-xử-lý-lỗi-thường-gặp)
+10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
+
+---
+
+## 1. Cài đặt
+
+Yêu cầu Python ≥ 3.10 và hai thư viện nhẹ (mỗi máy cài một lần):
+
+```bash
+pip install opencv-python numpy
+```
+
+Không cần `pip install -e .` (lệnh đó kéo cả `ultralytics`/`torch`, chỉ cần khi train model). Chạy mọi lệnh từ **thư mục gốc repo**: `python scripts/review.py <lệnh>`.
+
+Muốn lấy ảnh từ Google Drive, cài thêm [rclone](https://rclone.org) (xem [mục 4](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)). Không bắt buộc: có thể dùng thư mục local.
+
+**Nơi lưu kết quả:** trong `src/lpr/review/output/` (đã nằm trong `.gitignore`). Mỗi thư mục dữ liệu bạn nạp có một thư mục kết quả riêng ở đó (tên dạng `<tên thư mục>-<mã ngắn>`), nên nạp thư mục khác không đè kết quả cũ, và nạp lại thư mục cũ thì giữ nguyên những gì đã chấm. Thư mục dựng bằng dòng lệnh nằm ở `output/review_work/` (giá trị mặc định của `--work`). Đổi thư mục gốc bằng biến môi trường `LPR_REVIEW_OUTPUT`.
+
+## 2. Bắt đầu nhanh
+
+**Cách khuyên dùng: chọn thư mục ngay trên giao diện.** Số frame **không cố định**: đúng những frame đang có sẵn trong thư mục bạn chọn.
+
+```bash
+python scripts/review.py serve --user A
+```
+
+Khi chưa nạp thư mục nào, giao diện mở ở tab **Dữ liệu** (các tab duyệt tạm khóa). Khung **Nguồn dữ liệu** có hai chế độ: **Thư mục local** (bấm **Chọn thư mục…** rồi **Nạp thư mục này**) hoặc **Google Drive (qua rclone)** (nhập đường dẫn Drive, chọn thư mục tải về, bấm **Tải về và nạp**; xem [mục 4](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)). Chọn được thư mục video (ví dụ `17h30_19_9_22_5bad2e6d94`), thư mục signature hoặc thư mục gốc Stage 2. Công cụ lấy **tất cả frame đang có sẵn trong thư mục `frames/`** (cùng cấp với `plate_crops`, `plates.json`, `done.json`) mà `plates.json` có biển; không lấy mẫu, không giới hạn số frame, và báo số frame bị bỏ qua vì chưa có ảnh. Crop được cắt từ frame nên không cần `plate_crops/`. Thêm ảnh vào `frames/` rồi nạp lại thì các frame mới xuất hiện, kết quả cũ giữ nguyên.
+
+Chỉ video có `done.json` mới được tính. Chia train/val/test theo video (băm tên video). Chế độ này dành cho một người duyệt toàn bộ frame trong thư mục; chia việc cho hai người và kiểm tra chéo dùng dòng lệnh (mục 3).
+
+**Thử bằng dữ liệu giả** (không cần Drive):
+
+```bash
+python scripts/review.py demo /tmp/rv_demo
+python scripts/review.py build --source /tmp/rv_demo/stage2 --blind-dir /tmp/rv_demo/raw
+python scripts/review.py assign --calibration 5
+python scripts/review.py serve --user A
+```
+
+Mở http://127.0.0.1:8765 (`Ctrl+C` để tắt). Nếu thư mục `--work` đã có dữ liệu cũ không khớp, dùng `--work` mới.
+
+**Dòng lệnh tương đương** (cho người quen terminal hoặc để chạy lại tự động), giả sử Stage 2 đã tải về `./stage2`:
+
+```bash
+python scripts/review.py build --source ./stage2 --per-camera 200
+python scripts/review.py assign --calibration 50
+python scripts/review.py serve --user A --images-root ./stage2
+```
+
+## 3. Quy trình hai người
+
+Hai người làm độc lập trên hai máy, mỗi người ghi file riêng nên không xung đột.
+
+1. **Người A dựng một lần** bằng dòng lệnh `build` (chọn mẫu, tạo manifest) rồi `assign` (chia việc). Chỉ làm **một lần**: dựng lại sẽ chọn mẫu khác và làm hai máy lệch nhau.
+2. **Gửi cả thư mục kết quả** (`output/review_work/`) cho người B (Drive hoặc branch riêng) để B đặt vào `output/` của máy mình. B **không** dựng lại; B khởi động với `--images-root ./stage2` (đường dẫn Stage 2 trên máy B).
+3. **Mỗi máy lấy ảnh của mình** ([mục 4](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)): chỉ các frame được giao cho mình.
+4. **Mỗi người duyệt:**
+   ```bash
+   python scripts/review.py serve --user A --images-root ./stage2
+   python scripts/review.py serve --user B --images-root ./stage2     # máy của B
+   ```
+5. **Gộp:** gom `review_A.csv`, `review_B.csv` (và `events_*.jsonl`) vào cùng một `review_work/` rồi chạy `merge`:
+   ```bash
+   python scripts/review.py merge --stage2-root ./stage2
+   ```
+   `merge` dừng, không xuất dữ liệu, nếu còn crop `unsure`, `plates.json` gốc bị đổi (so băm) hoặc có `sample_id` trùng người duyệt chính. Thêm `--force` để vẫn xuất phần hợp lệ. Máy chạy `merge` cần có `plates.json` gốc.
+
+**Cách chia việc:** chia theo video (cân tải theo số biển dự đoán). Người kia kiểm tra chéo 100% frame val/test và khoảng 15% frame train. Một số frame **hiệu chuẩn** được cả hai gán độc lập (ẩn box nháp) để đo độ đồng thuận (đề xuất: ≥ 90% box khớp ở IoU ≥ 0.5 và IoU trung bình ≥ 0.8).
+
+**Chỉ một server cho mỗi (thư mục `--work`, người duyệt):** file `review_<user>.lock` giữ PID và cổng. Server thứ hai bị từ chối kèm địa chỉ server đang chạy. Khóa tự xóa khi tắt server (`Ctrl+C` hoặc `kill`); nếu tiến trình chết đột ngột, khóa cũ tự bị thay ở lần chạy sau. Cổng bận thì tự thử cổng kế tiếp (8765, 8766, ...). Khóa chỉ chặn trên cùng một máy.
+
+## 4. Lấy dữ liệu từ Drive hoặc thư mục local
+
+### Cấu trúc Stage 2
+
+```text
+stage2_plate_candidates/<video_id>/<signature>/
+├── frames/        # ảnh frame
+├── plate_crops/   # không cần tải: công cụ tự cắt crop từ frame
+├── done.json      # chỉ video có file này mới được lấy
+└── plates.json    # {"frames": {"<file>.jpg": {frame_index, width, height, plates: [...], vehicles: [...]}}}
+```
+
+Với 519 video và chỉ cần khoảng vài nghìn frame, **nên dùng rclone**: chỉ tải đúng frame được giao, chạy lại chỉ tải phần còn thiếu. Tải tay từng thư mục chỉ hợp lý khi cần vài video.
+
+### Ba cách lấy
+
+**Cách 1, trên giao diện (khuyên dùng):** khung **Nguồn dữ liệu** ở tab **Dữ liệu** (tab mặc định khi mở công cụ) có hai chế độ. **Thư mục local:** chọn thư mục đã có sẵn trên máy và nạp tại chỗ (không sao chép). **Google Drive (qua rclone):** nhập đường dẫn Drive tới thư mục video (hoặc gốc Stage 2), tick "Được chia sẻ với tôi" nếu cần, chọn thư mục tải về trên máy (mặc định `data/stage2`); công cụ tải cả thư mục **trừ `plate_crops`** rồi nạp tất cả frame trong `frames/`; chạy lại chỉ tải phần còn thiếu. Ô **thư mục local dự phòng**: nếu lấy từ Drive lỗi (chưa cài rclone, sai đường dẫn, mất mạng) thì tự nạp thư mục đó. Có nhật ký chạy trực tiếp. Hướng dẫn kết nối Drive kèm nút sao chép lệnh nằm ở cột phải. Các ô đường dẫn thư mục có nút **Chọn thư mục…**: trên macOS mở **hộp thoại chọn thư mục của Finder**; trên Windows/Linux mở hộp thoại tkinter nếu Python có sẵn; nếu hộp thoại hệ thống không mở được thì tự dùng hộp duyệt thư mục trong trang.
+
+**Cách 2, dòng lệnh:**
+
+```bash
+# trước khi build: chỉ lấy plates.json và done.json (nhẹ)
+python scripts/review.py fetch --what meta --from drive --source gdrive:v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
+# sau build và assign: chỉ lấy ảnh còn thiếu theo manifest
+python scripts/review.py fetch --what images --from drive --source gdrive:v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
+```
+
+`--from local --source <thư mục>` chép từ thư mục có sẵn trên máy (kể cả thư mục của Google Drive for Desktop).
+
+**Cách 3, tự dùng rclone** với danh sách do `build` tạo ra:
+
+```bash
+rclone copy "gdrive:v4/stage2_plate_candidates" ./stage2 --drive-shared-with-me --files-from src/lpr/review/output/review_work/needed.txt -P
+```
+
+### Cấu hình rclone (một lần)
+
+1. **Cài:** `brew install rclone` (macOS), `winget install Rclone.Rclone` (Windows), hoặc tải ở rclone.org/downloads.
+2. **Kết nối Google:** chạy `rclone config`, chọn `n` (New remote), đặt tên `gdrive`, storage `drive`, để trống `client_id` và `client_secret`, scope `2` (`drive.readonly`, chỉ đọc), `Edit advanced config: n`, `Use web browser to automatically authenticate: y` (đăng nhập **đúng tài khoản Google được chia sẻ thư mục dữ liệu**), `Configure as a Shared Drive: n`, xác nhận `y`, thoát `q`. Token lưu ở `~/.config/rclone/rclone.conf`, công cụ này không đọc và không gửi đi.
+3. **Tìm đường dẫn:** `rclone lsd gdrive: --drive-shared-with-me` liệt kê thư mục được chia sẻ; đi vào từng cấp bằng `rclone lsf "gdrive:<đường dẫn>" --drive-shared-with-me --dirs-only` tới khi thấy `stage2_plate_candidates`. Nếu không thấy, thêm thư mục vào "Drive của tôi" bằng lối tắt rồi dùng đường dẫn từ My Drive (không cần cờ chia sẻ).
+4. **Điền vào tab Dữ liệu:** remote dạng `gdrive:<đường dẫn tới stage2_plate_candidates>`.
+
+Tên remote và đường dẫn trong ví dụ chỉ là minh họa. Ảnh của tập không thiên lệch (`_blind/`) không lấy được từ Stage 2, hãy đặt thủ công vào `<thư mục Stage 2>/_blind/<camera>/`.
+
+## 5. Giao diện và cách duyệt
+
+Thanh trên cùng có các tab: **Lưới crop**, **Unsure**, **Frame**, **Đã xử lý**, **Dataset**, **Dữ liệu**, cùng nút **Lưu & kiểm tra** và thanh tiến độ crop/frame. Huy hiệu trên mỗi tab là số mục còn lại.
+
+### Trạng thái của một biển
+
+| Phím | Trạng thái | Ý nghĩa |
+|---|---|---|
+| `Y` | Giữ (`keep`) | Biển thật, box bao trọn |
+| `N` | Loại (`false_positive`) | Không phải biển, hoặc box chỉ chứa một phần quá nhiều |
+| `F` | Cần sửa (`needs_fix`) | Biển thật nhưng box lệch/cắt ký tự/gộp hai biển. Vẽ lại ngay bằng `D` (xem bên dưới) hoặc sửa bằng CVAT |
+| `U` | Chưa chắc (`unsure`) | Không đoán; xử lý sau ở tab Unsure (nên giữ dưới khoảng 5% số crop) |
+| `E` | Mơ hồ (`ambiguous`) | Xem cả frame vẫn không quyết định được; **loại khỏi tập test** |
+
+### Lưới crop
+
+Hiện crop chưa duyệt, xếp **đáng nghi trước** (hoặc chắc đúng trước, để chấp nhận hàng loạt nhóm chắc đúng). Điểm đáng nghi tính từ các cờ như box ngoài xe, tỷ lệ cạnh lạ, quá nhỏ, trùng nhau, bị cắt ở mép, confidence thấp. Chỉ dùng để sắp thứ tự, không quyết định đúng sai.
+
+- **Crop có thêm nền** quanh bbox (khoảng 25% chiều rộng mỗi bên, 37,5% chiều cao mỗi bên) để dễ nhìn; **khung xanh lá viền trắng là bbox thật** (ô "Hiện khung bbox" để tắt).
+- **`Space`** mở ảnh đúng vùng bbox ở kích thước gốc (phóng nguyên số lần, không thêm nền); trong đó vẫn chấm `Y/N/F/U` và chuyển crop bằng `←/→`.
+- **`V`** xem cả frame của crop đó (chuyển sang giao diện Unsure).
+- **`R`** chọn cả hàng; **`A`** giữ hết crop chưa duyệt trong trang.
+- **`D`** **vẽ lại box** cho crop đang chọn (dùng nhất cho crop đã đánh `F`): mở khung phóng frame quanh biển, box cũ là khung vàng nét đứt; kéo chuột vẽ box mới (giữ Shift và kéo để dời ảnh, cuộn để zoom), **Enter** để lưu thì biển tự chuyển thành `Y` với box mới, `Esc` để hủy, `Z` hoàn tác. Box mới được dùng cho crop, nhãn YOLO và `plates_verified`; box gốc của detector lưu ở cột `note` của `review_A.csv`. Lọc crop `F` ở tab **Đã xử lý → Crop → Hiện: Cần sửa (CVAT)**. Ở tab Frame mỗi dòng biển có nút **Vẽ lại** (hoặc phím `D`).
+- **Phân trang** ở trên và dưới lưới (‹ Trước, số trang, Sau ›, ô "Đến trang") và ô **Mỗi trang** (20, 40, 60, 100, 200; mặc định 40, được nhớ). `PgUp/PgDn` vẫn dùng được.
+
+### Unsure
+
+Hàng đợi các crop đã đánh `U`. Mỗi ca hiện cả frame với box đang xét nổi bật (các box khác mờ đi), cuộn để zoom, kéo để di chuyển, kèm các crop cùng frame và cùng track ở frame khác. Quyết định `Y/N/F`, hoặc `E` nếu vẫn không chắc; `←/→` chuyển ca; `0` đổi zoom; `Esc` quay lại.
+
+### Frame
+
+Tab **Frame (N chưa xử lý)** chỉ chứa frame chưa xử lý. Dùng để tìm biển bị sót và xác nhận cả ảnh.
+
+- Mỗi box biển có **số** trên ảnh trùng số trong danh sách bên phải; rê chuột vào dòng để làm nổi box. Mỗi dòng có nút `Y/N/F/U`.
+- **Khung cam** (nhãn `Xe A ?`, `Xe B ?`...) là xe chưa có box biển nào. Mỗi xe cần một lý do (*Không thấy biển*, *Biển quá nhỏ*, *Không chắc*) hoặc bạn vẽ biển bị sót bằng *Vẽ biển (`M`)*. Xe đã xử lý chuyển sang khung xám nét đứt.
+- Thẻ **Việc cần làm trước khi duyệt frame** liệt kê còn bao nhiêu biển chưa quyết định, biển "Cần sửa", xe chưa xử lý. Khi hết việc, thẻ chuyển xanh với nút **Duyệt frame và sang frame sau** (`Enter`).
+- Frame chỉ duyệt được khi hết biển `pending`/`unsure`/`needs_fix` và mọi xe cảnh báo đã có lý do. Frame có biển "Cần sửa" **không vào dataset** cho tới khi bạn đổi lại Giữ/Loại.
+- Cả frame có thể chuyển **Cần sửa (CVAT)** hoặc **Loại frame** (ghi lý do: nhòe toàn bộ, trùng, không phù hợp).
+- Frame thuộc **tập hiệu chuẩn** hoặc **tập không thiên lệch** ẩn box nháp: bạn tự vẽ mọi biển bằng `M`.
+
+### Đã xử lý
+
+Hai mục phụ: **Frame** (ảnh thu nhỏ có vẽ box theo màu trạng thái, mới nhất trước, lọc theo Đã duyệt / Cần sửa / Đã loại; bấm vào để mở lại và sửa; **Bỏ đánh dấu** đưa frame về hàng đợi) và **Crop** (các crop đã có quyết định, lọc theo trạng thái, vẫn đổi quyết định bằng phím).
+
+### Dataset
+
+Trang kiểm tra để **không bị trùng lặp hay mất frame** giữa quyết định của bạn và file thật trong `dataset_<user>/`. Công cụ so từng frame với ảnh và nhãn trên đĩa (nhãn so từng dòng với nhãn sẽ xuất), rồi chia thành năm nhóm:
+
+| Nhóm | Ý nghĩa |
+|---|---|
+| **Đã vào dataset** | Có ảnh và nhãn trên đĩa, khớp đúng quyết định hiện tại |
+| **Cần lưu lại** | Đã đủ điều kiện nhưng chưa có file, hoặc nhãn đã đổi sau lần Lưu trước (ví dụ bạn đổi Y thành N, hoặc vẽ lại box) |
+| **Chưa xác minh đủ** | Đã chấm một phần: còn biển chưa chấm, biển Cần sửa, hoặc frame bị loại. Xếp frame gần xong nhất lên đầu, kèm "còn N biển chưa chấm, x Y / y biển" |
+| **Chưa chấm** | Chưa có quyết định nào. Xếp frame ít biển nhất lên đầu |
+| **Thừa trên đĩa** | File đang nằm trong dataset nhưng frame không còn đủ điều kiện; **lần Lưu tiếp theo sẽ xóa các file này** |
+
+Bấm vào một frame để mở và chấm nốt (nút **← Về trang Dataset** quay lại). Nút **Lưu & cập nhật dataset** ghi lại ngay. Mỗi frame chỉ có một ảnh và một nhãn, đặt tên theo mã frame, nên không thể bị thêm trùng; quyết định đổi thì được ghi đè ở lần Lưu.
+
+### Dữ liệu
+
+Trạng thái ảnh có trên máy, form lấy ảnh từ Drive hoặc local, hướng dẫn rclone ([mục 4](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)).
+
+### Lưu & kiểm tra (`Ctrl+S`)
+
+Dù đã tự lưu, nút này **ghi lại, đọc ngược file trên đĩa để so với bộ nhớ**, rồi hiện: đường dẫn file kết quả, số Y/N/F/U/mơ hồ/chưa duyệt, số box vẽ tay, số frame theo trạng thái và cảnh báo (còn pending, còn unsure, thiếu ảnh). Mỗi lần lưu còn **xuất lại dataset YOLO** của bạn ([mục 6](#6-đầu-ra-và-dataset-yolo)). Khi hết pending và unsure, hộp thoại báo đã sẵn sàng tắt server và chạy `merge`.
+
+### Phím tắt
+
+| Màn hình | Phím |
+|---|---|
+| Lưới crop | `Y` `N` `F` `U` · `Space` xem đúng bbox · `V` xem cả frame · `R` chọn hàng · `A` giữ hết trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
+| Khung xem bbox | `Y` `N` `F` `U` · `←/→` chuyển crop · `Space`/`Esc` đóng |
+| Unsure | `Y` `N` `F` · `E` mơ hồ · `←/→` · `0` đổi zoom · `Esc` quay lại |
+| Frame | `Enter` duyệt frame · `←/→` đổi frame · `G` giữ hết biển chưa duyệt · `M` vẽ biển · `Z` hoàn tác · biển đang chọn: `Y/N/F/U/E`, `X` xóa · xe đang chọn: `1` không thấy biển, `2` biển quá nhỏ, `3` không chắc · `A` nhận gợi ý |
+| Chung | `Ctrl+S` lưu & kiểm tra |
+
+Hoàn tác (`Z`) chỉ giữ trong phiên server đang chạy.
+
+## 6. Đầu ra và dataset YOLO
+
+Tất cả nằm trong thư mục `--work` (mặc định `src/lpr/review/output/review_work/`).
+
+| File | Nội dung |
+|---|---|
+| `manifest.csv`, `assignments.csv`, `detections.json`, `needed.txt` | Do `build` và `assign` tạo; dùng chung cho cả hai người |
+| `review_A.csv`, `review_B.csv` | Quyết định của từng người (mỗi thao tác ghi ngay) |
+| `events_A.jsonl`, `events_B.jsonl` | Nhật ký thao tác (tính giây/frame) |
+| `unsure_report_A.csv`, `_B.csv` | Thống kê `U`/mơ hồ theo ngày (tạo khi tắt server hoặc `report`) |
+| `dataset_A/`, `dataset_B/` | Dataset YOLO riêng của từng người, **cập nhật mỗi lần bấm Lưu** |
+| `review_status.csv`, `plates_verified_A.json`, `_B.json`, `dataset/`, `cvat_queue.csv`, `review_stats.json` | Do `merge` tạo: trạng thái từng frame sau gộp, bản `plates.json` đã lọc, dataset gộp cả hai người, danh sách cần sửa bằng CVAT, thống kê và độ đồng thuận |
+
+### Cấu trúc dataset
+
+```text
+dataset_A/
+├── images/<sample_id>.jpg    # hardlink tới ảnh gốc, không tốn thêm dung lượng
+├── labels/<sample_id>.txt    # YOLO: class x_center y_center w h (chuẩn hóa), class 0 = plate
+├── data.yaml                 # train và val cùng trỏ vào images/ (tạm thời)
+└── dataset_index.csv         # sample_id, split_source, camera, exclude_from_test, n_boxes
+```
+
+- **Hiện gộp chung một tập**, chưa chia train/val/test. Vì `val` đang trỏ vào chính `images/`, số liệu val khi train lúc này không có ý nghĩa đánh giá.
+- Khi cần chia, dùng `dataset_index.csv`: cột `split_source` là cách chia theo video đã có trong manifest; frame có `exclude_from_test = 1` (nhãn mơ hồ hoặc quá nhiều biển quá nhỏ) không nên đưa vào test.
+- **Quy tắc vào dataset:** một frame chỉ vào dataset khi **mọi** biển trong frame đã được chấm Y hoặc N (không còn chưa chấm, `Chưa chắc` hay `Cần sửa`) và có ít nhất một Y. Biển chưa chấm sẽ thành biển thiếu nhãn khi train nên frame đó chưa được xuất; vì vậy chấm vài crop Y rải rác trong lưới chưa làm ảnh xuất hiện trong `dataset_A/`. Hộp thoại **Lưu & kiểm tra** nêu rõ có bao nhiêu frame chưa đủ điều kiện, lý do, và bao nhiêu biển Y đang chờ. Cách nhanh: tab Frame, `G` (giữ hết biển chưa duyệt) rồi `Enter`. Mỗi lần xuất, file thừa của lần trước (do bạn đổi quyết định) được xóa.
+- Hardlink không đi qua ổ đĩa khác: nếu `review_work` và ảnh ở hai ổ thì tự chuyển sang sao chép. Chép dataset sang máy khác (zip, Drive) thì ảnh được sao chép đầy đủ.
+- Box là hộp ngang trục (từ `bbox`), phù hợp YOLO thường. Box xoay (OBB) làm ở CVAT theo spec.
+
+## 7. Tham chiếu lệnh
+
+`python scripts/review.py <lệnh> [tùy chọn]`; mọi lệnh (trừ `demo`) nhận `--work <thư mục>` (mặc định như ở [mục 1](#1-cài-đặt)). `serve` chạy được cả khi `--work` chưa có bộ dữ liệu (chế độ thiết lập).
+
+| Lệnh | Tác dụng | Tùy chọn chính |
+|---|---|---|
+| `demo <thư mục>` | Sinh dữ liệu giả để thử | |
+| `build` | Chọn mẫu và dựng manifest từ `plates.json` | `--source <thư mục...>`, `--pool`, `--per-camera 200`, `--blind-dir`, `--blind-per-camera 40`, `--seed` |
+| `assign` | Chia việc cho hai người | `--users A B`, `--calibration 50`, `--seed` |
+| `serve` | Mở giao diện duyệt | `--user A`, `--port 8765`, `--images-root <thư mục Stage 2>` |
+| `fetch` | Lấy `plates.json` hoặc ảnh | `--what meta\|images`, `--from drive\|local`, `--source`, `--dest`, `--shared-with-me`, `--fallback-local` |
+| `merge` | Gộp hai người, kiểm tra, xuất dataset | `--stage2-root`, `--force` |
+| `report` | Ghi `unsure_report` | `--user A` |
+
+Chọn mẫu ngẫu nhiên, **không dựa vào quality**. Train/val/test chia theo video (băm tên video) để không rò rỉ. `--blind-dir` là tập không thiên lệch, lấy đều theo thời gian từ `<camera>/*.jpg`, gán không có box nháp.
+
+## 8. Giả định và hạn chế
+
+- **Camera** suy ra từ tiền tố tên video (`17h30_4_9_22_...` thành `17h30`), xem `CAMERA_FROM_NAME` trong `build.py`. Sửa nếu camera nằm chỗ khác; việc này ảnh hưởng chia việc và chia tầng.
+- **Loại xe và track:** công cụ đọc `vehicles[].class_name` và `track_id` từ `plates.json`; track của biển lấy qua `vehicle_index`.
+- **Gợi ý box** bằng detector hạ ngưỡng chưa có sẵn: giao diện đọc `review_work/suggestions.json` (`{sample_id: [[x1,y1,x2,y2], ...]}`) nếu bạn tạo file này (ví dụ ở Colab). Chọn gợi ý (nét đứt) rồi bấm `A`.
+- **Các ngưỡng** (tỷ lệ cạnh, kích thước tối thiểu, xe tối thiểu để cảnh báo...) là giá trị tạm trong `scoring.py` và `schema.py`, chốt lại sau pilot 50 frame.
+- **Chưa làm:** tính độ nét/độ sáng, nhất quán theo track, gom frame gần trùng, lệnh đồng bộ lên `dataset_verified/` trên Drive (hiện chép tay), tự chia train/val/test cho dataset.
+- **Chưa kiểm chứng với Drive thật:** luồng rclone đã thử với `rclone` giả và thư mục local; cần thử với tài khoản Google thật.
+- Ảnh `_blind/` (tập không thiên lệch) phải đặt tay, không lấy từ Stage 2.
+
+## 9. Xử lý lỗi thường gặp
+
+| Triệu chứng | Cách xử lý |
+|---|---|
+| Lệnh không chạy | Chạy từ thư mục gốc repo: `python scripts/review.py ...` |
+| `No module named cv2` | `pip install opencv-python` |
+| Ảnh không hiện / lỗi 500 | Kiểm tra `--images-root` và cấu trúc thư mục giống `needed.txt`; xem tab Dữ liệu |
+| `manifest/assignments/detections ... không khớp nhau` | Dựng lại bằng `build` rồi `assign` vào thư mục `--work` mới |
+| `Đã có server cho người duyệt A` | Mở địa chỉ báo trong thông báo, hoặc `kill <PID>` rồi chạy lại |
+| Cổng 8765 bận | Server tự thử cổng kế tiếp; dùng địa chỉ in ra |
+| `merge` báo `unsure_left` | Xử lý hết ở tab Unsure rồi chạy lại |
+| `merge` báo `source_modified` | `plates.json` gốc đã đổi hoặc `--stage2-root` sai |
+| Các tab duyệt bị khóa, ghi "Chưa nạp thư mục" | Chưa chọn thư mục dữ liệu: vào tab Dữ liệu, bấm Chọn thư mục… rồi Nạp thư mục này |
+| Nạp thư mục báo "Không thấy video hợp lệ" hoặc "chưa có ảnh nào trong frames/" | Thư mục cần có `plates.json` kèm `done.json`, và ảnh trong `frames/` (cùng cấp). Chọn thư mục video, signature hoặc gốc Stage 2 |
+| Tab Dữ liệu báo chưa cài rclone | Làm bước 1 trong hướng dẫn rclone, hoặc dùng nguồn Thư mục local |
+| `directory not found` khi lấy từ Drive | Sai đường dẫn hoặc thiếu cờ chia sẻ: dò từng cấp bằng `rclone lsd` |
+| Hết hạn đăng nhập Drive | `rclone config reconnect gdrive:` |
+
+## 10. Cấu trúc mã nguồn
+
+```text
+scripts/review.py        điểm vào (không cần cài package)
+src/lpr/review/
+├── __main__.py          giao diện dòng lệnh
+├── build.py             chọn mẫu, manifest, phân công
+├── session.py           trạng thái phiên duyệt (gộp manifest, phát hiện, quyết định)
+├── store.py             lưu quyết định, hoàn tác, nhật ký sự kiện
+├── scoring.py           điểm đáng nghi và cờ tự động
+├── server.py            HTTP server cục bộ và API
+├── export.py            xuất dataset YOLO
+├── fetch.py             lấy dữ liệu từ Drive (rclone) hoặc thư mục local
+├── merge.py             gộp hai người, kiểm tra, thống kê
+├── report.py            báo cáo unsure theo ngày
+├── lock.py              khóa chống chạy hai server cùng người duyệt
+├── pick.py              mở hộp thoại chọn thư mục của hệ điều hành
+├── workspace.py         nạp một thư mục dữ liệu: lấy các frame đang có ảnh, tạo thư mục kết quả
+├── schema.py            hằng số, ID, tiện ích CSV
+├── demo.py              dữ liệu giả để thử
+├── static/index.html    giao diện web
+└── output/              kết quả duyệt (nằm trong .gitignore)
+```
