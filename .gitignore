@@ -41,3 +41,12 @@ paper/*.synctex.gz
 paper/*.fls
 paper/*.fdb_latexmk
 paper/*.pdf
+
+# dữ liệu công cụ duyệt nhãn
+review_work/
+
+# kết quả duyệt nhãn (review_*.csv, dataset_*, ...)
+src/lpr/review/output/
+
+# tiến độ nạp tay từ file nhóm (không commit)
+team/imported/

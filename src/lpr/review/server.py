@@ -1,0 +1,293 @@
+"""Server local (stdlib) cho giao diện duyệt; chỉ nghe 127.0.0.1.
+
+Server giữ một "phiên hiện tại" (thư mục dữ liệu đang duyệt) có thể đổi ngay trên giao diện; chưa nạp thư mục nào thì
+chạy ở chế độ thiết lập, chỉ phục vụ việc chọn và nạp thư mục.
+"""
+import json
+import mimetypes
+import signal
+from contextlib import nullcontext
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from . import workspace
+from . import team
+from .fetch import FetchError, Job, browse, drive_browse, fetch_folder, fetch_folders, rclone_status
+from .lock import LockError, acquire
+from .pick import pick_folder
+from .report import write_unsure_report
+from .schema import RULE_VERSION
+from .session import Session
+
+STATIC = Path(__file__).parent / "static"
+DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
+NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/rclone", "/api/workspaces", "/api/job",
+                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git")
+
+
+class Holder:
+    """Phiên hiện tại (có thể chưa có) và tác vụ nền nạp thư mục."""
+
+    def __init__(self, user):
+        self.user, self.S, self.lock, self.port, self.cli_root = user, None, None, 0, None
+        self.job = Job()
+
+    def open(self, path, images_root=None):
+        path = Path(path)
+        if not (path / "manifest.csv").exists():
+            raise ValueError(f"Thư mục kết quả không hợp lệ (thiếu manifest.csv): {path}")
+        if images_root is None:     # thư mục ảnh đã nhớ không có trên máy này (hoặc bộ dựng bằng dòng lệnh): dùng --images-root
+            ws = path / "workspace.json"
+            try:
+                saved = json.loads(ws.read_text(encoding="utf-8")).get("stage2") if ws.exists() else None
+            except (OSError, ValueError):
+                saved = None
+            if not saved or not Path(saved).is_dir():
+                images_root = self.cli_root
+        lk = acquire(path, self.user)
+        try:
+            S = Session(path, self.user, images_root)
+        except BaseException:
+            lk.release()
+            raise
+        old, old_lk = self.S, self.lock
+        self.S, self.lock = S, lk
+        lk.set_port(self.port)
+        if old:
+            write_unsure_report(old.work, self.user)
+        if old_lk and old_lk.path != lk.path:     # nạp lại cùng thư mục: hai khóa cùng một file, không nhả nhầm
+            old_lk.release()
+
+    def close(self):
+        if self.S:
+            write_unsure_report(self.S.work, self.user)
+        if self.lock:
+            self.lock.release()
+
+
+def make_handler(H_):
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, body, ctype="application/json", code=200):
+            if not isinstance(body, bytes):
+                body = json.dumps(body, ensure_ascii=False).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _local_only(self):
+            """Chặn trang web khác gọi vào server qua trình duyệt (CSRF) và DNS rebinding: Host và Origin phải là của chính server."""
+            hosts = {f"127.0.0.1:{H_.port}", f"localhost:{H_.port}"}
+            origin = self.headers.get("Origin")
+            if self.headers.get("Host", "") not in hosts or (origin and origin not in {f"http://{h}" for h in hosts}):
+                self._send({"error": "forbidden", "message": "Chỉ chấp nhận yêu cầu từ chính giao diện của công cụ."}, code=403)
+                return False
+            return True
+
+        def _guard(self, p):
+            """Trả về phiên hiện tại; gửi lỗi 409 và trả None nếu route cần phiên mà chưa mở bộ dữ liệu."""
+            S = H_.S
+            if S is None and p not in NO_SESSION_OK:
+                self._send({"error": "no_session", "message": "Chưa nạp thư mục dữ liệu nào."}, code=409)
+            return S
+
+        def do_GET(self):
+            if not self._local_only():
+                return
+            u = urlparse(self.path)
+            q = {k: v[0] for k, v in parse_qs(u.query).items()}
+            p = u.path
+            S = self._guard(p)
+            if S is None and p not in NO_SESSION_OK:
+                return
+            try:
+                with (S.store.lock if S else nullcontext()):
+                    if p in ("/", "/index.html"):
+                        return self._send((STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+                    if p == "/api/state":
+                        return self._send({"user": H_.user, "has_session": S is not None, "rule_version": RULE_VERSION,
+                                           "workspace": S.work.name if S else None, "output_dir": str(workspace.OUTPUT),
+                                           "default_dest": str(DEFAULT_DEST)})
+                    if p == "/api/workspaces":
+                        return self._send({"items": workspace.list_workspaces(H_.user),
+                                           "current": S.work.name if S else None, "output_dir": str(workspace.OUTPUT)})
+                    if p == "/api/job":
+                        return self._send(H_.job.state())
+                    if p == "/api/browse":
+                        return self._send(browse(q.get("path")))
+                    if p == "/api/team/git":
+                        return self._send(team.git_state(H_.user))
+                    if p == "/api/team":
+                        return self._send(team.overview(H_.user, S.video_progress() if S else None))
+                    if p == "/api/drive-browse":
+                        return self._send(drive_browse(q.get("remote"), q.get("shared") == "1"))
+                    if p == "/api/rclone":
+                        return self._send(rclone_status())
+                    if p == "/api/config":
+                        return self._send({"user": S.user, "workspace": S.work.name, "rule_version": RULE_VERSION,
+                                           **S.progress()})
+                    if p == "/api/grid":
+                        return self._send(S.grid(int(q.get("page", 0)), int(q.get("size", 40)), q.get("order", "desc"),
+                                                 q.get("filter", "pending"), q.get("status", "")))
+                    if p == "/api/dataset":
+                        return self._send(S.dataset_status())
+                    if p == "/api/unsure":
+                        return self._send(S.unsure_queue())
+                    if p == "/api/frames":
+                        return self._send(S.frames_summary())
+                    if p.startswith("/api/frame/"):
+                        return self._send(S.frame_view(p[11:]))
+                    if p.startswith("/api/plate/"):
+                        return self._send(S.plate_detail(p[11:]))
+                    if p == "/api/report":
+                        return self._send({"path": str(write_unsure_report(S.work, S.user))})
+                    if p.startswith("/raw/"):
+                        return self._send(S.crop_raw_png(p[5:].removesuffix(".png")), "image/png")
+                    if p.startswith("/crop/"):
+                        return self._send(S.crop_jpg(p[6:].removesuffix(".jpg"), box=q.get("box", "1") != "0"), "image/jpeg")
+                    if p.startswith("/thumb/"):
+                        return self._send(S.thumb_jpg(p[7:].removesuffix(".jpg")), "image/jpeg")
+                    if p.startswith("/img/"):
+                        path = S.image_path(p[5:])       # tra theo sample_id, không nhận đường dẫn từ client
+                        data, forced = S.frame_bytes(p[5:])
+                        return self._send(data, forced or mimetypes.guess_type(path)[0] or "image/jpeg")
+                    if p == "/api/purge":
+                        return self._send({"items": S.purgeable()})
+                self._send({"error": "not found"}, code=404)
+            except Exception as e:      # báo lỗi về UI thay vì rớt kết nối
+                self._send({"error": repr(e)}, code=500)
+
+        def do_POST(self):
+            if not self._local_only():
+                return
+            p = urlparse(self.path).path
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            except ValueError:
+                return self._send({"error": "Nội dung yêu cầu không phải JSON hợp lệ."}, code=400)
+            if p == "/api/pick-folder":     # hộp thoại có thể mở rất lâu: không giữ khóa lưu kết quả
+                return self._send(pick_folder(body.get("start", ""), body.get("prompt", "Chọn thư mục")))
+            if p == "/api/open-folder":
+                return self._workspace_action(p, body)
+            if p.startswith("/api/team/"):
+                try:
+                    if p == "/api/team/sync":
+                        res = team.sync(body.get("remote", ""), bool(body.get("shared")), body.get("users") or ["A", "B"], body.get("names"),
+                                        body.get("folder") if body.get("mode") == "local" else None)
+                    elif p == "/api/team/assign":
+                        team.assign(body.get("name", ""), body.get("owner", ""))
+                        res = {"ok": True}
+                    elif p == "/api/team/import":
+                        res = team.import_file(body.get("data"), H_.user)
+                    else:
+                        return self._send({"error": "not found"}, code=404)
+                    return self._send(res)
+                except ValueError as e:
+                    return self._send({"error": str(e)}, code=400)
+            S = self._guard(p)
+            if S is None:
+                return
+            try:
+                with S.store.lock:
+                    if p == "/api/plate":
+                        S.set_plates(body["ids"], body["status"])
+                    elif p == "/api/vehicle":
+                        S.set_vehicle(body["id"], body["reason"])
+                    elif p == "/api/manual":
+                        return self._send({"id": S.add_manual(body["sample_id"], body["bbox"], body.get("source", "manual"))})
+                    elif p == "/api/redraw":
+                        try:
+                            return self._send({"bbox": S.redraw(body["id"], body["bbox"])})
+                        except (ValueError, StopIteration) as e:
+                            return self._send({"error": str(e) or "Không thấy biển này."}, code=400)
+                    elif p == "/api/delete":
+                        S.delete_plate(body["id"])
+                    elif p == "/api/frame":
+                        b = S.set_frame(body["sample_id"], body["status"], body.get("reason", ""))
+                        if b:
+                            return self._send({"blockers": b}, code=409)
+                    elif p == "/api/purge":
+                        return self._send(S.purge([str(v) for v in body.get("videos", [])]))
+                    elif p == "/api/save":
+                        res = S.save_check()
+                        try:
+                            team.save_mine(H_.user, S.video_progress())      # ghi tiến độ vào team/ để người kia nhận qua git
+                        except OSError:
+                            pass
+                        return self._send(res)
+                    elif p == "/api/undo":
+                        return self._send({"ok": S.store.undo()})
+                    else:
+                        return self._send({"error": "not found"}, code=404)
+                self._send({"ok": True})
+            except Exception as e:
+                self._send({"error": repr(e)}, code=500)
+
+        def _workspace_action(self, p, body):
+            try:
+                def run(log):
+                    if body.get("mode") == "drive":     # tải thư mục từ Drive về máy rồi nạp; lỗi thì dùng thư mục local dự phòng
+                        fallback = body.get("fallback", "").strip()
+                        try:
+                            remotes = [str(r).strip() for r in body.get("remotes") or [] if str(r).strip()]
+                            if remotes:
+                                folder = fetch_folders(remotes, body.get("dest", "").strip(), bool(body.get("shared")), log)
+                            else:
+                                folder = fetch_folder(body.get("remote", "").strip(), body.get("dest", "").strip(),
+                                                      bool(body.get("shared")), log)
+                        except (FetchError, OSError) as e:
+                            log(f"LỖI: {e}")
+                            if not fallback:
+                                raise
+                            log(f"Chuyển sang thư mục local dự phòng: {fallback}")
+                            folder = fallback
+                    else:
+                        folder = body.get("folder", "").strip()
+                    res = workspace.from_folder(folder, H_.user, log)
+                    log("Đang mở...")
+                    H_.open(res["path"])
+                    return res
+
+                self._send({"started": H_.job.start(run)})
+            except (ValueError, KeyError, LockError) as e:
+                self._send({"error": str(e)}, code=400)
+            except Exception as e:
+                self._send({"error": repr(e)}, code=500)
+
+    return H
+
+
+def serve(work, user, port=8765, images_root=None):
+    holder = Holder(user)
+    holder.cli_root = images_root
+    work = Path(work)
+    if (work / "manifest.csv").exists():
+        try:
+            holder.open(work, images_root)
+        except LockError as e:
+            raise SystemExit(str(e))
+    for p in range(port, port + 20):    # cổng bận (vd server cũ chưa tắt) thì thử cổng kế tiếp
+        try:
+            srv = ThreadingHTTPServer(("127.0.0.1", p), make_handler(holder))
+            break
+        except OSError:
+            continue
+    else:
+        raise SystemExit(f"Không mở được cổng nào trong {port}-{port + 19}.")
+    holder.port = p
+    if holder.lock:
+        holder.lock.set_port(p)
+    signal.signal(signal.SIGTERM, lambda *a: (_ for _ in ()).throw(SystemExit(0)))   # để finally/atexit chạy khi `kill`
+    info = f"user {user}, {len(holder.S.samples())} frame" if holder.S else f"user {user}, chưa nạp thư mục: chọn ở tab Dữ liệu"
+    print(f"Review tool: http://127.0.0.1:{p}  ({info})")
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        holder.close()
