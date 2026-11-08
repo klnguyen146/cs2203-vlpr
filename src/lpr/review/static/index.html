@@ -351,11 +351,18 @@ function guideHtml(){return `<details class="card guide" open><summary><b>Hướ
    ${cb('brew install rclone')}<div class="hint">macOS. Windows: <code>winget install Rclone.Rclone</code>. Linux: <code>sudo -v ; curl https://rclone.org/install.sh | sudo bash</code>. Hoặc tải ở rclone.org/downloads.</div></li>
   <li><b>Kết nối tài khoản Google</b> (một lần), chạy rồi trả lời lần lượt:
    ${cb('rclone config')}
-   <ul><li><code>n</code> (New remote), đặt tên: <code>gdrive</code></li><li>Storage: gõ <code>drive</code> (Google Drive)</li><li><code>client_id</code>, <code>client_secret</code>: bấm Enter để trống</li>
+   <ul><li><code>n</code> (New remote), đặt tên: <code>gdrive</code></li><li>Storage: gõ <code>drive</code> (Google Drive)</li><li><code>client_id</code>, <code>client_secret</code>: <b>nên nhập của riêng bạn</b> (cách tạo ở bước 2b). Nếu bỏ trống, rclone hỏi <code>Continue using the shared client_id anyway?</code>: client_id dùng chung của rclone <b>sẽ ngừng hoạt động trong 2026</b> và rất dễ bị giới hạn tốc độ. Chọn <code>n</code> rồi nhập client_id riêng; <code>y</code> chỉ để thử tạm</li>
    <li>scope: chọn <code>2</code> (<code>drive.readonly</code>, chỉ đọc; đủ để tải về và an toàn hơn)</li><li><code>service_account_file</code>: Enter. <code>Edit advanced config</code>: <code>n</code></li>
    <li><code>Use web browser to automatically authenticate</code>: <code>y</code>, trình duyệt mở ra, đăng nhập <b>đúng tài khoản Google đã được chia sẻ thư mục dữ liệu</b></li>
    <li><code>Configure as a Shared Drive</code>: <code>n</code> → xác nhận <code>y</code> → thoát bằng <code>q</code></li></ul>
    <div class="hint">Token đăng nhập lưu ở máy bạn (<code>~/.config/rclone/rclone.conf</code>), công cụ này không đọc và không gửi đi đâu. Đừng chia sẻ file đó.</div></li>
+  <li><b>2b. Tạo client_id riêng (một lần, khoảng 10 phút)</b> theo <code>rclone.org/drive/#making-your-own-client-id</code>:
+   <ul><li>Vào <code>console.cloud.google.com</code>, tạo hoặc chọn một project.</li>
+   <li><b>APIs &amp; Services → Library</b>: tìm <b>Google Drive API</b> và bấm <b>Enable</b>.</li>
+   <li><b>OAuth consent screen</b> (hoặc <i>Google Auth Platform</i>): chọn <b>External</b>, đặt tên ứng dụng, điền email của bạn; thêm chính tài khoản Google của bạn vào <b>Test users</b>.</li>
+   <li><b>Credentials → Create credentials → OAuth client ID</b>, loại <b>Desktop app</b>; sao chép <code>Client ID</code> và <code>Client secret</code>.</li>
+   <li>Dán vào hai câu hỏi <code>client_id</code> và <code>client_secret</code> của <code>rclone config</code>. Chạy lại bình thường nếu bạn đã thoát: <code>rclone config</code> rồi <code>e</code> (Edit) remote <code>gdrive</code>.</li></ul>
+   <div class="hint">Lưu ý: ứng dụng ở trạng thái <b>Testing</b> khiến token đăng nhập <b>hết hạn sau 7 ngày</b> (phải <code>rclone config reconnect gdrive:</code>). Để khỏi phải làm lại hằng tuần, đặt <b>Publishing status → In production</b> (không cần Google xác minh khi chỉ bạn dùng).</div></li>
   <li><b>Tìm đường dẫn thư mục dữ liệu.</b> Thư mục trong mục "Được chia sẻ với tôi" cần thêm cờ <code>--drive-shared-with-me</code>:
    ${cb('rclone lsd gdrive: --drive-shared-with-me')}
    <div class="hint">Lệnh này liệt kê các thư mục được chia sẻ. Đi vào từng cấp cho tới khi thấy <code>stage2_plate_candidates</code>:</div>

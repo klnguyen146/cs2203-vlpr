@@ -79,6 +79,15 @@ def make_handler(H_):
             self.end_headers()
             self.wfile.write(body)
 
+        def _local_only(self):
+            """Chặn trang web khác gọi vào server qua trình duyệt (CSRF) và DNS rebinding: Host và Origin phải là của chính server."""
+            hosts = {f"127.0.0.1:{H_.port}", f"localhost:{H_.port}"}
+            origin = self.headers.get("Origin")
+            if self.headers.get("Host", "") not in hosts or (origin and origin not in {f"http://{h}" for h in hosts}):
+                self._send({"error": "forbidden", "message": "Chỉ chấp nhận yêu cầu từ chính giao diện của công cụ."}, code=403)
+                return False
+            return True
+
         def _guard(self, p):
             """Trả về phiên hiện tại; gửi lỗi 409 và trả None nếu route cần phiên mà chưa mở bộ dữ liệu."""
             S = H_.S
@@ -87,6 +96,8 @@ def make_handler(H_):
             return S
 
         def do_GET(self):
+            if not self._local_only():
+                return
             u = urlparse(self.path)
             q = {k: v[0] for k, v in parse_qs(u.query).items()}
             p = u.path
@@ -142,8 +153,13 @@ def make_handler(H_):
                 self._send({"error": repr(e)}, code=500)
 
         def do_POST(self):
+            if not self._local_only():
+                return
             p = urlparse(self.path).path
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            except ValueError:
+                return self._send({"error": "Nội dung yêu cầu không phải JSON hợp lệ."}, code=400)
             if p == "/api/pick-folder":     # hộp thoại có thể mở rất lâu: không giữ khóa lưu kết quả
                 return self._send(pick_folder(body.get("start", ""), body.get("prompt", "Chọn thư mục")))
             if p == "/api/open-folder":
