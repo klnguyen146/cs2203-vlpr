@@ -57,10 +57,18 @@ def export_dataset(out, items):
     wanted, index, missing, n_boxes = set(), [], [], 0
     for it in items:
         src = Path(it["src"])
-        if not src.exists():
-            missing.append(it["sid"])
-            continue
         img, lab = out / "images" / f"{it['sid']}{src.suffix}", out / "labels" / f"{it['sid']}.txt"
+        if not src.exists():
+            if img.exists() and lab.exists():     # ảnh gốc đã được dọn sau khi verify: giữ bản đã xuất, không xóa như file thừa
+                wanted |= {img, lab}
+                nb = sum(1 for ln in lab.read_text(encoding="utf-8").splitlines() if ln.strip())
+                n_boxes += nb
+                index.append({"sample_id": it["sid"], "image": f"images/{img.name}", "label": f"labels/{lab.name}",
+                              "split_source": it.get("split_source", ""), "camera": it.get("camera", ""),
+                              "exclude_from_test": int(bool(it.get("exclude_from_test"))), "n_boxes": nb})
+            else:
+                missing.append(it["sid"])
+            continue
         _place(src, img)
         text = yolo_lines(it["boxes"], it["w"], it["h"])
         if not lab.exists() or lab.read_text(encoding="utf-8") != text:

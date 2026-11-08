@@ -58,7 +58,7 @@ def _find_sources(dirs):
     return best
 
 
-def build(out, sources, pools=(), per_camera=200, blind_dir=None, blind_per_camera=40, seed=0, only_existing=False):
+def build(out, sources, pools=(), per_camera=200, blind_dir=None, blind_per_camera=40, seed=0, only_existing=False, keep_videos=()):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
@@ -70,7 +70,7 @@ def build(out, sources, pools=(), per_camera=200, blind_dir=None, blind_per_came
             d, frames = load_plates_json(p)
             hashes[str(p.resolve().relative_to(root.resolve()))] = sha256(p)
             for f in frames:
-                if f.get("plates") and (not only_existing or Path(f["image_path"]).exists()):     # only_existing: chỉ frame đã có ảnh
+                if f.get("plates") and (not only_existing or vid in keep_videos or Path(f["image_path"]).exists()):     # only_existing: chỉ frame đã có ảnh
                     by_cam.setdefault(d["camera"], []).append((vid, p, root, f))
         for cam, items in sorted(by_cam.items()):
             # chọn ngẫu nhiên, không dựa vào quality (mục 8.5)

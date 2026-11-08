@@ -1,5 +1,7 @@
 """Trạng thái phiên duyệt của một người: gộp manifest, detections, phân công và quyết định."""
 import json
+import os
+import shutil
 from pathlib import Path
 
 import cv2
@@ -207,9 +209,96 @@ class Session:
         if sid not in self._img:
             if len(self._img) > 12:
                 self._img.pop(next(iter(self._img)))
-            data = np.fromfile(self.image_path(sid), np.uint8)   # imdecode vì đường dẫn có ký tự Unicode
-            self._img[sid] = cv2.imdecode(data, cv2.IMREAD_COLOR)
+            path = Path(self.image_path(sid))
+            if path.exists():
+                data = np.fromfile(path, np.uint8)   # imdecode vì đường dẫn có ký tự Unicode
+                self._img[sid] = cv2.imdecode(data, cv2.IMREAD_COLOR)
+            else:       # ảnh gốc đã dọn sau khi verify: nền xám cùng kích thước để bbox và giao diện vẫn hoạt động
+                m = self.manifest[sid]
+                img = np.full((int(m["height"]), int(m["width"]), 3), 40, np.uint8)
+                cv2.putText(img, "anh goc da duoc don (frames/ da xoa)", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (200, 200, 200), 2)
+                self._img[sid] = img
         return self._img[sid]
+
+    def frame_bytes(self, sid):
+        """Ảnh frame cho giao diện: file gốc, hoặc nền xám nếu đã dọn."""
+        path = Path(self.image_path(sid))
+        if path.exists():
+            return path.read_bytes(), None
+        return cv2.imencode(".jpg", self._frame_img(sid))[1].tobytes(), "image/jpeg"
+
+    # ---- dọn ảnh gốc sau khi verify ----
+    def _image_dirs(self, video_id):
+        """Thư mục frames/ và plate_crops/ của video (chỉ nhận khi nằm cạnh plates.json). Không bao giờ trả về thư mục khác."""
+        out = []
+        for sid in self.samples():
+            if self.manifest[sid]["video_id"] != video_id:
+                continue
+            frames = Path(self.image_path(sid)).parent
+            sig = frames.parent
+            if frames.name == "frames" and (sig / "plates.json").exists():
+                for d in (frames, sig / "plate_crops"):
+                    if d.is_dir() and d not in out:
+                        out.append(d)
+        return out
+
+    @staticmethod
+    def _du(d):
+        return sum(f.stat().st_size for f in Path(d).rglob("*") if f.is_file())
+
+    def _video_done(self):
+        """{video_id: True/False}: mọi frame đã vào dataset hoặc đã verify là không có biển/bị loại, không còn gì chờ xử lý."""
+        ds = self.dataset_status()
+        ok_reason = ("no_plates_left", "rejected")
+        total, good = {}, {}
+        for sid in self.samples():
+            if self.role.get(sid) == "primary":
+                v = self.manifest[sid]["video_id"]
+                total[v] = total.get(v, 0) + 1
+        for r in ds["exported"]:
+            v = self.manifest[r["sample_id"]]["video_id"]
+            good[v] = good.get(v, 0) + 1
+        for r in ds["not_eligible"]:
+            if r["reason"] in ok_reason:
+                v = self.manifest[r["sample_id"]]["video_id"]
+                good[v] = good.get(v, 0) + 1
+        return {v: good.get(v, 0) == n for v, n in total.items()}
+
+    def purgeable(self):
+        """Video đã verify xong và đã vào dataset, còn ảnh gốc trên máy: có thể xóa frames/ và plate_crops/ để giải phóng dung lượng."""
+        out = []
+        for v, ok in sorted(self._video_done().items()):
+            if not ok:
+                continue
+            dirs = self._image_dirs(v)
+            size = sum(self._du(d) for d in dirs)
+            if size:
+                out.append({"video_id": v, "bytes": size, "dirs": [str(d) for d in dirs]})
+        return out
+
+    def purge(self, video_ids):
+        """Xóa frames/ và plate_crops/ của các video đã verify xong; giữ plates.json, done.json, quyết định duyệt và dataset đã xuất.
+        Xuất lại dataset trước khi xóa và kiểm tra lại điều kiện ở phía server."""
+        self.export_own()
+        done = self._video_done()
+        freed, vids, skipped = 0, [], []
+        for v in video_ids:
+            if not done.get(v):
+                skipped.append(v)
+                continue
+            for d in self._image_dirs(v):
+                freed += self._du(d)
+                shutil.rmtree(d)
+            vids.append(v)
+        if vids:
+            ws = self.work / "workspace.json"
+            info = json.loads(ws.read_text(encoding="utf-8")) if ws.exists() else {}
+            info["purged"] = sorted(set(info.get("purged", [])) | set(vids))
+            tmp = ws.with_suffix(".tmp")
+            tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+            os.replace(tmp, ws)
+            self._img.clear()
+        return {"videos": vids, "skipped": skipped, "freed": freed}
 
     def crop_jpg(self, pid, pad=0.25, min_w=160, box=True):
         """Crop có thêm nền quanh bbox cho dễ nhìn; box=True vẽ lại đúng bbox thật (xanh lá, viền trắng mỏng)."""

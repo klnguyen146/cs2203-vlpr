@@ -313,7 +313,7 @@ async function saveCheck(){const r=await api('save',{});const c=r.counts,f=r.fra
  ${r.warnings.map(w=>`<div class="wm">⚠ ${w}</div>`).join('')}
  ${r.done&&r.ok?'<div class="okm" style="margin-top:6px">Đã duyệt xong phần của bạn. Tắt server (Ctrl+C) rồi chạy merge.</div>':''}
  <div style="text-align:right;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Đóng</button></div>`;
- $('#ov').style.display='flex';toast(r.ok?'Đã lưu: '+r.path:'Lưu có lỗi, xem hộp thoại');refresh();gitNote()}
+ $('#ov').style.display='flex';toast(r.ok?'Đã lưu: '+r.path:'Lưu có lỗi, xem hộp thoại');refresh();gitNote();purgeNote()}
 
 
 
@@ -448,7 +448,7 @@ function renderTeam(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=tmRow
  $('#main').innerHTML=`<div class="tm"><h3>Phân công theo thư mục Stage 2 <button class="mini" onclick="loadTeam()" title="Đọc lại tiến độ sau khi git pull">Làm mới</button></h3>
   <div class="hint" style="margin:0">Mỗi video được giao cho đúng một người. Chủ mặc định tính từ tên thư mục nên video mới tự được chia giống nhau trên mọi máy.</div>
   ${gitBox()}
-  ${names.length?`<div class="tmnext ${mNone||mDone<mine.length?'todo':''}"><div class="tx">${next}</div>${mNone?`<button class="big" style="width:auto;margin:0;padding:8px 16px" onclick="tmFetch()">Tải và nạp ${mNone} video của tôi</button>`:''}</div><div class="tmsum">${cards}</div>`:`<div class="tmnext todo"><div class="tx">${next}</div></div>`}
+  ${names.length?`<div class="tmnext ${mNone||mDone<mine.length?'todo':''}"><div class="tx">${next}</div>${mNone?`<button class="big" style="width:auto;margin:0;padding:8px 16px" onclick="tmFetch()">Tải và nạp ${mNone} video của tôi</button>`:''}${ST.has_session?`<button class="mini" onclick="purgeDialog()" title="Xoá ảnh gốc của video đã verify xong để giải phóng dung lượng">Dọn video đã xong</button>`:''}</div><div class="tmsum">${cards}</div>`:`<div class="tmnext todo"><div class="tx">${next}</div></div>`}
   ${sync}
   ${names.length?`<div class="tmtool"><span class="tmf" id="tmseg"></span><input type="text" placeholder="Tìm theo tên video" value="${esc(TM.q)}" oninput="TM.q=this.value;TM.page=0;tmList()"></div>
   <pre class="log" id="tlog" style="display:none"></pre><div id="tmtab"></div>`:''}</div>`;if(names.length)tmList()}
@@ -553,6 +553,32 @@ function loadHelp(){renderOpt();
    <details><summary>Muốn sửa lại quyết định</summary><p>Bấm <b>Z</b> để hoàn tác trong phiên hiện tại, hoặc vào tab <b>Đã xử lý</b> mở lại crop rồi chốt lại.</p></details>
    <details><summary>Cảnh báo "trùng" ở tab Phân công</summary><p>Người không được giao video đó cũng đã duyệt. Hai người trao đổi để chỉ một người giữ video, hoặc đổi người phụ trách.</p></details></div>
  </div></div></div>`}
+
+/* ---- dọn ảnh gốc của video đã verify xong (hỏi trước khi xóa) ---- */
+const fmtB=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
+let PG={items:[]};
+async function purgeNote(){let r;try{r=await api('purge')}catch(e){return}
+ const it=(r&&r.items)||[];if(!it.length||$('#ov').style.display!='flex')return;
+ const tot=it.reduce((a,x)=>a+x.bytes,0);
+ $('#ovb').insertAdjacentHTML('beforeend',`<div class="card todo" style="margin:8px 0"><b>${it.length} video đã verify xong, còn ${fmtB(tot)} ảnh gốc trên máy</b>
+  <div class="hint" style="margin:4px 0">Dataset YOLO của các video này đã được lưu. Bạn có muốn xoá ảnh gốc (<code>frames/</code>, <code>plate_crops/</code>) để giải phóng dung lượng không?</div>
+  <button class="mini on" onclick="purgeDialog()">Xem và chọn video để xoá</button></div>`)}
+async function purgeDialog(){let r;try{r=await api('purge')}catch(e){toast('Chưa nạp dữ liệu');return}
+ PG.items=r.items||[];$('#ov').style.display='flex';
+ if(!PG.items.length){$('#ovb').innerHTML='<b>Dọn ảnh gốc</b><div class="hint" style="margin:8px 0">Chưa có video nào đủ điều kiện: video phải được chốt xong mọi crop, và frame của nó đã vào dataset (bấm Lưu &amp; kiểm tra trước).</div><div style="text-align:right"><button class="btn" onclick="$(\'#ov\').style.display=\'none\'">Đóng</button></div>';return}
+ $('#ovb').innerHTML=`<b>Dọn ảnh gốc của video đã verify xong</b>
+  <div class="hint" style="margin:6px 0;line-height:1.55">Sẽ xoá <code>frames/</code> và <code>plate_crops/</code> của các video được chọn trên máy này. <b>Giữ lại</b> <code>plates.json</code>, <code>done.json</code>, kết quả duyệt và dataset YOLO đã xuất. Không thể hoàn tác; video lấy từ Drive thì tải lại được. Nếu dữ liệu chỉ có trên máy này, đừng xoá.</div>
+  <div class="list" style="max-height:300px;overflow:auto;border:1px solid #333;border-radius:4px;margin:8px 0">${PG.items.map((x,i)=>`<label style="display:flex;gap:8px;padding:5px 10px;border-bottom:1px solid #2a2e35;cursor:pointer"><input type="checkbox" checked data-i="${i}" onchange="purgeSum()"><span style="flex:1;word-break:break-all" class="vn">${x.video_id.replace(/</g,'&lt;')}</span><span class="hint" style="margin:0">${fmtB(x.bytes)}</span></label>`).join('')}</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center"><button class="mini" onclick="purgeAll(true)">Chọn hết</button><button class="mini" onclick="purgeAll(false)">Bỏ chọn</button><span class="sp"></span><button class="btn" onclick="$('#ov').style.display='none'">Hủy</button><button class="btn" id="pgb" style="background:#a52a2a;border-color:#a52a2a" onclick="purgeRun()"></button></div>`;purgeSum()}
+const purgeSel=()=>[...document.querySelectorAll('#ovb input[data-i]:checked')].map(c=>PG.items[+c.dataset.i]);
+function purgeAll(on){document.querySelectorAll('#ovb input[data-i]').forEach(c=>c.checked=on);purgeSum()}
+function purgeSum(){const s=purgeSel(),b=$('#pgb');b.disabled=!s.length;b.style.opacity=s.length?'':'.5';b.textContent=s.length?`Xoá ảnh của ${s.length} video (${fmtB(s.reduce((a,x)=>a+x.bytes,0))})`:'Chưa chọn video nào'}
+async function purgeRun(){const s=purgeSel();if(!s.length)return;
+ if(!confirm(`Xoá vĩnh viễn ảnh gốc của ${s.length} video (${fmtB(s.reduce((a,x)=>a+x.bytes,0))}) trên máy này?\n\nKhông thể hoàn tác. Dataset YOLO đã xuất và kết quả duyệt vẫn được giữ.`))return;
+ const b=$('#pgb');b.disabled=true;b.textContent='Đang xoá...';
+ let r;try{r=await api('purge',{videos:s.map(x=>x.video_id)})}catch(e){toast(e.error||'Xoá thất bại');return}
+ $('#ovb').innerHTML=`<b class="okm">✓ Đã xoá ảnh gốc của ${r.videos.length} video, giải phóng ${fmtB(r.freed)}</b>${r.skipped.length?`<div class="hint">${r.skipped.length} video bị bỏ qua vì chưa đủ điều kiện (chưa verify xong hoặc dataset chưa cập nhật).</div>`:''}<div style="text-align:right;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Đóng</button></div>`;
+ refresh();if(T=='team')loadTeam()}
 
 /* ---- hướng dẫn kết nối Google Drive ---- */
 const cb=c=>`<div class="cb"><code>${c}</code><button class="mini" data-c="${encodeURIComponent(c)}" onclick="copyText(this)">Sao chép</button></div>`;

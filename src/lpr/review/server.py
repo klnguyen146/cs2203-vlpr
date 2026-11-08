@@ -154,7 +154,10 @@ def make_handler(H_):
                         return self._send(S.thumb_jpg(p[7:].removesuffix(".jpg")), "image/jpeg")
                     if p.startswith("/img/"):
                         path = S.image_path(p[5:])       # tra theo sample_id, không nhận đường dẫn từ client
-                        return self._send(Path(path).read_bytes(), mimetypes.guess_type(path)[0] or "image/jpeg")
+                        data, forced = S.frame_bytes(p[5:])
+                        return self._send(data, forced or mimetypes.guess_type(path)[0] or "image/jpeg")
+                    if p == "/api/purge":
+                        return self._send({"items": S.purgeable()})
                 self._send({"error": "not found"}, code=404)
             except Exception as e:      # báo lỗi về UI thay vì rớt kết nối
                 self._send({"error": repr(e)}, code=500)
@@ -208,6 +211,8 @@ def make_handler(H_):
                         b = S.set_frame(body["sample_id"], body["status"], body.get("reason", ""))
                         if b:
                             return self._send({"blockers": b}, code=409)
+                    elif p == "/api/purge":
+                        return self._send(S.purge([str(v) for v in body.get("videos", [])]))
                     elif p == "/api/save":
                         res = S.save_check()
                         try:

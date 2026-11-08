@@ -75,10 +75,11 @@ def from_folder(folder, user, log):
         raise ValueError("Không thấy video hợp lệ: cần thư mục có plates.json kèm done.json (thư mục video, signature hoặc gốc Stage 2).")
     if not cnt["with_image"]:
         raise ValueError(f"Thư mục có {cnt['in_json']} frame trong plates.json nhưng chưa có ảnh nào trong frames/.")
-    manifest = build(dest, [root], per_camera=None, only_existing=True)
+    purged = set(_read_info(dest).get("purged", []))     # video đã dọn ảnh gốc: vẫn giữ trong bộ dữ liệu
+    manifest = build(dest, [root], per_camera=None, only_existing=True, keep_videos=purged)
     assign(dest, [user], calibration=0)
     write_json(dest / "workspace.json", {"stage2": str(root.resolve()), "mode": "existing_frames", "people": 1, "frames": len(manifest),
-                                         "created": time.strftime("%Y-%m-%dT%H:%M:%S")})
+                                         "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "purged": sorted(purged)})
     log(f"Đã nạp {len(manifest)} frame có ảnh từ {cnt['videos']} video.")
     return {"name": name, "path": str(dest), "frames": len(manifest), "videos": cnt["videos"],
             "skipped_no_image": cnt["in_json"] - cnt["with_image"]}
