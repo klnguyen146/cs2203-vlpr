@@ -3,6 +3,7 @@
 Hai giai đoạn: `meta` (chỉ plates.json + done.json, nhẹ, trước khi build) và `images` (chỉ ảnh frame còn thiếu theo manifest).
 Đường dẫn trong dest giữ nguyên cấu trúc <video>/<signature>/... của thư mục gốc Stage 2.
 """
+import re
 import shutil
 import subprocess
 import threading
@@ -60,6 +61,35 @@ def browse(path=None):
             "home": str(Path.home()), "looks_like_stage2": stage2, "error": err}
 
 
+REMOTE_RE = re.compile(r"^[A-Za-z0-9_][\w.\- ]*:")
+
+
+def drive_browse(remote, shared):
+    """Liệt kê thư mục con trên Drive bằng `rclone lsf --dirs-only` (chỉ đọc tên, không tải gì). remote dạng
+    `gdrive:` hoặc `gdrive:a/b`; trả về remote cha (None nếu đang ở gốc) và tên các thư mục con."""
+    remote = (remote or "").strip()
+    if not REMOTE_RE.match(remote):
+        return {"error": "Đường dẫn Drive phải bắt đầu bằng tên remote và dấu hai chấm, ví dụ gdrive:", "dirs": [],
+                "remote": remote, "parent": None}
+    exe = shutil.which("rclone")
+    if not exe:
+        return {"error": "Chưa cài rclone.", "dirs": [], "remote": remote, "parent": None}
+    name, _, path = remote.partition(":")
+    path = path.strip("/")
+    parent = None
+    if path:
+        up = path.rsplit("/", 1)[0] if "/" in path else ""
+        parent = f"{name}:{up}"
+    cmd = [exe, "lsf", f"{name}:{path}", "--dirs-only", "--max-depth", "1"] + (["--drive-shared-with-me"] if shared else [])
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.SubprocessError) as e:
+        return {"error": str(e), "dirs": [], "remote": f"{name}:{path}", "parent": parent}
+    err = "" if r.returncode == 0 else (r.stderr.strip().splitlines() or ["rclone lỗi"])[-1]
+    dirs = sorted((d.rstrip("/") for d in r.stdout.splitlines() if d.strip()), key=str.lower)
+    return {"remote": f"{name}:{path}", "parent": parent, "dirs": dirs, "error": err}
+
+
 def _rclone(args, log):
     exe = shutil.which("rclone")
     if not exe:
@@ -85,6 +115,27 @@ def fetch_folder(remote, dest, shared, log):
     _rclone(["copy", remote, str(target), "--exclude", "plate_crops/**", "--transfers", "8"]
             + (["--drive-shared-with-me"] if shared else []), log)
     return str(target)
+
+
+def fetch_folders(remotes, dest, shared, log):
+    """Tải nhiều thư mục từ Drive, mỗi thư mục về dest/<tên>. Một thư mục lỗi thì ghi log và làm tiếp (chạy lại chỉ tải phần
+    còn thiếu); chỉ báo lỗi khi không thư mục nào tải được. Một thư mục: trả về chính nó; nhiều: trả về dest để nạp tất cả."""
+    for r in remotes:
+        if not REMOTE_RE.match(r):
+            raise FetchError(f"Đường dẫn Drive không hợp lệ: {r}")
+    done, failed = [], []
+    for i, r in enumerate(remotes, 1):
+        log(f"[{i}/{len(remotes)}] {r}")
+        try:
+            done.append(fetch_folder(r, dest, shared, log))
+        except FetchError as e:
+            failed.append(r)
+            log(f"LỖI ở {r}: {e}")
+    if not done:
+        raise FetchError("Không tải được thư mục nào (xem log ở trên).")
+    if failed:
+        log(f"CẢNH BÁO: {len(failed)}/{len(remotes)} thư mục chưa tải được, bấm tải lại để thử tiếp: " + ", ".join(failed[:5]))
+    return done[0] if len(remotes) == 1 else str(Path(dest).expanduser())
 
 
 def drive_meta(remote, dest, shared, log):

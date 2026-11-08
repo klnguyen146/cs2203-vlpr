@@ -335,6 +335,30 @@ class Session:
         return {"dataset_dir": str(out), "frames_total": len(primary), "untouched": untouched, "exported": exported,
                 "need_save": need_save, "not_eligible": not_eligible, "stale": stale}
 
+    def video_progress(self):
+        """Tiến độ theo từng video đang nạp: số crop đã chốt (Y/N), còn lại, và số frame đủ điều kiện vào dataset."""
+        from .merge import _load
+        info = _load(self.work, self.det, self.manifest, list(self.store.rows.values()))
+        out = {}
+        for sid in self.samples():
+            if self.role.get(sid) != "primary":
+                continue
+            v = out.setdefault(self.manifest[sid]["video_id"], {"frames": 0, "plates": 0, "done": 0, "fix": 0, "unsure": 0,
+                                                                  "pending": 0, "ready": 0})
+            v["frames"] += 1
+            for p in self.plates(sid):
+                if p["source"] != "auto":
+                    continue
+                v["plates"] += 1
+                st = p["status"]
+                k = "done" if st in ("keep", "false_positive") else "fix" if st == "needs_fix" else \
+                    "unsure" if st in ("unsure", "ambiguous") else "pending"
+                v[k] += 1
+            i = info.get(sid)
+            if i is not None and not frame_outcome(i) and (i["kept"] or i["frame"] == "approved"):
+                v["ready"] += 1
+        return out
+
     def save_check(self):
         ok, n, bad = self.store.verify()
         pr = self.progress()

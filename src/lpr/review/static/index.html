@@ -48,7 +48,7 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 .dgrid{display:grid;grid-template-columns:minmax(380px,1fr) minmax(400px,1.1fr);gap:18px;align-items:start;padding:12px 16px}
 .dright{position:sticky;top:96px;max-height:calc(100vh - 110px);overflow:auto}.dright .card{margin-top:0}
 @media (max-width:1000px){.dgrid{grid-template-columns:1fr}.dright{position:static;max-height:none}}
-.pager{display:flex;align-items:center;gap:4px;margin:6px 14px 10px;flex-wrap:wrap}.pg{background:#262a31;color:var(--fg);border:1px solid #333;border-radius:5px;min-width:32px;padding:4px 9px;cursor:pointer}
+.pager{display:flex;align-items:center;gap:4px;margin:16px 14px 10px;flex-wrap:wrap}.pg{background:#262a31;color:var(--fg);border:1px solid #333;border-radius:5px;min-width:32px;padding:4px 9px;cursor:pointer}
 .pg:hover:not(:disabled){background:#2f343c}.pg.on{background:#3b5bdb;border-color:#3b5bdb}.pg:disabled{opacity:.4;cursor:default}.pg-gap{color:var(--mut);padding:0 2px}
 .pg-info{margin-left:12px;color:var(--mut);font-size:12px}.pg-info input{width:58px;background:#0d0f12;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
 .pg-info select{background:#262a31;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
@@ -62,6 +62,44 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 #ov table{border-collapse:collapse;width:100%;margin:8px 0}#ov td{padding:3px 6px;border-bottom:1px solid #333}#ov td+td{text-align:right}
 #ov .path{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0d0f12;border:1px solid #333;border-radius:4px;padding:6px 8px;word-break:break-all;user-select:all}
 .okm{color:var(--keep)}.wm{color:var(--fix)}
+
+.tm{padding:14px 18px 40px;max-width:1240px}.tm h3{margin:0 0 4px;font-size:16px}
+.tmnext{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:10px 14px;border:1px solid #2b6b3a;background:#14241a;border-radius:8px}.tmnext .tx{flex:1;min-width:240px}
+.tmnext.todo{border-color:var(--fix);background:#241f12}
+.tmsum{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.tmc{flex:1;min-width:260px;border:1px solid #333;border-radius:8px;padding:12px 14px;background:#1b1e23}.tmc.me{border-color:#2b6b3a}
+.tmc .nm{font-size:14px;font-weight:600}.tmc .big2{font-size:22px;font-weight:600;margin-top:4px}.tmc .big2 small{font-size:12px;color:var(--mut);font-weight:400}
+.tmbar{height:8px;background:#2c3037;border-radius:4px;overflow:hidden;margin:8px 0 6px}.tmbar i{display:block;height:100%;background:var(--keep)}
+.tmd{margin:8px 0;border:1px solid #2c3037;border-radius:8px;padding:8px 12px;background:#181b20}.tmd>summary{font-weight:600;color:var(--fg);font-size:13px}
+.tmtool{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 8px}
+.tmf{display:inline-flex;gap:6px;flex-wrap:wrap}.tmf button{background:#262a31;color:var(--fg);border:1px solid #333;border-radius:16px;padding:4px 12px;cursor:pointer;font-size:12px}
+.tmf button:hover{background:#2f343c}.tmf button.on{background:#3b5bdb;border-color:#3b5bdb}.tmf button i{font-style:normal;color:var(--mut);margin-left:4px}.tmf button.on i{color:#ffffffbb}
+.tmtool input[type=text]{width:240px;margin:0;font-family:inherit}
+.tmt{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}.tmt th{position:sticky;top:0;background:#14171b;text-align:left;font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:8px 10px;border-bottom:1px solid #333}
+.tmt td{padding:8px 10px;border-bottom:1px solid #23272d;vertical-align:middle}.tmt tr:hover td{background:#1d2127}
+.tmt .vn{font:12px ui-monospace,Menlo,monospace;word-break:break-all}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.dot.ring{background:transparent!important;border:2px solid #6e7681;width:5px;height:5px}
+.own{appearance:none;-webkit-appearance:none;border-radius:12px;padding:3px 10px;font-size:12px;cursor:pointer;border:1px solid;font-family:inherit}
+.own0{background:#1f6feb22;border-color:#1f6feb;color:#79c0ff}.own1{background:#8957e522;border-color:#8957e5;color:#d2a8ff}
+.tpg{display:flex;align-items:center;gap:8px;min-width:150px}.tpg .mb{flex:1;height:6px;background:#2c3037;border-radius:3px;overflow:hidden;max-width:110px}.tpg .mb i{display:block;height:100%;background:var(--fix)}.tpg.dn .mb i{background:var(--keep)}
+.tpg .n{font-size:12px;white-space:nowrap}.tpg .n span{color:var(--mut)}
+.tmtag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;margin-left:6px}.tmtag.new{background:#d2992233;color:#e3b341}.tmtag.dup{background:#f8514926;color:#ff7b72}.tmtag.gone{background:#30363d;color:var(--mut)}
+
+.hlp{padding:16px 20px 48px;max-width:1320px}.hlp h2{margin:0 0 4px;font-size:18px}
+.hlpgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:22px;align-items:start;margin-top:14px}
+.hlpR{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:2px}
+@media (max-width:1000px){.hlpgrid{grid-template-columns:1fr}.hlpR{position:static;max-height:none}}
+.qs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.qs div{flex:1;min-width:150px;border:1px solid #2c3037;background:#181b20;border-radius:8px;padding:8px 12px;font-size:12px;color:var(--mut)}.qs b{display:block;color:var(--fg);font-size:13px;margin-bottom:2px}
+.hs{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid #23272d}.hs:last-child{border-bottom:0}
+.hn{flex:none;width:28px;height:28px;border-radius:50%;background:#3b5bdb;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}.hn.opt{background:#3a3f48}
+.hb{flex:1;min-width:0}.hb .t{font-weight:600;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.hb .t .mini{font-weight:400}.hb p{margin:4px 0 0;color:#cfd4dc;line-height:1.55}
+.hb details{margin-top:6px}.hb summary{color:var(--mut)}.hb ul{margin:4px 0 0 18px;padding:0;color:#cfd4dc;line-height:1.55}
+.tag2{font-size:11px;font-weight:400;border-radius:4px;padding:1px 6px;background:#30363d;color:var(--mut)}
+.hbox{border:1px solid #2c3037;background:#181b20;border-radius:8px;padding:10px 14px;margin-bottom:12px}.hbox h4{margin:0 0 6px;font-size:13px}
+.lab{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:baseline;font-size:13px}.lab kbd{margin:0}
+.keys{width:100%;border-collapse:collapse;font-size:12px}.keys td{padding:5px 0;border-bottom:1px solid #23272d;vertical-align:top;line-height:1.9}.keys td:first-child{white-space:nowrap;padding-right:12px;color:var(--mut);font-weight:600}.keys tr:last-child td{border-bottom:0}.keys kbd{margin:0 3px 0 0}
+.chk{list-style:none;margin:0;padding:0}.chk li{padding:3px 0 3px 22px;position:relative;line-height:1.5}.chk li:before{content:"✓";position:absolute;left:2px;color:var(--keep)}
+.hbox details{margin:0;border-top:1px solid #23272d;padding:6px 0}.hbox details:first-of-type{border-top:0}.hbox details p{margin:4px 0 0;color:#cfd4dc;line-height:1.5}
 </style></head><body>
 <header>
  <div class="hrow">
@@ -72,6 +110,8 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
    <button id="tf" onclick="tab('frame')">Frame<i class="pill" id="bf"></i></button>
    <button id="td" onclick="tab('done')">Đã xử lý<i class="pill" id="bd"></i></button>
    <button id="tq" onclick="tab('dataset')">Dataset</button>
+   <button id="tt" onclick="tab('team')">Phân công</button>
+   <button id="th" onclick="tab('help')">Hướng dẫn</button>
    <button id="tx" onclick="tab('data')">Dữ liệu</button>
   </nav>
   <span class="sp"></span><span id="who"></span>
@@ -95,9 +135,9 @@ async function refresh(){if(!ST.has_session)return;const c=await api('config');i
  $('#who').textContent=`Thư mục ${c.workspace} · Người duyệt ${c.user}`;
  const det=`Giữ ${P.keep||0} · Loại ${P.false_positive||0} · Cần sửa ${P.needs_fix||0} · Chưa chắc ${P.unsure||0} · Mơ hồ ${P.ambiguous||0} · Chưa duyệt ${P.pending||0}`;
  $('#stat').innerHTML=`<span class="prog" title="${det}">Crop <b>${pdone}/${ptot}</b><span class="mbar"><i style="width:${pc(ptot)}%"></i></span></span><span class="prog">Frame <b>${fdone}/${ftot}</b><span class="mbar"><i style="width:${fc}%"></i></span></span>`+(c.unsure_open?`<span style="color:var(--fix)">${c.unsure_open} unsure chưa xử lý</span>`:'')}
-function tab(t){T=t;if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,data:loadData})[t]();refresh()}
+function tab(t){T=t;if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,help:loadHelp,data:loadData})[t]();refresh()}
 function renderOpt(){const t=T,act=(t=='frame'&&F.ctx=='done')||(t=='grid'&&G.mode=='done')?'done':(t=='frame'&&F.ctx=='ds')?'dataset':t;
- for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
+ for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
  const ord=`<label>Thứ tự <select onchange="G.order=this.value;G.page=0;loadGrid()"><option value="desc" ${G.order=='desc'?'selected':''}>Đáng nghi trước</option><option value="asc" ${G.order=='asc'?'selected':''}>Chắc đúng trước</option></select></label>`;
  const nf=(C.frames.approved||0)+(C.frames.needs_fix||0)+(C.frames.rejected||0),nc=Object.entries(C.plates||{}).filter(([k])=>k!='pending').reduce((a,[,v])=>a+v,0);
  const sub=`<span class="seg"><button class="${act=='done'&&t!='grid'?'on':''}" onclick="tab('done')">Frame (${nf})</button><button class="${t=='grid'?'on':''}" onclick="openDoneCrops()">Crop (${nc})</button></span>`;
@@ -114,7 +154,7 @@ function backToGrid(){T='grid';renderOpt();loadGrid()}
 /* ---- lưới ---- */
 async function loadGrid(){const r=await api(`grid?page=${G.page}&size=${SIZE}&order=${G.order}&filter=${G.mode}&status=${G.status}`);G.items=r.items;G.total=r.total;G.focus=0;G.sel.clear();renderOpt();drawGrid()}
 function drawGrid(){$('#main').innerHTML=`<div class="ghint"><span class="gp">${G.mode=='done'?'Crop đã xử lý · ':''}Trang ${G.page+1}/${Math.max(1,Math.ceil(G.total/SIZE))} · ${G.total} crop</span><kbd>Y</kbd>giữ<kbd>N</kbd>loại<kbd>F</kbd>cần sửa<kbd>U</kbd>chưa chắc<kbd>Space</kbd>xem đúng bbox<kbd>D</kbd>vẽ lại box<kbd>V</kbd>xem cả frame<kbd>R</kbd>chọn hàng<kbd>Z</kbd>hoàn tác</div><div class="gnote">Ảnh xem trước có thêm nền quanh bbox. <b>Khung xanh lá là bbox thật</b>. Bấm <b>Space</b> để xem đúng bbox ở kích thước gốc.</div>${pager()}<div id="grid">`+
- G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="G.focus=${i};drawGrid()" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}"><div class="tag">${p.status} · ${p.score} ${p.flags.join(',')}</div></div>`).join('')+'</div>'+pager()}
+ G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="G.focus=${i};drawGrid()" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}"><div class="tag">${p.status} · ${p.score} ${p.flags.join(',')}</div></div>`).join('')+'</div>'}
 async function gradeGrid(st){const ids=G.sel.size?[...G.sel].map(i=>G.items[i].id):G.items[G.focus]&&[G.items[G.focus].id];if(!ids)return;
  await api('plate',{ids,status:st});const set=G.sel.size?[...G.sel]:[G.focus];set.forEach(i=>G.items[i].status=st);
  if(!G.sel.size)G.focus=Math.min(G.items.length-1,G.focus+1);G.sel.clear();drawGrid();refresh()}
@@ -273,7 +313,7 @@ async function saveCheck(){const r=await api('save',{});const c=r.counts,f=r.fra
  ${r.warnings.map(w=>`<div class="wm">⚠ ${w}</div>`).join('')}
  ${r.done&&r.ok?'<div class="okm" style="margin-top:6px">Đã duyệt xong phần của bạn. Tắt server (Ctrl+C) rồi chạy merge.</div>':''}
  <div style="text-align:right;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Đóng</button></div>`;
- $('#ov').style.display='flex';toast(r.ok?'Đã lưu: '+r.path:'Lưu có lỗi, xem hộp thoại');refresh()}
+ $('#ov').style.display='flex';toast(r.ok?'Đã lưu: '+r.path:'Lưu có lỗi, xem hộp thoại');refresh();gitNote()}
 
 
 
@@ -298,6 +338,35 @@ async function browseTo(path){const r=await api('browse'+(path?'?path='+encP(pat
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="mini" onclick="closeBrowse()">Hủy</button><button class="mini on" onclick="pickFolder()">Chọn thư mục này</button></div>`}
 function pickFolder(){$('#'+FB.target).value=FB.path;closeBrowse();if(FB.then)FB.then()}
 
+/* ---- hộp chọn thư mục trên Drive (chỉ liệt kê tên, chưa tải gì) ---- */
+let DB={remote:'',dirs:[],q:''};
+async function driveBrowse(remote){const inp=$('#drm').value.trim(),rem=remote!==undefined?remote:(inp||((ST.remotes&&ST.remotes[0])||'gdrive:')+($('#drs').checked?'CV_dataset':''));
+ $('#fb').style.display='flex';$('#fbb').innerHTML='<b>Thư mục trên Drive</b><div class="hint" style="padding:10px">Đang liệt kê thư mục, chờ vài giây...</div>';
+ let r;try{r=await api('drive-browse?remote='+encP(rem)+($('#drs').checked?'&shared=1':''))}catch(e){r={error:e.error||'Lỗi',dirs:[],remote:rem,parent:null}}
+ let td=null;try{td=await api('team')}catch(e){}
+ DB={remote:r.remote||rem,parent:r.parent,dirs:r.dirs,q:'',sf:DB.sf||'all',team:td,error:r.error};drawDrive()}
+const DBST={todo:['Chưa xử lý','#8b949e'],wip:['Đang xử lý','#d29922'],done:['Đã xong','#3fb950'],none:['Chưa phân công','#6e7681']};
+function dbInfo(n){const t=DB.team;if(!t||!t.plan.videos[n])return {k:'none',owner:''};const owner=t.plan.videos[n].owner,pr=u=>u==t.user?t.mine:((t.others[u]||{}).videos||{});
+ const ps=t.plan.users.map(u=>pr(u)[n]);const dn=p=>!!p&&p.plates>0&&p.pending==0&&p.fix==0&&p.unsure==0,tc=p=>!!p&&(p.done+p.fix+p.unsure)>0;
+ const k=ps.some(dn)?'done':ps.some(tc)?'wip':'todo';return {k,owner,mine:owner==t.user}}
+function dbVisible(){const q=DB.q.toLowerCase();return DB.dirs.map((d,i)=>[d,i]).filter(([d])=>{if(!d.toLowerCase().includes(q))return false;if(DB.sf=='all')return true;const f=dbInfo(d);return DB.sf=='mine'?f.mine:f.k==DB.sf})}
+function drawDrive(){DB.sel=new Set();
+ $('#fbb').innerHTML=`<b>Thư mục trên Drive</b><div class="hint" style="word-break:break-all;margin:4px 0">${DB.remote}</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><button class="mini" ${DB.parent==null?'disabled':''} onclick="driveBrowse(decodeURIComponent('${encP(DB.parent||'')}'))">↑ Lên một cấp</button><input type="text" id="dbq" value="${esc(DB.q)}" placeholder="Lọc theo tên, ví dụ 17h30" style="flex:1;min-width:140px" oninput="DB.q=this.value;drawDriveList()"><select onchange="DB.sf=this.value;drawDriveList()">${[['all','Tất cả'],['mine','Của tôi'],['todo','Chưa xử lý'],['wip','Đang xử lý'],['done','Đã xong']].map(([k,l])=>`<option value="${k}" ${DB.sf==k?'selected':''}>${l}</option>`).join('')}</select><button class="mini" onclick="dsAll(true)">Tick tất cả đang hiện</button><button class="mini" onclick="dsAll(false)">Bỏ tick</button></div>
+  <div class="hint" style="margin-top:4px">${DB.dirs.length} thư mục · tick để chọn nhiều thư mục, bấm tên để đi vào · chưa tải gì cho đến khi bạn bấm "Tải về và nạp"</div>
+  <div class="list" id="dbl"></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="mini" onclick="closeBrowse()">Hủy</button><button class="mini on" id="dbp" onclick="drivePick()"></button></div>`;drawDriveList();const i=$('#dbq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+function dsBtn(){const n=DB.sel.size;$('#dbp').textContent=n?`Chọn ${n} thư mục đã tick`:'Chọn thư mục này'}
+function drawDriveList(){const sep=DB.remote.endsWith(':')?'':'/',vis=dbVisible();
+ $('#dbl').innerHTML=vis.map(([d,i])=>{const f=dbInfo(d),[tx,col]=DBST[f.k];return `<div class="it" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${DB.sel.has(i)?'checked':''} onchange="dsTog(${i},this.checked)"><span style="flex:1" onclick="driveBrowse(decodeURIComponent('${encP(DB.remote+sep+d)}'))">▸ ${d.replace(/</g,'&lt;')}</span><span style="color:${col};white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:5px"></span>${tx}${f.owner?` · <b${f.mine?' style="color:#58a6ff"':''}>${tmEsc(f.owner?((DB.team.plan.names||{})[f.owner]||f.owner):'')}${f.mine?' (bạn)':''}</b>`:''}</span></div>`}).join('')||`<div class="hint" style="padding:10px">${DB.error?'Không liệt kê được: '+DB.error.replace(/</g,'&lt;'):'Không có thư mục con khớp.'}</div>`;dsBtn()}
+function dsTog(i,on){on?DB.sel.add(i):DB.sel.delete(i);dsBtn()}
+function dsAll(on){dbVisible().forEach(([d,i])=>on?DB.sel.add(i):DB.sel.delete(i));drawDriveList()}
+let DSEL=[];
+function dsNote(){const el=$('#dsel');if(!el)return;el.innerHTML=DSEL.length?`<span class="okm">✓ Đã chọn ${DSEL.length} thư mục</span> <span class="hint">(${DSEL.slice(0,3).map(r=>r.split('/').pop()).join(', ')}${DSEL.length>3?', …':''})</span> <button class="mini" onclick="DSEL=[];dsNote()">Bỏ chọn</button>`:''}
+function drivePick(){const sep=DB.remote.endsWith(':')?'':'/';
+ if(DB.sel.size){DSEL=[...DB.sel].sort((a,b)=>a-b).map(i=>DB.remote+sep+DB.dirs[i]);$('#drm').value=DB.remote;toast('Đã chọn '+DSEL.length+' thư mục (bấm "Tải về và nạp")')}
+ else{DSEL=[];$('#drm').value=DB.remote;toast('Đã chọn: '+DB.remote+' (bấm "Tải về và nạp" để lấy dữ liệu)')}
+ closeBrowse();dsNote()}
 
 /* ---- nguồn dữ liệu: thư mục local hoặc Google Drive ---- */
 async function wsLoad(){const r=await api('workspaces');WS.items=r.items||[];WS.current=r.current;WS.out=r.output_dir||''}
@@ -306,13 +375,13 @@ function srcSaved(){try{return JSON.parse(localStorage.getItem('dataSrc')||'{}')
 function dataHtml(){const cur=WS.items.find(w=>w.name==WS.current),sv=srcSaved(),mode=sv.mode||'local';
  const folder=(cur&&cur.stage2)||sv.folder||'';
  const res=WS.last?`<div class="card ok" style="margin-top:8px"><b class="okm">✓ Đã nạp ${WS.last.frames} frame có ảnh</b> từ ${WS.last.videos} video${WS.last.skipped_no_image?` <span class="hint">· bỏ qua ${WS.last.skipped_no_image} frame có trong plates.json nhưng chưa có ảnh trong frames/</span>`:''}</div>`:'';
- return `<h3 style="margin:0 0 6px">Nguồn dữ liệu</h3><div class="card ${ST.has_session?'ok':'todo'}">
+ return `<h3 style="margin:0 0 6px">Nguồn dữ liệu <button class="mini" onclick="tab('help')">Mới dùng? Xem hướng dẫn</button></h3><div class="card ${ST.has_session?'ok':'todo'}">
   <div class="wsrow"><b>Nguồn:</b><label><input type="radio" name="dm" value="local" ${mode=='local'?'checked':''} onchange="onSrc()"> Thư mục local</label><label><input type="radio" name="dm" value="drive" ${mode=='drive'?'checked':''} onchange="onSrc()"> Google Drive (qua rclone)</label></div>
   <div class="hint" style="margin-bottom:6px">Công cụ lấy <b>tất cả frame đang có sẵn trong thư mục <code>frames/</code></b> (cùng cấp với <code>plate_crops</code>, <code>plates.json</code>, <code>done.json</code>): không lấy mẫu, không giới hạn số frame. Nạp lại thư mục cũ thì giữ nguyên những gì đã chấm.</div>
   <div id="pl"><div class="hint">Thư mục video (ví dụ <code>17h30_19_9_22_...</code>), thư mục signature hoặc thư mục gốc Stage 2</div>
    <div class="pathrow"><input type="text" id="wsrc" value="${esc(folder)}" placeholder="/đường/dẫn/thư mục/video"><button class="mini" onclick="openBrowse('wsrc',openFolder)">Chọn thư mục…</button><button class="mini on" id="wopen" onclick="openFolder()">Nạp thư mục này</button></div></div>
   <div id="pd"><div class="hint">Đường dẫn trên Drive tới thư mục video (hoặc thư mục gốc Stage 2), ví dụ <code>gdrive:v4/stage2_plate_candidates/17h30_19_9_22_5bad2e6d94</code> (cần cài rclone và chạy rclone config, xem hướng dẫn bên phải)</div>
-   <input type="text" id="drm" value="${esc(sv.remote)}" placeholder="gdrive:v4/stage2_plate_candidates/<thư mục video>">
+   <div class="pathrow"><input type="text" id="drm" value="${esc(sv.remote)}" placeholder="gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates/<thư mục video>" oninput="DSEL=[];dsNote()"><button class="mini" onclick="driveBrowse()">Chọn trên Drive…</button></div><div id="dsel" style="margin:2px 0 6px"></div>
    <label style="display:block;margin:2px 0 8px"><input type="checkbox" id="drs" ${sv.shared?'checked':''}> Thư mục nằm trong mục "Được chia sẻ với tôi"</label>
    <div class="hint">Tải về thư mục này trên máy (không tải <code>plate_crops</code>; chạy lại chỉ tải phần còn thiếu)</div>
    <div class="pathrow"><input type="text" id="drd" value="${esc(sv.dest||ST.default_dest)}"><button class="mini" onclick="openBrowse('drd')">Chọn thư mục…</button></div>
@@ -323,12 +392,12 @@ function dataHtml(){const cur=WS.items.find(w=>w.name==WS.current),sv=srcSaved()
   <div style="margin-top:8px"><b>${ST.has_session?`Đang duyệt: ${cur?cur.frames+' frame':''}${cur&&cur.stage2?` <span class="hint" style="word-break:break-all">· ${cur.stage2}</span>`:''}`:'Chưa nạp thư mục nào'}</b></div></div>`}
 function onSrc(){const k=document.querySelector('input[name=dm]:checked').value;$('#pl').style.display=k=='local'?'':'none';$('#pd').style.display=k=='drive'?'':'none'}
 async function loadData(){renderOpt();await wsLoad();DT_ROOT=(WS.items.find(w=>w.name==WS.current)||{}).stage2||'';
- $('#main').innerHTML=`<div class="dgrid"><div>${dataHtml()}</div><div class="dright">${guideHtml()}</div></div>`;onSrc();rcCheck()}
+ $('#main').innerHTML=`<div class="dgrid"><div>${dataHtml()}</div><div class="dright">${guideHtml()}</div></div>`;onSrc();rcCheck();dsNote()}
 async function pollJob(logId){for(;;){const j=await api('job');const lg=$('#'+logId);if(lg){lg.style.display=j.log.length?'block':'none';lg.textContent=j.log.join('\n');lg.scrollTop=lg.scrollHeight}if(!j.running)return j;await new Promise(r=>setTimeout(r,700))}}
 async function openFolder(){const mode=document.querySelector('input[name=dm]:checked').value;
- const body=mode=='drive'?{mode,remote:$('#drm').value.trim(),shared:$('#drs').checked,dest:$('#drd').value.trim(),fallback:$('#drf').value.trim()}:{mode,folder:$('#wsrc').value.trim()};
+ const body=mode=='drive'?{mode,remote:$('#drm').value.trim(),shared:$('#drs').checked,dest:$('#drd').value.trim(),fallback:$('#drf').value.trim(),remotes:DSEL}:{mode,folder:$('#wsrc').value.trim()};
  if(mode=='local'&&!body.folder){toast('Chọn thư mục trước');return}
- if(mode=='drive'&&!body.remote){toast('Nhập đường dẫn trên Drive trước');return}
+ if(mode=='drive'&&!body.remote&&!DSEL.length){toast('Nhập đường dẫn trên Drive trước');return}
  try{localStorage.setItem('dataSrc',JSON.stringify({mode,folder:$('#wsrc').value.trim(),remote:$('#drm').value.trim(),shared:$('#drs').checked,dest:$('#drd').value.trim(),fallback:$('#drf').value.trim()}))}catch(e){}
  const r=await fetch('/api/open-folder',{method:'POST',body:JSON.stringify(body)}).then(x=>x.json());
  if(r.error){$('#wres').innerHTML=`<div class="card todo" style="margin-top:8px"><b class="blk">✗ ${r.error}</b></div>`;return}
@@ -338,10 +407,158 @@ async function openFolder(){const mode=document.querySelector('input[name=dm]:ch
  if(j.error){$('#wres').innerHTML=`<div class="card todo" style="margin-top:8px"><b class="blk">✗ Thất bại</b><div class="hint">${j.error}</div>${mode=='drive'&&!body.fallback?'<div class="hint">Mẹo: nhập thư mục local dự phòng để tự chuyển sang khi Drive lỗi.</div>':''}</div>`;return}
  WS.last=j.result;ST.has_session=true;setSession(true);G.page=0;F.i=0;await refresh();tab('data')}
 
+/* ---- tab Phân công: chia thư mục Stage 2 giữa các người duyệt và theo dõi tiến độ ---- */
+let TM={d:null,f:'mine',q:'',msg:'',page:0,size:(()=>{try{return +localStorage.getItem('tmsize')||25}catch(e){return 25}})(),rows:[],o1:false,o2:false};
+async function loadTeam(){renderOpt();$('#main').innerHTML='<div style="padding:20px;color:var(--mut)">Đang tải...</div>';TM.d=await api('team');await gitCheck(false);renderTeam()}
+const tmProg=u=>u==TM.d.user?TM.d.mine:((TM.d.others[u]||{}).videos||{});
+const tmTouched=v=>!!v&&(v.done+v.fix+v.unsure)>0, tmDone=v=>!!v&&v.plates>0&&v.pending==0&&v.fix==0&&v.unsure==0;
+const tmEsc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const tmName=(u,pl)=>{const n=((pl||(TM.d&&TM.d.plan)||{}).names||{})[u];return n?`${u} (${n})`:u};
+const TST={none:['Chưa nạp','#6e7681',1],todo:['Chưa xử lý','#8b949e',0],wip:['Đang xử lý','#d29922',0],done:['Đã xong','#3fb950',0]};
+function tmCell(v,owner){if(!v)return owner?'<span class="hint" style="margin:0">chưa nạp</span>':'<span class="hint" style="margin:0">—</span>';
+ const t=v.plates,d=v.done,p=t?Math.round(100*d/t):0,dn=tmDone(v);
+ return `<div class="tpg ${dn?'dn':''}"><div class="mb"><i style="width:${p}%"></i></div><div class="n">${d}/${t} <span>${p}%${v.fix?' · F '+v.fix:''}${v.unsure?' · ? '+v.unsure:''}</span></div></div>`}
+function tmRows(){const d=TM.d,pl=d.plan,users=pl.users,now=Date.now()/1000,base=Math.min(...Object.values(pl.videos).map(v=>v.added||now),now);
+ return Object.keys(pl.videos).sort().map(n=>{const v=pl.videos[n],ps=users.map(u=>tmProg(u)[n]),k=ps.some(tmDone)?'done':ps.some(tmTouched)?'wip':ps.some(Boolean)?'todo':'none';
+  return {n,v,k,dup:users.filter(u=>u!=v.owner&&tmTouched(tmProg(u)[n])),isNew:(v.added||0)-base>3600&&now-(v.added||0)<3*86400&&!v.manual}})}
+function renderTeam(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=tmRows(),names=rows.map(r=>r.n);TM.rows=rows;
+ const mine=rows.filter(r=>r.v.owner==me),mDone=mine.filter(r=>r.k=='done').length,mWip=mine.filter(r=>r.k=='wip').length,mNone=mine.filter(r=>!d.mine[r.n]).length;
+ const rem=pl.remote||(((ST.remotes&&ST.remotes[0])||'gdrive:')+'CV_dataset/preprocessing/v4/stage2_plate_candidates');
+ const next=!names.length?'Chưa có danh sách thư mục. Mở mục <b>Đồng bộ danh sách thư mục</b> bên dưới để lấy từ Drive hoặc thư mục local.':
+  mNone?`Bạn được giao <b>${mine.length}</b> video, còn <b>${mNone}</b> video chưa nạp trên máy này. Bấm nút bên phải để tải về và nạp (hoặc dùng tab Dữ liệu nếu bạn đã có sẵn thư mục local).`:
+  mDone<mine.length?`Bạn đã nạp đủ video được giao. Còn <b>${mine.length-mDone}</b> video chưa xong: vào tab <b>Lưới crop</b> để duyệt tiếp.`:'Bạn đã xong toàn bộ video được giao. Nhớ commit tiến độ để người kia thấy.';
+ const cards=users.map((u,ui)=>{const own=rows.filter(r=>r.v.owner==u),pr=tmProg(u),have=u==me||d.others[u],loaded=own.filter(r=>pr[r.n]),
+   crops=loaded.reduce((a,r)=>a+pr[r.n].plates,0),done=loaded.reduce((a,r)=>a+pr[r.n].done,0),fin=own.filter(r=>tmDone(pr[r.n])).length,st=own.filter(r=>tmTouched(pr[r.n])).length,pct=crops?Math.round(100*done/crops):0;
+  return `<div class="tmc ${u==me?'me':''}"><div class="nm"><span class="own own${ui%2}" style="cursor:default">${tmEsc(tmName(u))}</span>${u==me?' <span class="hint" style="margin:0">bạn</span>':''}</div>
+   ${have?`<div class="big2">${pct}% <small>${done}/${crops} crop đã chốt</small></div><div class="tmbar"><i style="width:${pct}%"></i></div>
+   <div class="hint" style="margin:0">${own.length} video được giao · <b style="color:var(--fg)">${fin}</b> xong · <b style="color:var(--fg)">${Math.max(0,st-fin)}</b> đang làm · ${loaded.length} đã nạp</div>
+   ${u!=me&&d.others[u]?`<div class="hint" style="margin:2px 0 0">Cập nhật: ${new Date(d.others[u].ts*1000).toLocaleString()}</div>`:''}`
+   :`<div class="wm" style="margin-top:6px">Chưa có tiến độ của ${tmEsc(tmName(u))}</div><div class="hint">Nhờ họ lưu, commit, push; rồi bạn <code>git pull</code> và bấm "Làm mới".</div>`}</div>`}).join('');
+ const sync=`<details class="tmd" ${TM.o1||!names.length?'open':''} ontoggle="TM.o1=this.open"><summary>Đồng bộ danh sách thư mục (khi Stage 2 thêm video mới)</summary>
+  <div class="hint">Chỉ đọc tên thư mục, không tải gì. Thư mục mới được thêm cho một người, các thư mục cũ giữ nguyên người phụ trách. Dùng Drive hay local đều ra cùng danh sách và cùng tiến độ vì tên video giống nhau.</div>
+  <div style="margin-top:8px"><b>Từ Google Drive</b></div><div class="pathrow"><input type="text" id="tmr" value="${esc(rem)}"><button class="mini on" onclick="tmSync()">Đồng bộ từ Drive</button></div>
+  <label style="margin-right:12px"><input type="checkbox" id="tms" ${pl.shared!==false?'checked':''}> Được chia sẻ với tôi</label>
+  <label>Người duyệt (cách nhau dấu phẩy) <input type="text" id="tmu" value="${esc(users.join(','))}" style="width:90px;display:inline-block"></label>
+  <div style="margin-top:8px"><b>Hoặc từ thư mục local</b> (Stage 2 đã tải sẵn, không cần Drive)</div>
+  <div class="pathrow"><input type="text" id="tmf" value="${esc(srcSaved().folder||'')}" placeholder="/đường/dẫn/thư mục gốc Stage 2"><button class="mini" onclick="openBrowse('tmf')">Chọn thư mục…</button><button class="mini on" onclick="tmSync('local')">Đồng bộ từ local</button></div>
+  <div id="tmmsg">${TM.msg}</div></details>
+  <details class="tmd" ${TM.o2?'open':''} ontoggle="TM.o2=this.open"><summary>Chia sẻ bằng file (khi không dùng git)</summary>
+  <div class="hint">Mỗi người xuất file nhóm rồi gửi cho nhau qua chat hoặc Drive, người kia nạp vào đây.</div>
+  <div style="display:flex;gap:8px;margin-top:6px"><button class="mini" onclick="tmExport()">Xuất file nhóm của tôi</button><label class="mini" style="cursor:pointer">Nạp file nhóm của người kia<input type="file" accept=".json" style="display:none" onchange="tmImport(this)"></label></div></details>`;
+ $('#main').innerHTML=`<div class="tm"><h3>Phân công theo thư mục Stage 2 <button class="mini" onclick="loadTeam()" title="Đọc lại tiến độ sau khi git pull">Làm mới</button></h3>
+  <div class="hint" style="margin:0">Mỗi video được giao cho đúng một người. Chủ mặc định tính từ tên thư mục nên video mới tự được chia giống nhau trên mọi máy.</div>
+  ${gitBox()}
+  ${names.length?`<div class="tmnext ${mNone||mDone<mine.length?'todo':''}"><div class="tx">${next}</div>${mNone?`<button class="big" style="width:auto;margin:0;padding:8px 16px" onclick="tmFetch()">Tải và nạp ${mNone} video của tôi</button>`:''}</div><div class="tmsum">${cards}</div>`:`<div class="tmnext todo"><div class="tx">${next}</div></div>`}
+  ${sync}
+  ${names.length?`<div class="tmtool"><span class="tmf" id="tmseg"></span><input type="text" placeholder="Tìm theo tên video" value="${esc(TM.q)}" oninput="TM.q=this.value;TM.page=0;tmList()"></div>
+  <pre class="log" id="tlog" style="display:none"></pre><div id="tmtab"></div>`:''}</div>`;if(names.length)tmList()}
+const TMSIZES=[25,50,100,200];
+function tmPager(total,n){if(!total)return '';const cur=TM.page+1;let out='';
+ if(n>1){const set=new Set([1,n]);for(let i=cur-2;i<=cur+2;i++)if(i>=1&&i<=n)set.add(i);let prev=0;
+  for(const p of [...set].sort((a,b)=>a-b)){if(p-prev>1)out+='<span class="pg-gap">…</span>';out+=`<button class="pg ${p==cur?'on':''}" onclick="tmGo(${p})">${p}</button>`;prev=p}
+  out=`<button class="pg" ${cur<=1?'disabled':''} onclick="tmGo(${cur-1})">‹ Trước</button>${out}<button class="pg" ${cur>=n?'disabled':''} onclick="tmGo(${cur+1})">Sau ›</button><span class="pg-info">Đến trang <input type="number" min="1" max="${n}" value="${cur}" onkeydown="if(event.key=='Enter')tmGo(+this.value)"> / ${n}</span>`}
+ const from=TM.page*TM.size+1,to=Math.min(total,(TM.page+1)*TM.size);
+ return `<div class="pager" style="margin:16px 0 10px">${out}<span class="pg-info">${from}–${to} / ${total} video · mỗi trang <select onchange="tmSize(+this.value)">${TMSIZES.map(v=>`<option value="${v}" ${v==TM.size?'selected':''}>${v}</option>`).join('')}</select></span></div>`}
+function tmGo(p){const n=Math.max(1,Math.ceil(TM.vis/TM.size));p=Math.max(1,Math.min(n,p|0));if(p-1==TM.page)return;TM.page=p-1;tmList();$('#tmtab').scrollIntoView({block:'start'})}
+function tmSize(n){const first=TM.page*TM.size;TM.size=n;try{localStorage.setItem('tmsize',n)}catch(e){}TM.page=Math.floor(first/n);tmList()}
+function tmList(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=TM.rows,q=TM.q.toLowerCase();
+ const F={mine:r=>r.v.owner==me,todo:r=>r.v.owner==me&&r.k!='done',other:r=>r.v.owner!=me,all:()=>true,new:r=>r.isNew,dup:r=>r.dup.length};
+ const others=users.filter(u=>u!=me),oname=others.length==1?`Của ${(pl.names||{})[others[0]]||others[0]}`:'Của người khác',lab=[['mine','Của tôi'],['todo','Của tôi, chưa xong'],['other',oname],['all','Tất cả'],['new','Mới thêm'],['dup','Trùng']];
+ $('#tmseg').innerHTML=lab.filter(([k])=>!(k=='new'&&!rows.some(F.new))&&!(k=='dup'&&!rows.some(F.dup))).map(([k,l])=>`<button class="${TM.f==k?'on':''}" onclick="TM.f='${k}';TM.page=0;tmList()">${l}<i>${rows.filter(F[k]).length}</i></button>`).join('');
+ const vis=rows.filter(r=>F[TM.f](r)&&r.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(vis.length/TM.size));TM.page=Math.min(TM.page,np-1);const show=vis.slice(TM.page*TM.size,(TM.page+1)*TM.size),pg=tmPager(vis.length,np);TM.vis=vis.length;
+ const ui=u=>users.indexOf(u)%2;
+ const body=show.map(r=>{const[tx,col,ring]=TST[r.k];return `<tr><td style="white-space:nowrap"><span class="dot ${ring?'ring':''}" style="background:${col}"></span><span style="color:${col}">${tx}</span></td>
+  <td class="vn">${tmEsc(r.n)}${r.isNew?'<span class="tmtag new">mới</span>':''}${r.v.gone?'<span class="tmtag gone">không còn trên Drive</span>':''}${r.dup.length?`<span class="tmtag dup" title="Người không được giao cũng đã duyệt">trùng: ${r.dup.map(u=>tmEsc(tmName(u))).join(', ')}</span>`:''}</td>
+  <td><select class="own own${ui(r.v.owner)}" onchange="tmAssign('${encodeURIComponent(r.n)}',this.value)">${users.map(u=>`<option value="${tmEsc(u)}" ${u==r.v.owner?'selected':''}>${tmEsc(tmName(u))}</option>`).join('')}</select>${r.v.manual?' <span class="hint" title="Đã đổi tay" style="margin:0">✎</span>':''}</td>
+  ${users.map(u=>`<td>${tmCell(tmProg(u)[r.n],u==r.v.owner)}</td>`).join('')}</tr>`}).join('');
+ $('#tmtab').innerHTML=`${pg}<table class="tmt"><tr><th>Trạng thái</th><th>Video</th><th>Phụ trách</th>${users.map(u=>`<th>Tiến độ ${tmEsc(tmName(u))}</th>`).join('')}</tr>${body||`<tr><td colspan="${3+users.length}" class="hint" style="padding:16px">Không có video khớp bộ lọc.</td></tr>`}</table>`}
+async function tmSync(mode){const local=mode=='local',b=$('#tmmsg');b.innerHTML=`<span class="hint">Đang đọc danh sách ${local?'trong thư mục local':'trên Drive'}...</span>`;
+ const body={remote:$('#tmr').value.trim(),shared:$('#tms').checked,users:$('#tmu').value.split(',').map(s=>s.trim()).filter(Boolean)};
+ if(local){body.mode='local';body.folder=$('#tmf').value.trim();if(!body.folder){b.innerHTML='<span class="blk">Chọn thư mục Stage 2 trước</span>';return}}
+ try{const r=await api('team/sync',body);
+  TM.d=await api('team');TM.msg=`<span class="okm">✓ ${r.total} thư mục ${local?'trong thư mục local':'trên Drive'}, ${r.new.length} thư mục mới thêm vào kế hoạch</span>`;renderTeam()}
+ catch(e){b.innerHTML=`<span class="blk">✗ ${tmEsc(e.error||e.message||'Lỗi')}</span>`}}
+async function tmAssign(n,o){try{await api('team/assign',{name:decodeURIComponent(n),owner:o});TM.d=await api('team');renderTeam()}catch(e){toast(e.error||'Lỗi')}}
+function tmExport(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(TM.d.export,null,1)],{type:'application/json'}));
+ a.download='team_'+TM.d.user+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Đã tạo file team_'+TM.d.user+'.json, gửi cho người kia')}
+async function tmImport(inp){const f=inp.files[0];inp.value='';if(!f)return;let data;
+ try{data=JSON.parse(await f.text())}catch(e){toast('File không phải JSON hợp lệ');return}
+ try{const r=await api('team/import',{data});TM.d=await api('team');TM.msg=`<span class="okm">✓ Đã nạp tiến độ của ${tmEsc(r.user)}, cập nhật ${r.merged} thư mục trong kế hoạch</span>`;renderTeam()}
+ catch(e){toast(e.error||'Không nạp được file')}}
+async function tmFetch(){const d=TM.d,pl=d.plan,sv=srcSaved(),dest=(sv.dest||ST.default_dest||'').trim(),sep=pl.remote.endsWith(':')?'':'/';
+ const remotes=Object.keys(pl.videos).sort().filter(n=>pl.videos[n].owner==d.user&&!d.mine[n]&&!pl.videos[n].gone).map(n=>pl.remote+sep+n);
+ if(!remotes.length){toast('Không có thư mục nào cần tải');return}
+ if(!confirm(`Tải ${remotes.length} thư mục về ${dest} (bỏ plate_crops) rồi nạp tất cả? Việc này có thể mất nhiều thời gian.`))return;
+ const r=await fetch('/api/open-folder',{method:'POST',body:JSON.stringify({mode:'drive',remotes,shared:pl.shared!==false,dest,fallback:''})}).then(x=>x.json());
+ if(r.error){toast(r.error);return}if(!r.started){toast('Đang có một tác vụ chạy');return}
+ const j=await pollJob('tlog');if(j.error){toast('Thất bại: '+j.error);return}
+ ST.has_session=true;setSession(true);await refresh();await loadTeam()}
+
+/* ---- nhắc commit tiến độ lên git để người kia pull ---- */
+let GIT=null,GITSHOWN=false;
+async function gitCheck(auto){try{GIT=await api('team/git')}catch(e){return}
+ if(auto&&GIT.git&&GIT.dirty.length&&!GITSHOWN){GITSHOWN=true;gitPopup()}}
+function gitCmds(){const nm=(TM.d&&TM.d.plan.names||{})[ST.user]||ST.user;
+ return [`git add ${GIT.dir}`,
+  `git commit -m "chore(review): update review progress for ${nm}" -m "Update ${GIT.dirty.join(', ')}: per-video counts of confirmed plates and the team plan, written by the review tool after the session. Each reviewer writes only their own progress file, so the other reviewer sees the progress after git pull without merge conflicts."`,
+  'git push']}
+function dsBox(){if(!GIT)return '';const ds=GIT.datasets||[];
+ const list=ds.length?ds.map(d=>`<div style="margin:6px 0">${cb(d.path.replace(/</g,'&lt;'))}<div class="hint" style="margin:0">${d.images} ảnh · ${d.labels} file nhãn · ${d.yaml?'có data.yaml':'<span class="wm">thiếu data.yaml</span>'}${d.images!=d.labels?' · <span class="wm">số ảnh và nhãn không khớp, bấm Lưu & kiểm tra lại</span>':''}</div></div>`).join('')
+  :'<div class="hint" style="margin:6px 0">Bạn chưa xuất dataset nào. Bấm <b>Lưu &amp; kiểm tra</b> để tạo thư mục <code>dataset_'+(ST.user||'')+'/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>) từ các frame đã chốt xong.</div>';
+ return `<div class="card" style="margin:8px 0"><b>Dataset YOLO để train sau này</b>
+  ${list}
+  <div class="hint">Dataset nằm trong <code>output/</code> nên <b>không được commit lên git</b> và sẽ không đến máy người kia. Trước khi train, gom dataset của cả hai người về một nơi (ví dụ upload lên Drive), chỉ lấy các frame đã lưu và đừng chép lẫn bản cũ.</div></div>`}
+function gitBox(){if(!GIT)return '';let out='';
+ if(GIT.git&&GIT.dirty.length){const bad=/^(main|master)$/.test(GIT.branch);
+  out=`<div class="card todo" style="margin:8px 0"><b class="wm">Có thay đổi tiến độ chưa commit</b>
+  <div class="hint" style="margin:4px 0">${GIT.dirty.map(f=>'<code>'+f.replace(/</g,'&lt;')+'</code>').join(' ')}</div>
+  ${bad?'<div class="blk">Repo không cho push thẳng lên main: hãy chuyển sang một nhánh khác trước khi commit.</div>':''}
+  ${gitCmds().map(cb).join('')}
+  <div class="hint">Tool chỉ nhắc, không tự commit hay push. Sau khi push, tạo pull request để <b>merge vào main</b>. Khi đã merge, người kia chạy <code>git pull</code> rồi bấm "Làm mới" ở tab Phân công để thấy tiến độ của bạn.</div></div>`}
+ return out+dsBox()}
+function gitPopup(){$('#ovb').innerHTML=`<b>Nhắc: commit tiến độ và merge vào main</b>${gitBox()}<div style="text-align:right;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Để sau</button></div>`;$('#ov').style.display='flex'}
+async function gitNote(){await gitCheck(false);const b=gitBox();if(b&&$('#ov').style.display=='flex')$('#ovb').insertAdjacentHTML('beforeend',b)}
+
+/* ---- trang hướng dẫn cho người mới ---- */
+const K_=(...a)=>a.map(x=>`<kbd>${x}</kbd>`).join('');
+function loadHelp(){renderOpt();
+ const go=(t,l)=>(t=='team'||t=='data'||ST.has_session)?`<button class="mini" onclick="tab('${t}')">${l}</button>`:'';
+ const S=(n,title,act,body,opt)=>`<div class="hs"><div class="hn ${opt?'opt':''}">${n}</div><div class="hb"><div class="t">${title}${opt?'<span class="tag2">nên làm</span>':''}${act||''}</div>${body}</div></div>`;
+ $('#main').innerHTML=`<div class="hlp"><h2>Hướng dẫn sử dụng</h2>
+ <div class="hint" style="margin:0;max-width:820px">Công cụ giúp Khoa và Linh kiểm tra biển số mà Stage 2 đã tự phát hiện, tìm biển bị bỏ sót, rồi xuất bộ dữ liệu YOLO (ảnh và nhãn) để huấn luyện sau. Bạn chỉ cần chốt từng crop là đúng hay sai, không phải gõ nhãn.</div>
+ <div class="qs"><div><b>1. Nhận video</b>Tab Phân công cho biết video nào là của bạn, tab Dữ liệu tải về.</div><div><b>2. Chốt crop</b>Y đúng · N sai · F khung sai · U chưa chắc.</div><div><b>3. Lưu và chia sẻ</b>Lưu &amp; kiểm tra, rồi commit tiến độ cho người kia.</div></div>
+ <div class="hlpgrid"><div class="hbox" style="padding:4px 16px">
+  ${S(1,'Mở công cụ','','<p>Chạy lệnh dưới đây trong thư mục dự án rồi mở địa chỉ in ra (Khoa dùng <code>--user A</code>, Linh dùng <code>--user B</code>).</p>'+cb('python scripts/review.py serve --user B')+'<div class="hint" style="margin:0">Cổng bận thì tool tự dùng cổng kế tiếp (8766, 8767…). Mỗi người chỉ mở một server.</div>')}
+  ${S(2,'Xem phần việc của bạn',go('team','Mở Phân công'),'<p>Mỗi video Stage 2 được giao cho đúng một người. Ở tab <b>Phân công</b>, bộ lọc <b>Của tôi</b> cho thấy video của bạn. Nếu Stage 2 vừa thêm thư mục, mở mục <b>Đồng bộ danh sách thư mục</b>. Chỉ duyệt video của mình để không làm trùng.</p>')}
+  ${S(3,'Lấy dữ liệu',go('data','Mở Dữ liệu'),'<p>Chọn <b>Google Drive</b>, tick "Được chia sẻ với tôi", bấm <b>Chọn trên Drive…</b>, tick các thư mục cần duyệt (chấm màu cho biết trạng thái và người phụ trách), rồi <b>Tải về và nạp</b>. Đã tải sẵn thì chọn <b>Thư mục local</b>. Tool nạp mọi frame có trong <code>frames/</code>.</p><details><summary>Lần đầu: chưa kết nối được Drive?</summary><p>Cần cài rclone và tạo client_id riêng trên Google Cloud (bật Drive API, thiết lập OAuth consent screen, <b>thêm email của bạn vào Test users</b>, tạo OAuth client loại Desktop app). Làm theo khung hướng dẫn rclone ở bên phải tab Dữ liệu, từng bước có ghi rõ chỗ điền email. Gặp lỗi 403 access_denied nghĩa là email chưa nằm trong Test users. Hết hạn đăng nhập thì chạy <code>rclone config reconnect gdrive:</code>.</p></details>')}
+  ${S(4,'Duyệt crop',go('grid','Mở Lưới crop'),'<p>Mỗi ô là một biển số do máy phát hiện. Chọn ô rồi bấm '+K_('Y')+'giữ '+K_('N')+'loại '+K_('F')+'cần sửa '+K_('U')+'chưa chắc. Kết quả tự lưu sau mỗi thao tác.</p><details open><summary>Mẹo duyệt nhanh</summary><ul><li>Đổi <b>Thứ tự</b> sang <b>Chắc đúng trước</b>, xem lướt một trang rồi bấm '+K_('A')+'để chấp nhận cả trang.</li><li>Khung sai: bấm '+K_('D')+'để vẽ lại, vẽ xong ô tự thành <b>Y</b>.</li><li>Ảnh xem trước rộng hơn bbox cho dễ nhìn; <b>khung xanh lá là bbox thật</b>. Bấm '+K_('Space')+'để xem đúng kích thước đã cắt.</li><li>Bấm nhầm thì '+K_('Z')+'hoàn tác.</li></ul></details>')}
+  ${S(5,'Xử lý crop chưa chắc',go('unsure','Mở Unsure'),'<p>Các ô bạn bấm <b>U</b> nằm ở đây để quyết định sau khi xem to hơn: '+K_('Y')+'giữ '+K_('N')+'loại '+K_('F')+'cần sửa '+K_('E')+'mơ hồ (biển quá mờ, không ai đọc được).</p>')}
+  ${S(6,'Tìm biển bị bỏ sót',go('frame','Mở Frame'),'<p>Crop chỉ cho thấy biển máy đã tìm ra. Ở tab <b>Frame</b>, xe không có biển đi kèm được tô cam: chọn lý do (không thấy biển, quá nhỏ, không chắc) hoặc bấm '+K_('M')+'tự vẽ biển còn thiếu. '+K_('G')+'giữ hết biển chưa duyệt, '+K_('Enter')+'duyệt frame. Không bắt buộc để xuất dataset, nhưng là cách duy nhất phát hiện biển bị bỏ sót.</p>',true)}
+  ${S(7,'Lưu và xuất dataset','','<p>Bấm <b>Lưu &amp; kiểm tra</b> hoặc '+K_('Ctrl')+K_('S')+'. Tool kiểm tra dữ liệu trên đĩa, đếm ảnh Y/N và xuất bộ YOLO vào <code>dataset_&lt;người duyệt&gt;/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>). Tab <b>Dataset</b> cho biết frame nào đã vào dataset, cần lưu lại hoặc chưa đủ điều kiện.</p>')}
+  ${S(8,'Commit tiến độ cho người kia','','<p>Sau khi lưu, tool ghi tiến độ vào <code>team/</code> và hiện popup nhắc commit. Làm theo lệnh trong popup (<code>git add</code>, <code>git commit</code>, <code>git push</code>), rồi tạo pull request để <b>merge vào main</b>. Khi đã merge, người kia chạy <code>git pull</code> và bấm <b>Làm mới</b> ở tab Phân công. Tool chỉ nhắc, không tự commit hay push.</p>')}
+ </div>
+ <div class="hlpR">
+  <div class="hbox"><h4>Bốn nhãn</h4><div class="lab"><span>${K_('Y')}</span><span><b>Giữ</b>: đúng là biển số, khung đúng.</span><span>${K_('N')}</span><span><b>Loại</b>: không phải biển số.</span><span>${K_('F')}</span><span><b>Cần sửa</b>: đúng biển nhưng khung sai. Bấm ${K_('D')}vẽ lại để thành Y.</span><span>${K_('U')}</span><span><b>Chưa chắc</b>: quyết sau ở tab Unsure (${K_('E')}nếu mơ hồ).</span></div></div>
+  <div class="hbox"><h4>Khi nào frame vào dataset?</h4><ul class="chk"><li>Mọi biển trong frame đã chốt <b>Y hoặc N</b> (không còn F, U hay chưa duyệt)</li><li>Có ít nhất một biển <b>Y</b></li><li>Frame không bị loại</li></ul><div class="hint" style="margin:6px 0 0">Chốt hết crop của frame là đủ, không cần qua tab Frame. Một biển F hoặc U giữ cả frame ở ngoài dataset cho đến khi đổi thành Y/N.</div></div>
+  <div class="hbox"><h4>Phím tắt</h4><table class="keys">
+   <tr><td>Lưới crop</td><td>${K_('←')}${K_('→')}${K_('↑')}${K_('↓')}di chuyển ${K_('Y')}${K_('N')}${K_('F')}${K_('U')}chốt ${K_('R')}cả hàng ${K_('A')}cả trang ${K_('Space')}đúng bbox ${K_('D')}vẽ lại ${K_('V')}cả frame ${K_('PgUp')}${K_('PgDn')}đổi trang</td></tr>
+   <tr><td>Unsure</td><td>${K_('Y')}${K_('N')}${K_('F')}${K_('E')}chốt ${K_('←')}${K_('→')}đổi crop ${K_('Esc')}về lưới</td></tr>
+   <tr><td>Frame</td><td>${K_('Enter')}duyệt ${K_('←')}${K_('→')}đổi frame ${K_('G')}giữ hết ${K_('M')}vẽ biển ${K_('D')}vẽ lại ${K_('X')}xóa ${K_('Y')}${K_('N')}${K_('F')}${K_('U')}${K_('E')}chốt biển · xe: ${K_('1')}không thấy ${K_('2')}quá nhỏ ${K_('3')}không chắc</td></tr>
+   <tr><td>Chung</td><td>${K_('Z')}hoàn tác ${K_('Ctrl')}${K_('S')}lưu và kiểm tra ${K_('Esc')}đóng hộp thoại</td></tr></table></div>
+  <div class="hbox"><h4>Dữ liệu lưu ở đâu?</h4><ul style="margin:0 0 0 18px;padding:0;line-height:1.55"><li>Kết quả duyệt: <code>src/lpr/review/output/&lt;thư mục&gt;-&lt;mã&gt;/</code> (<code>review_&lt;người&gt;.csv</code> tự lưu, <code>dataset_&lt;người&gt;/</code>). Nạp lại cùng thư mục thì quyết định cũ được giữ.</li><li>Phân công và tiến độ nhóm: <code>team/</code>, được commit lên git.</li><li>Thư mục <code>output/</code> không commit vì nặng.</li></ul></div>
+  <div class="hbox"><h4>Gặp vấn đề?</h4>
+   <details><summary>Nạp thư mục mà không thấy gì</summary><p>Tool chỉ lấy frame có ảnh trong <code>frames/</code> và có biển trong <code>plates.json</code>. Kiểm tra thư mục đã đủ <code>frames/</code>, <code>plates.json</code>, <code>done.json</code>.</p></details>
+   <details><summary>Lấy từ Drive bị lỗi</summary><p>Xem dòng log dưới ô nguồn. Có thể điền thư mục local dự phòng để tool chuyển sang khi Drive lỗi.</p></details>
+   <details><summary>Bấm Lưu mà images/labels trống</summary><p>Chưa có frame nào đủ điều kiện (xem khung trên). Hộp thoại lưu và tab Dataset liệt kê frame gần đạt nhất và lý do còn thiếu.</p></details>
+   <details><summary>Muốn sửa lại quyết định</summary><p>Bấm <b>Z</b> để hoàn tác trong phiên hiện tại, hoặc vào tab <b>Đã xử lý</b> mở lại crop rồi chốt lại.</p></details>
+   <details><summary>Cảnh báo "trùng" ở tab Phân công</summary><p>Người không được giao video đó cũng đã duyệt. Hai người trao đổi để chỉ một người giữ video, hoặc đổi người phụ trách.</p></details></div>
+ </div></div></div>`}
+
 /* ---- hướng dẫn kết nối Google Drive ---- */
 const cb=c=>`<div class="cb"><code>${c}</code><button class="mini" data-c="${encodeURIComponent(c)}" onclick="copyText(this)">Sao chép</button></div>`;
 function copyText(b){navigator.clipboard.writeText(decodeURIComponent(b.dataset.c));toast('Đã sao chép lệnh')}
 async function rcCheck(){const el=$('#rcs');if(!el)return;el.textContent='Đang kiểm tra...';const r=await api('rclone');
+ ST.remotes=r.remotes||[];
  el.innerHTML=r.installed?`<span class="okm">✓ Đã cài rclone</span> <span class="hint">(${r.version})</span> · ${r.remotes.length?`remote đã cấu hình: <b>${r.remotes.join(' ')}</b>`:'<span class="wm">chưa có remote nào, làm bước 2</span>'}`:'<span class="wm">⚠ Máy chưa cài rclone, làm bước 1</span>';
  const f=$('#drm');if(f&&!f.value&&r.remotes.length)f.placeholder=r.remotes[0]+'v4/stage2_plate_candidates/<thư mục video>'}
 function guideHtml(){return `<details class="card guide" open><summary><b>Hướng dẫn kết nối Google Drive (rclone)</b></summary>
@@ -356,17 +573,32 @@ function guideHtml(){return `<details class="card guide" open><summary><b>Hướ
    <li><code>Use web browser to automatically authenticate</code>: <code>y</code>, trình duyệt mở ra, đăng nhập <b>đúng tài khoản Google đã được chia sẻ thư mục dữ liệu</b></li>
    <li><code>Configure as a Shared Drive</code>: <code>n</code> → xác nhận <code>y</code> → thoát bằng <code>q</code></li></ul>
    <div class="hint">Token đăng nhập lưu ở máy bạn (<code>~/.config/rclone/rclone.conf</code>), công cụ này không đọc và không gửi đi đâu. Đừng chia sẻ file đó.</div></li>
-  <li><b>2b. Tạo client_id riêng (một lần, khoảng 10 phút)</b> theo <code>rclone.org/drive/#making-your-own-client-id</code>:
-   <ul><li>Vào <code>console.cloud.google.com</code>, tạo hoặc chọn một project.</li>
-   <li><b>APIs &amp; Services → Library</b>: tìm <b>Google Drive API</b> và bấm <b>Enable</b>.</li>
-   <li><b>OAuth consent screen</b> (hoặc <i>Google Auth Platform</i>): chọn <b>External</b>, đặt tên ứng dụng, điền email của bạn; thêm chính tài khoản Google của bạn vào <b>Test users</b>.</li>
-   <li><b>Credentials → Create credentials → OAuth client ID</b>, loại <b>Desktop app</b>; sao chép <code>Client ID</code> và <code>Client secret</code>.</li>
-   <li>Dán vào hai câu hỏi <code>client_id</code> và <code>client_secret</code> của <code>rclone config</code>. Chạy lại bình thường nếu bạn đã thoát: <code>rclone config</code> rồi <code>e</code> (Edit) remote <code>gdrive</code>.</li></ul>
-   <div class="hint">Lưu ý: ứng dụng ở trạng thái <b>Testing</b> khiến token đăng nhập <b>hết hạn sau 7 ngày</b> (phải <code>rclone config reconnect gdrive:</code>). Để khỏi phải làm lại hằng tuần, đặt <b>Publishing status → In production</b> (không cần Google xác minh khi chỉ bạn dùng).</div></li>
+  <li><b>2b. Tạo client_id riêng (một lần, khoảng 10 phút)</b> trên <code>console.cloud.google.com</code>, đăng nhập bằng <b>đúng email Google đã được chia sẻ thư mục dữ liệu</b>. Email này sẽ được điền ở ba chỗ dưới đây (support email, developer contact, Test users). Khoa và Linh mỗi người làm trên máy và tài khoản của mình. Chọn hoặc tạo một project (ví dụ <code>rclone-vlpr</code>) rồi làm lần lượt:
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 1. Bật Google Drive API</b></div>
+   <ul><li>Menu bên trái: <b>APIs &amp; Services → Library</b> (Thư viện API).</li>
+   <li>Gõ <code>Google Drive API</code> vào ô tìm kiếm, nhấn Enter.</li>
+   <li>Mở thẻ <b>Google Drive API</b> trong kết quả, bấm <b>Enable</b> (Bật).</li></ul>
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 2. Thiết lập OAuth consent screen và thêm Test users</b></div>
+   <ul><li>Menu <b>APIs &amp; Services → OAuth consent screen</b> (hoặc <i>Google Auth Platform</i> tùy giao diện).</li>
+   <li><b>User Type: External</b>, bấm <b>Create</b>.</li>
+   <li>Điền ba trường bắt buộc: <b>App name</b> (tên bất kỳ, ví dụ <code>Rclone Client</code>), <b>User support email</b> (chọn email của bạn trong danh sách), <b>Developer contact information</b> (nhập lại email của bạn).</li>
+   <li>Bấm <b>Save and Continue</b> qua từng bước:
+    <ul><li><b>Scopes:</b> không cần thêm, rclone tự xin quyền khi đăng nhập. Bấm Save and Continue.</li>
+    <li><b>Test users:</b> bấm <b>+ ADD USERS</b>, nhập <b>chính xác email Google của bạn</b> (email có quyền xem thư mục dữ liệu), bấm <b>Add</b>, rồi <b>Save and Continue</b>. Nếu hai người dùng chung một client_id thì thêm cả hai email vào đây.</li></ul></li>
+   <li>Bấm <b>Back to Dashboard</b> để hoàn tất.</li></ul>
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 3. Tạo OAuth client ID (Desktop app)</b></div>
+   <ul><li>Menu bên trái: tab <b>Credentials</b>.</li>
+   <li>Thanh công cụ phía trên: <b>+ CREATE CREDENTIALS → OAuth client ID</b>.</li>
+   <li><b>Application type: Desktop app</b>. Ô <b>Name</b> đặt tùy ý (mặc định <code>Desktop client 1</code>), bấm <b>Create</b>.</li>
+   <li>Hộp thoại hiện <b>Client ID</b> và <b>Client secret</b>: sao chép cả hai.</li></ul>
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 4. Dán vào rclone</b></div>
+   <ul><li>Dán vào hai câu hỏi <code>client_id</code> và <code>client_secret</code> của <code>rclone config</code>. Đã thoát giữa chừng thì chạy lại <code>rclone config</code>, bấm <code>e</code> (Edit) remote <code>gdrive</code>. Trình duyệt mở ra để bạn đăng nhập và cho phép quyền chỉ đọc.</li></ul>
+   <div class="hint"><b>Lỗi 403 access_denied</b> ("chưa hoàn tất quy trình xác minh"): tài khoản bạn đăng nhập chưa nằm trong <b>Test users</b>. Thêm email đó ở Bước 2 rồi đăng nhập lại. Lỗi "app chưa được xác minh": bấm <b>Advanced → Go to … (unsafe)</b>, vì app là của bạn.</div>
+   <div class="hint">Lưu ý: ứng dụng ở trạng thái <b>Testing</b> khiến token đăng nhập <b>hết hạn sau 7 ngày</b> (phải <code>rclone config reconnect gdrive:</code>). Để khỏi phải làm lại hằng tuần, đặt <b>Publishing status → In production</b> (không cần Google xác minh khi chỉ bạn dùng). Google Drive API miễn phí, bạn không cần bấm "Try for free" hay nhập thẻ thanh toán.</div></li>
   <li><b>Tìm đường dẫn thư mục dữ liệu.</b> Thư mục trong mục "Được chia sẻ với tôi" cần thêm cờ <code>--drive-shared-with-me</code>:
    ${cb('rclone lsd gdrive: --drive-shared-with-me')}
    <div class="hint">Lệnh này liệt kê các thư mục được chia sẻ. Đi vào từng cấp cho tới khi thấy <code>stage2_plate_candidates</code>:</div>
-   ${cb('rclone lsf "gdrive:v4/stage2_plate_candidates" --drive-shared-with-me --dirs-only')}
+   ${cb('rclone lsf "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates" --drive-shared-with-me --dirs-only')}
    <div class="hint">Nếu không thấy trong <code>--drive-shared-with-me</code>: mở Google Drive, chuột phải thư mục → <b>Sắp xếp → Thêm lối tắt</b> vào Drive của tôi, rồi dùng đường dẫn tính từ My Drive và <b>bỏ tick</b> ô "Được chia sẻ" ở dưới.</div></li>
   <li><b>Điền vào khung Nguồn dữ liệu bên trái:</b> chọn <i>Google Drive</i>, nhập remote dạng <code>gdrive:&lt;đường dẫn tới thư mục video (hoặc stage2_plate_candidates)&gt;</code>, tick "Được chia sẻ với tôi" nếu thư mục nằm ở mục đó, chọn thư mục tải về trên máy, rồi bấm <b>Tải về và nạp</b>. Công cụ tải cả thư mục (trừ <code>plate_crops</code>) về máy rồi nạp tất cả frame trong <code>frames/</code>. Nên điền cả <i>thư mục local dự phòng</i> nếu có bản tải sẵn.</li>
  </ol>
@@ -495,6 +727,6 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
 window.onresize=()=>{if(T=='frame'&&FV&&FV.img){FV.fit();FV.paint()}};
 function setSession(has){ST.has_session=has;for(const id of ['tg','tu','tf','td','tq','sv']){const b=$('#'+id);b.disabled=!has;b.style.opacity=has?'':'.4'}
  if(!has){$('#stat').innerHTML='';$('#who').textContent='Chưa nạp thư mục'}}
-async function boot(){ST=await api('state');setSession(ST.has_session);tab('data')}
+async function boot(){ST=await api('state');setSession(ST.has_session);tab('data');gitCheck(true)}
 boot();   // mở đầu ở tab Dữ liệu: chọn thư mục dữ liệu trước khi duyệt
 </script></body></html>

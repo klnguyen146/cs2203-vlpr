@@ -12,7 +12,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import workspace
-from .fetch import FetchError, Job, browse, fetch_folder, rclone_status
+from . import team
+from .fetch import FetchError, Job, browse, drive_browse, fetch_folder, fetch_folders, rclone_status
 from .lock import LockError, acquire
 from .pick import pick_folder
 from .report import write_unsure_report
@@ -21,8 +22,8 @@ from .session import Session
 
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
-NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/rclone", "/api/workspaces", "/api/job",
-                 "/api/pick-folder", "/api/open-folder")
+NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/rclone", "/api/workspaces", "/api/job",
+                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git")
 
 
 class Holder:
@@ -119,6 +120,12 @@ def make_handler(H_):
                         return self._send(H_.job.state())
                     if p == "/api/browse":
                         return self._send(browse(q.get("path")))
+                    if p == "/api/team/git":
+                        return self._send(team.git_state(H_.user))
+                    if p == "/api/team":
+                        return self._send(team.overview(H_.user, S.video_progress() if S else None))
+                    if p == "/api/drive-browse":
+                        return self._send(drive_browse(q.get("remote"), q.get("shared") == "1"))
                     if p == "/api/rclone":
                         return self._send(rclone_status())
                     if p == "/api/config":
@@ -164,6 +171,21 @@ def make_handler(H_):
                 return self._send(pick_folder(body.get("start", ""), body.get("prompt", "Chọn thư mục")))
             if p == "/api/open-folder":
                 return self._workspace_action(p, body)
+            if p.startswith("/api/team/"):
+                try:
+                    if p == "/api/team/sync":
+                        res = team.sync(body.get("remote", ""), bool(body.get("shared")), body.get("users") or ["A", "B"], body.get("names"),
+                                        body.get("folder") if body.get("mode") == "local" else None)
+                    elif p == "/api/team/assign":
+                        team.assign(body.get("name", ""), body.get("owner", ""))
+                        res = {"ok": True}
+                    elif p == "/api/team/import":
+                        res = team.import_file(body.get("data"), H_.user)
+                    else:
+                        return self._send({"error": "not found"}, code=404)
+                    return self._send(res)
+                except ValueError as e:
+                    return self._send({"error": str(e)}, code=400)
             S = self._guard(p)
             if S is None:
                 return
@@ -187,7 +209,12 @@ def make_handler(H_):
                         if b:
                             return self._send({"blockers": b}, code=409)
                     elif p == "/api/save":
-                        return self._send(S.save_check())
+                        res = S.save_check()
+                        try:
+                            team.save_mine(H_.user, S.video_progress())      # ghi tiến độ vào team/ để người kia nhận qua git
+                        except OSError:
+                            pass
+                        return self._send(res)
                     elif p == "/api/undo":
                         return self._send({"ok": S.store.undo()})
                     else:
@@ -202,8 +229,12 @@ def make_handler(H_):
                     if body.get("mode") == "drive":     # tải thư mục từ Drive về máy rồi nạp; lỗi thì dùng thư mục local dự phòng
                         fallback = body.get("fallback", "").strip()
                         try:
-                            folder = fetch_folder(body.get("remote", "").strip(), body.get("dest", "").strip(),
-                                                  bool(body.get("shared")), log)
+                            remotes = [str(r).strip() for r in body.get("remotes") or [] if str(r).strip()]
+                            if remotes:
+                                folder = fetch_folders(remotes, body.get("dest", "").strip(), bool(body.get("shared")), log)
+                            else:
+                                folder = fetch_folder(body.get("remote", "").strip(), body.get("dest", "").strip(),
+                                                      bool(body.get("shared")), log)
                         except (FetchError, OSError) as e:
                             log(f"LỖI: {e}")
                             if not fallback:

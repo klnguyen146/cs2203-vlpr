@@ -1,0 +1,202 @@
+"""Phân công và theo dõi tiến độ giữa các thành viên theo từng thư mục (video) trong Stage 2.
+
+Chủ mỗi video mặc định tính từ tên thư mục (băm tên), nên Stage 2 thêm thư mục mới thì hai máy tự ra cùng kết quả mà không cần
+phối hợp. Muốn đổi người phụ trách thì sửa tay trong kế hoạch rồi gửi file cho người kia (xuất/nạp file nhóm).
+"""
+import hashlib
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+from .fetch import drive_browse
+from .schema import OUTPUT_DIR
+from .workspace import NAME_RE
+
+REPO = Path(__file__).resolve().parents[3]
+TEAM_DIR = Path(os.environ.get("LPR_TEAM_DIR") or REPO / "team")      # nằm trong repo để commit và pull giữa các thành viên
+FORMAT = "vlpr-team-v1"
+
+
+def default_owner(name, users):
+    return users[int(hashlib.md5(name.encode("utf-8")).hexdigest(), 16) % len(users)]
+
+
+def _read(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+    except (OSError, ValueError):
+        return default
+
+
+def load_plan():
+    return _read(TEAM_DIR / "plan.json", {"remote": "", "shared": True, "users": ["A", "B"], "ts": 0, "videos": {}})
+
+
+def _write(path, obj):
+    """Ghi file JSON ổn định (khóa sắp xếp); bỏ qua nếu nội dung không đổi (không tính ts) để git chỉ thấy thay đổi thật."""
+    old = _read(path, None)
+    strip = lambda o: {k: v for k, v in o.items() if k != "ts"} if isinstance(o, dict) else o
+    if old is not None and strip(old) == strip(obj):
+        return False
+    TEAM_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    os.replace(tmp, path)
+    return True
+
+
+def _save_plan(plan):
+    plan["ts"] = time.time()
+    _write(TEAM_DIR / "plan.json", plan)
+
+
+def local_names(folder):
+    """Tên các video trong thư mục local: thư mục gốc Stage 2 (mỗi thư mục con là một video) hoặc chính một thư mục video.
+    Cùng tên với thư mục trên Drive nên tiến độ đồng bộ dù lấy dữ liệu từ Drive hay local."""
+    p = Path(folder).expanduser()
+    if not p.is_dir():
+        raise ValueError(f"Không thấy thư mục local: {p}")
+    def is_video(d):
+        try:
+            return any((s / "plates.json").exists() for s in d.iterdir() if s.is_dir())
+        except OSError:
+            return False
+    if is_video(p):
+        return [p.name]
+    try:
+        names = sorted(d.name for d in p.iterdir() if d.is_dir() and not d.name.startswith(".") and is_video(d))
+    except OSError as e:
+        raise ValueError(f"Không đọc được thư mục: {e}")
+    if not names:
+        raise ValueError("Không thấy video nào (thư mục video có thư mục signature chứa plates.json).")
+    return names
+
+
+def sync(remote, shared, users, names=None, local=None):
+    """Đọc danh sách thư mục từ Drive hoặc từ thư mục local (cùng tên video); thư mục mới được thêm với chủ mặc định,
+    thư mục cũ giữ nguyên người phụ trách."""
+    users = [u for u in users if NAME_RE.match(u)]
+    if len(set(users)) < 2:
+        raise ValueError("Cần ít nhất hai tên người duyệt khác nhau (ví dụ A và B).")
+    if local:
+        r = {"dirs": local_names(local)}
+    else:
+        r = drive_browse(remote, shared)
+        if r.get("error") and not r["dirs"]:
+            raise ValueError("Không lấy được danh sách thư mục: " + r["error"])
+    plan = load_plan()
+    plan.update(users=list(dict.fromkeys(users)))
+    if not local:
+        plan.update(remote=r["remote"], shared=bool(shared))
+    if isinstance(names, dict):     # tên hiển thị của từng mã người duyệt, ví dụ {"A": "Khoa", "B": "Linh"}
+        plan["names"] = {u: str(n)[:30] for u, n in names.items() if u in plan["users"] and str(n).strip()}
+    now, new = time.time(), []
+    for n in r["dirs"]:
+        if n not in plan["videos"]:
+            plan["videos"][n] = {"owner": default_owner(n, plan["users"]), "manual": False, "added": now}
+            new.append(n)
+    present = set(r["dirs"])
+    for n, v in plan["videos"].items():
+        if not local:       # "không còn trên Drive" chỉ cập nhật khi đọc từ Drive; đọc local chỉ thêm tên mới
+            v["gone"] = n not in present
+        if v["owner"] not in plan["users"]:
+            v["owner"] = default_owner(n, plan["users"])
+    _save_plan(plan)
+    return {"total": len(r["dirs"]), "new": new}
+
+
+def assign(name, owner):
+    plan = load_plan()
+    if name not in plan["videos"] or owner not in plan["users"]:
+        raise ValueError("Video hoặc người phụ trách không hợp lệ.")
+    plan["videos"][name].update(owner=owner, manual=True)
+    _save_plan(plan)
+
+
+def save_mine(user, progress):
+    """Mỗi người chỉ ghi file progress của chính mình nên git không bao giờ xung đột giữa hai người."""
+    return _write(TEAM_DIR / f"progress_{user}.json", {"user": user, "ts": time.time(), "videos": progress})
+
+
+def datasets(user):
+    """Các thư mục dataset YOLO đã xuất của người dùng (dataset_<người>/ trong mỗi thư mục kết quả)."""
+    out = []
+    if OUTPUT_DIR.exists():
+        for w in sorted(OUTPUT_DIR.iterdir()):
+            d = w / f"dataset_{user}"
+            if d.is_dir():
+                n_img = sum(1 for p in (d / "images").glob("*") if p.is_file()) if (d / "images").exists() else 0
+                n_lab = sum(1 for _ in (d / "labels").glob("*.txt")) if (d / "labels").exists() else 0
+                out.append({"path": str(d), "workspace": w.name, "images": n_img, "labels": n_lab, "yaml": (d / "data.yaml").exists()})
+    return out
+
+
+def git_state(user=None):
+    """Các thay đổi chưa commit trong thư mục team/ và nhánh hiện tại, để nhắc commit sau mỗi phiên."""
+    def run(*a):
+        try:
+            r = subprocess.run(["git", "-C", str(REPO), *a], capture_output=True, text=True, timeout=10)
+            return r.stdout if r.returncode == 0 else None
+        except (OSError, subprocess.SubprocessError):
+            return None
+    branch = run("rev-parse", "--abbrev-ref", "HEAD")
+    ds = datasets(user) if user else []
+    if branch is None:
+        return {"git": False, "dirty": [], "branch": "", "dir": str(TEAM_DIR), "datasets": ds}
+    st = run("status", "--porcelain", "-uall", "--", str(TEAM_DIR)) or ""
+    return {"git": True, "branch": branch.strip(), "dir": str(TEAM_DIR.relative_to(REPO)) if TEAM_DIR.is_relative_to(REPO) else str(TEAM_DIR),
+            "dirty": [l[3:].strip().strip('"') for l in st.splitlines() if l.strip()], "datasets": ds}
+
+
+def others(me):
+    """Tiến độ của người khác: file trong team/ (lấy qua git pull) và file nạp tay trong team/imported/, lấy bản mới hơn."""
+    out = {}
+    for d in (TEAM_DIR, TEAM_DIR / "imported"):
+        for f in sorted(d.glob("progress_*.json")) if d.exists() else []:
+            x = _read(f, {})
+            if x.get("user") and x["user"] != me and isinstance(x.get("videos"), dict):
+                if x["user"] not in out or x.get("ts", 0) > out[x["user"]]["ts"]:
+                    out[x["user"]] = {"ts": x.get("ts", 0), "videos": x["videos"]}
+    return out
+
+
+def export_file(me, progress):
+    return {"format": FORMAT, "user": me, "ts": time.time(), "plan": load_plan(), "progress": progress}
+
+
+def import_file(data, me):
+    if not isinstance(data, dict) or data.get("format") != FORMAT:
+        raise ValueError("Đây không phải file nhóm của công cụ (thiếu định dạng vlpr-team-v1).")
+    user = data.get("user", "")
+    if not NAME_RE.match(str(user)) or user == me:
+        raise ValueError("File này là của chính bạn hoặc thiếu tên người duyệt.")
+    prog = data.get("progress")
+    if not isinstance(prog, dict):
+        raise ValueError("File thiếu phần tiến độ.")
+    imp = TEAM_DIR / "imported" / f"progress_{user}.json"     # không đụng file trong team/ để git pull không bị chặn
+    _write(imp, {"user": user, "ts": data.get("ts", time.time()), "videos": {k: v for k, v in prog.items() if isinstance(v, dict)}})
+    got = data.get("plan") or {}
+    plan, merged = load_plan(), 0
+    newer = got.get("ts", 0) > plan.get("ts", 0)
+    if isinstance(got.get("videos"), dict):
+        if not plan["videos"] or newer:
+            plan.update(remote=got.get("remote", plan["remote"]), shared=got.get("shared", plan["shared"]),
+                        users=got.get("users", plan["users"]), names=got.get("names", plan.get("names", {})))
+        for n, v in got["videos"].items():
+            if not isinstance(v, dict) or v.get("owner") not in plan["users"]:
+                continue
+            if n not in plan["videos"] or (newer and v.get("manual")):
+                plan["videos"][n] = {"owner": v["owner"], "manual": bool(v.get("manual")), "added": v.get("added", time.time())}
+                merged += 1
+        _save_plan(plan)
+    return {"user": user, "merged": merged}
+
+
+def overview(me, mine):
+    """Dữ liệu cho tab Phân công: kế hoạch, tiến độ của mình (nếu đã nạp) và của những người đã nạp file."""
+    if mine is not None:
+        save_mine(me, mine)
+    return {"user": me, "plan": load_plan(), "mine": mine or {}, "others": others(me),
+            "export": export_file(me, mine or {})}
