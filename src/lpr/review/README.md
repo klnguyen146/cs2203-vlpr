@@ -110,9 +110,9 @@ Với 519 video và chỉ cần khoảng vài nghìn frame, **nên dùng rclone*
 
 ```bash
 # trước khi build: chỉ lấy plates.json và done.json (nhẹ)
-python scripts/review.py fetch --what meta --from drive --source gdrive:v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
+python scripts/review.py fetch --what meta --from drive --source gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
 # sau build và assign: chỉ lấy ảnh còn thiếu theo manifest
-python scripts/review.py fetch --what images --from drive --source gdrive:v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
+python scripts/review.py fetch --what images --from drive --source gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates --shared-with-me --dest ./stage2 --fallback-local /thư/mục/local
 ```
 
 `--from local --source <thư mục>` chép từ thư mục có sẵn trên máy (kể cả thư mục của Google Drive for Desktop).
@@ -120,7 +120,7 @@ python scripts/review.py fetch --what images --from drive --source gdrive:v4/sta
 **Cách 3, tự dùng rclone** với danh sách do `build` tạo ra:
 
 ```bash
-rclone copy "gdrive:v4/stage2_plate_candidates" ./stage2 --drive-shared-with-me --files-from src/lpr/review/output/review_work/needed.txt -P
+rclone copy "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates" ./stage2 --drive-shared-with-me --files-from src/lpr/review/output/review_work/needed.txt -P
 ```
 
 ### Cấu hình rclone (một lần)
@@ -131,6 +131,15 @@ rclone copy "gdrive:v4/stage2_plate_candidates" ./stage2 --drive-shared-with-me 
    1. **Bật Google Drive API:** **APIs & Services → Library**, tìm `Google Drive API`, mở thẻ và bấm **Enable**.
    2. **OAuth consent screen** (hoặc *Google Auth Platform*): **User Type = External**, **Create**. Điền **App name** (tên bất kỳ), **User support email** (email của bạn), **Developer contact information** (email của bạn). Bấm **Save and Continue**: bước **Scopes** để trống; bước **Test users** bấm **+ ADD USERS**, nhập **chính xác email Google của bạn**, **Add**, **Save and Continue** (nếu hai người dùng chung một client_id thì thêm cả hai email). Cuối cùng **Back to Dashboard**.
    3. **Credentials → + CREATE CREDENTIALS → OAuth client ID**, **Application type = Desktop app**, đặt tên tùy ý, **Create**. Sao chép **Client ID** và **Client secret** từ hộp thoại hiện ra rồi dán vào `rclone config`.
+   4. **Tạo remote trong rclone.** Cách 1 (hỏi đáp): dán Client ID và Client secret vào hai câu hỏi của `rclone config`. Cách 2 (một lệnh, nên dùng khi cần làm lại), thay hai giá trị vừa sao chép:
+
+      ```
+      rclone config delete gdrive
+      rclone config create gdrive drive client_id=YOUR_CLIENT_ID client_secret=YOUR_CLIENT_SECRET scope=drive.readonly
+      ```
+
+      Lệnh `delete` không in gì. Lệnh `create` mở trình duyệt để đăng nhập và cho phép quyền chỉ đọc; nếu Google báo "app chưa được xác minh" thì bấm **Advanced → Go to … (unsafe)** vì đây là app của chính bạn. Client secret chỉ lưu trong `~/.config/rclone/rclone.conf`, đừng dán vào chat hay đưa lên git.
+   5. **Kiểm tra kết nối:** chạy `rclone lsd gdrive: --drive-shared-with-me`. Thấy danh sách thư mục được chia sẻ (ví dụ có `CV_dataset`) là xong.
 
    Lỗi `403 access_denied` khi đăng nhập nghĩa là email chưa nằm trong **Test users**. Ứng dụng ở trạng thái *Testing* làm token **hết hạn sau 7 ngày** (khi đó chạy `rclone config reconnect gdrive:`); đặt **Publishing status → In production** để khỏi phải làm lại hằng tuần (không cần Google xác minh khi chỉ bạn dùng). Google Drive API miễn phí, không cần nhập thẻ thanh toán.
 3. **Tìm đường dẫn:** `rclone lsd gdrive: --drive-shared-with-me` liệt kê thư mục được chia sẻ; đi vào từng cấp bằng `rclone lsf "gdrive:<đường dẫn>" --drive-shared-with-me --dirs-only` tới khi thấy `stage2_plate_candidates`. Nếu không thấy, thêm thư mục vào "Drive của tôi" bằng lối tắt rồi dùng đường dẫn từ My Drive (không cần cờ chia sẻ).

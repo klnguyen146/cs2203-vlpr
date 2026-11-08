@@ -380,7 +380,7 @@ function dataHtml(){const cur=WS.items.find(w=>w.name==WS.current),sv=srcSaved()
   <div class="hint" style="margin-bottom:6px">Công cụ lấy <b>tất cả frame đang có sẵn trong thư mục <code>frames/</code></b> (cùng cấp với <code>plate_crops</code>, <code>plates.json</code>, <code>done.json</code>): không lấy mẫu, không giới hạn số frame. Nạp lại thư mục cũ thì giữ nguyên những gì đã chấm.</div>
   <div id="pl"><div class="hint">Thư mục video (ví dụ <code>17h30_19_9_22_...</code>), thư mục signature hoặc thư mục gốc Stage 2</div>
    <div class="pathrow"><input type="text" id="wsrc" value="${esc(folder)}" placeholder="/đường/dẫn/thư mục/video"><button class="mini" onclick="openBrowse('wsrc',openFolder)">Chọn thư mục…</button><button class="mini on" id="wopen" onclick="openFolder()">Nạp thư mục này</button></div></div>
-  <div id="pd"><div class="hint">Đường dẫn trên Drive tới thư mục video (hoặc thư mục gốc Stage 2), ví dụ <code>gdrive:v4/stage2_plate_candidates/17h30_19_9_22_5bad2e6d94</code> (cần cài rclone và chạy rclone config, xem hướng dẫn bên phải)</div>
+  <div id="pd"><div class="hint">Đường dẫn trên Drive tới thư mục video (hoặc thư mục gốc Stage 2), ví dụ <code>gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates/17h30_19_9_22_5bad2e6d94</code> (cần cài rclone và chạy rclone config, xem hướng dẫn bên phải)</div>
    <div class="pathrow"><input type="text" id="drm" value="${esc(sv.remote)}" placeholder="gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates/<thư mục video>" oninput="DSEL=[];dsNote()"><button class="mini" onclick="driveBrowse()">Chọn trên Drive…</button></div><div id="dsel" style="margin:2px 0 6px"></div>
    <label style="display:block;margin:2px 0 8px"><input type="checkbox" id="drs" ${sv.shared?'checked':''}> Thư mục nằm trong mục "Được chia sẻ với tôi"</label>
    <div class="hint">Tải về thư mục này trên máy (không tải <code>plate_crops</code>; chạy lại chỉ tải phần còn thiếu)</div>
@@ -586,7 +586,7 @@ function copyText(b){navigator.clipboard.writeText(decodeURIComponent(b.dataset.
 async function rcCheck(){const el=$('#rcs');if(!el)return;el.textContent='Đang kiểm tra...';const r=await api('rclone');
  ST.remotes=r.remotes||[];
  el.innerHTML=r.installed?`<span class="okm">✓ Đã cài rclone</span> <span class="hint">(${r.version})</span> · ${r.remotes.length?`remote đã cấu hình: <b>${r.remotes.join(' ')}</b>`:'<span class="wm">chưa có remote nào, làm bước 2</span>'}`:'<span class="wm">⚠ Máy chưa cài rclone, làm bước 1</span>';
- const f=$('#drm');if(f&&!f.value&&r.remotes.length)f.placeholder=r.remotes[0]+'v4/stage2_plate_candidates/<thư mục video>'}
+ const f=$('#drm');if(f&&!f.value&&r.remotes.length)f.placeholder=r.remotes[0]+'CV_dataset/preprocessing/v4/stage2_plate_candidates/<thư mục video>'}
 function guideHtml(){return `<details class="card guide" open><summary><b>Hướng dẫn kết nối Google Drive (rclone)</b></summary>
  <div style="margin:6px 0">Trạng thái máy này: <span id="rcs">...</span> <button class="mini" onclick="rcCheck()">Kiểm tra lại</button></div>
  <ol>
@@ -617,8 +617,17 @@ function guideHtml(){return `<details class="card guide" open><summary><b>Hướ
    <li>Thanh công cụ phía trên: <b>+ CREATE CREDENTIALS → OAuth client ID</b>.</li>
    <li><b>Application type: Desktop app</b>. Ô <b>Name</b> đặt tùy ý (mặc định <code>Desktop client 1</code>), bấm <b>Create</b>.</li>
    <li>Hộp thoại hiện <b>Client ID</b> và <b>Client secret</b>: sao chép cả hai.</li></ul>
-   <div class="hint" style="margin:6px 0 2px"><b>Bước 4. Dán vào rclone</b></div>
-   <ul><li>Dán vào hai câu hỏi <code>client_id</code> và <code>client_secret</code> của <code>rclone config</code>. Đã thoát giữa chừng thì chạy lại <code>rclone config</code>, bấm <code>e</code> (Edit) remote <code>gdrive</code>. Trình duyệt mở ra để bạn đăng nhập và cho phép quyền chỉ đọc.</li></ul>
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 4. Tạo remote trong rclone</b></div>
+   <ul><li><b>Cách 1 (hỏi đáp):</b> dán Client ID và Client secret vào hai câu hỏi <code>client_id</code>, <code>client_secret</code> của <code>rclone config</code>. Đã thoát giữa chừng thì chạy lại <code>rclone config</code>, bấm <code>e</code> (Edit) remote <code>gdrive</code>.</li>
+   <li><b>Cách 2 (một lệnh, nên dùng khi cần làm lại):</b> xoá remote cũ rồi tạo lại, thay <code>YOUR_CLIENT_ID</code> và <code>YOUR_CLIENT_SECRET</code> bằng hai giá trị vừa sao chép:
+    ${cb('rclone config delete gdrive')}
+    ${cb('rclone config create gdrive drive client_id=YOUR_CLIENT_ID client_secret=YOUR_CLIENT_SECRET scope=drive.readonly')}
+    <div class="hint" style="margin:2px 0 0">Lệnh <code>delete</code> không in gì cả, đó là bình thường. Lệnh <code>create</code> mở trình duyệt để bạn đăng nhập và cho phép <b>quyền chỉ đọc</b>. Client secret chỉ được lưu vào <code>~/.config/rclone/rclone.conf</code> trên máy bạn, đừng dán nó vào chat hay đưa lên git.</div></li>
+   <li>Khi Google báo "app chưa được xác minh" (app chưa publish), bấm <b>Advanced → Go to … (unsafe)</b>. Đây là app của chính bạn nên không có gì bất thường.</li></ul>
+   <div class="hint" style="margin:6px 0 2px"><b>Bước 5. Kiểm tra kết nối</b></div>
+   <ul><li>Chạy lệnh dưới đây:
+    ${cb('rclone lsd gdrive: --drive-shared-with-me')}
+    Thấy danh sách thư mục được chia sẻ với bạn (ví dụ có <code>CV_dataset</code>) là kết nối đã xong. Báo lỗi xác thực thì xem hai dòng lỗi bên dưới.</li></ul>
    <div class="hint"><b>Lỗi 403 access_denied</b> ("chưa hoàn tất quy trình xác minh"): tài khoản bạn đăng nhập chưa nằm trong <b>Test users</b>. Thêm email đó ở Bước 2 rồi đăng nhập lại. Lỗi "app chưa được xác minh": bấm <b>Advanced → Go to … (unsafe)</b>, vì app là của bạn.</div>
    <div class="hint">Lưu ý: ứng dụng ở trạng thái <b>Testing</b> khiến token đăng nhập <b>hết hạn sau 7 ngày</b> (phải <code>rclone config reconnect gdrive:</code>). Để khỏi phải làm lại hằng tuần, đặt <b>Publishing status → In production</b> (không cần Google xác minh khi chỉ bạn dùng). Google Drive API miễn phí, bạn không cần bấm "Try for free" hay nhập thẻ thanh toán.</div></li>
   <li><b>Tìm đường dẫn thư mục dữ liệu.</b> Thư mục trong mục "Được chia sẻ với tôi" cần thêm cờ <code>--drive-shared-with-me</code>:
