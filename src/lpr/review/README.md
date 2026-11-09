@@ -199,6 +199,8 @@ Hàng đợi các crop đã đánh `U`. Mỗi ca hiện cả frame với box đa
 
 Tab **Frame (N chưa xử lý)** chỉ chứa frame chưa xử lý. Dùng để tìm biển bị sót và xác nhận cả ảnh.
 
+**Frame tự được coi là đã duyệt:** khi mọi biển trong frame đã chốt `Y`, `N` hoặc `E` (không còn chưa duyệt, `U` hay `F`) thì frame tính là **đã duyệt (tự động)**: tính vào tiến độ frame, rời hàng đợi tab Frame và hiện ở **Đã xử lý → Frame** kèm nhãn "(tự động)". Đổi một biển về `F` hoặc `U` thì frame hết trạng thái này. Chỉ là hiển thị và tiến độ: dataset vẫn chỉ phụ thuộc vào các biển, và trạng thái tự động không được ghi vào file kết quả. Mở frame đó rồi bấm **Bỏ đánh dấu** để đưa lại hàng đợi (ví dụ để kiểm tra xe thiếu biển); lúc này duyệt tay vẫn cần xử lý các xe cảnh báo như thường lệ. Frame ẩn box nháp (hiệu chuẩn, không thiên lệch) không tự duyệt.
+
 - Mỗi box biển có **số** trên ảnh trùng số trong danh sách bên phải; rê chuột vào dòng để làm nổi box. Mỗi dòng có nút `Y/N/F/U`.
 - **Khung cam** (nhãn `Xe A ?`, `Xe B ?`...) là xe chưa có box biển nào. Mỗi xe cần một lý do (*Không thấy biển*, *Biển quá nhỏ*, *Không chắc*) hoặc bạn vẽ biển bị sót bằng *Vẽ biển (`M`)*. Xe đã xử lý chuyển sang khung xám nét đứt.
 - Thẻ **Việc cần làm trước khi duyệt frame** liệt kê còn bao nhiêu biển chưa quyết định, biển "Cần sửa", xe chưa xử lý. Khi hết việc, thẻ chuyển xanh với nút **Duyệt frame và sang frame sau** (`Enter`).
@@ -238,7 +240,7 @@ Dù đã tự lưu, nút này **ghi lại, đọc ngược file trên đĩa đ�
 |---|---|
 | Lưới crop | `Y` `N` `F` `U` · `Space` phóng to crop / xem cả frame · `V` xem frame ở màn hình Unsure · `R` chọn hàng · `A` giữ hết trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
 | Khung xem (Space) | `Y` `N` `F` `U` · `D` vẽ lại · `←/→` chuyển crop · `V`/`Tab` đổi crop phóng to và cả frame · `0` phóng vào box (chế độ cả frame) · `Space`/`Esc` đóng |
-| Vẽ lại box | Kéo cạnh/góc · mũi tên dời box (`Alt` bước lớn) · `Shift`+mũi tên đổi cỡ · `S` box gợi ý · `O` box cũ · `Z` hoàn tác · `Tab`/`Shift+Tab` biển kế/trước · `Enter` lưu · `Esc` hủy |
+| Vẽ lại box | Kéo cạnh/góc · mũi tên dời box (`Alt` bước lớn) · `Shift`+mũi tên đổi cỡ · `S` box gợi ý · `O` box cũ · `Z` hoàn tác · `N` loại biển khỏi hàng đợi · `Y` giữ box cũ · `Tab`/`Shift+Tab` biển kế/trước · `Enter` lưu · `Esc` hủy |
 | Unsure | `Y` `N` `F` · `E` mơ hồ · `←/→` · `0` đổi zoom · `Esc` quay lại |
 | Frame | `Enter` duyệt frame · `←/→` đổi frame · `G` giữ hết biển chưa duyệt · `M` vẽ biển · `Z` hoàn tác · biển đang chọn: `Y/N/F/U/E`, `X` xóa · xe đang chọn: `1` không thấy biển, `2` biển quá nhỏ, `3` không chắc · `A` nhận gợi ý |
 | Chung | `Ctrl+S` lưu & kiểm tra |
@@ -398,8 +400,10 @@ Phần lớn biển `F` chỉ lệch vài pixel, nên hộp thoại vẽ lại (
 |---|---|---|
 | Chỉnh box cũ bằng cạnh/góc và phím mũi tên | Bật | Box hiện 8 tay nắm. Kéo cạnh/góc để đổi cỡ, kéo trong box để dời, kéo ngoài box để vẽ mới. Mũi tên dời box, `Shift`+mũi tên đổi cỡ (đổi đều hai phía), `Alt` dùng bước lớn. Tắt thì chỉ vẽ mới từ đầu như trước |
 | Gợi ý box bằng OpenCV | Bật | Tìm hình chữ nhật sáng/tối rõ nhất quanh box cũ, hiện nét cyan và dùng làm điểm bắt đầu. `S` dùng gợi ý, `O` về box cũ |
-| Tự sang biển Cần sửa kế tiếp | Bật | Lưu xong tự mở biển `F` kế tiếp. `Tab` bỏ qua, `Shift+Tab` quay lại, ảnh biển kế được nạp trước |
+| Tự sang biển Cần sửa kế tiếp | Bật | Lưu xong tự mở biển `F` kế tiếp. `Tab` bỏ qua (biển vẫn là `F`), `Shift+Tab` quay lại, ảnh biển kế được nạp trước |
 | Bước dời mũi tên / bước lớn | 1 px / 5 px | Tính theo pixel ảnh gốc |
+
+**Bỏ biển khỏi hàng đợi mà không vẽ:** nút **N Loại biển** (phím `N`) đánh biển là `N` (không phải biển hoặc không sửa được), nút **Y Giữ box cũ** (phím `Y`) đánh `Y` và giữ nguyên box vì box thực ra đã đúng; cả hai đều bỏ biển khỏi hàng đợi và sang biển kế. `Z` hoàn tác từng bước.
 
 Nút **✎ Vẽ lại N biển F** ở thanh trên mở thẳng cả hàng đợi `F` (mọi frame), không cần mở từng crop. Bấm `D` ở một biển `F` (khi bật "Tự sang biển kế") cũng chạy tiếp hàng đợi từ biển đó.
 

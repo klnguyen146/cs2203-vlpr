@@ -207,6 +207,23 @@ class Session:
                             "flags": [], "source": r["source"]})
         return out
 
+    def _auto_done(self, sid, plates=None):
+        """Frame có biển và mọi biển đã chốt Y, N hoặc E: coi như đã duyệt."""
+        if self.blind(sid):      # frame ẩn box nháp: phải tự duyệt, vì chưa vẽ đủ biển thì chưa xong
+            return False
+        pl = self.plates(sid) if plates is None else plates
+        return bool(pl) and all(p["status"] in ("keep", "false_positive", "ambiguous") for p in pl)
+
+    def frame_state(self, sid, plates=None):
+        """(status, reason, ts, auto). Dòng frame đã lưu luôn thắng (kể cả dòng mở lại có status rỗng); chưa có thì tự suy ra.
+        Chỉ dùng để hiển thị và tính tiến độ: xuất dataset và merge vẫn chỉ đọc trạng thái đã lưu."""
+        fr = self.store.get("frame", sid)
+        if fr:
+            return fr["status"], fr["reason"], fr["ts"], False
+        if self._auto_done(sid, plates):
+            return "approved", "", "", True
+        return "", "", "", False
+
     def frame_view(self, sid):
         m, d = self.manifest[sid], self.det[sid]
         plates = self.plates(sid)
@@ -217,11 +234,11 @@ class Session:
             vid = vehicle_id(sid, i)
             vehicles.append({"id": vid, "bbox": v["bbox"], "cls": v.get("cls", "car"), "warn": i in unc,
                              "reason": self.store.get("vehicle", vid) and self.store.get("vehicle", vid)["status"] or ""})
-        fr = self.store.get("frame", sid)
+        fst, frs, _, fauto = self.frame_state(sid, plates)
         sug = self.suggestions.get(sid, [])
         return {"sample_id": sid, "w": int(m["width"]), "h": int(m["height"]), "camera": m["camera"],
                 "role": self.role[sid], "blind": self.blind(sid), "plates": plates, "vehicles": vehicles,
-                "suggestions": sug, "frame_status": fr["status"] if fr else "", "frame_reason": fr["reason"] if fr else "",
+                "suggestions": sug, "frame_status": fst, "frame_reason": frs, "frame_auto": fauto,
                 "blockers": self.blockers(sid, plates, vehicles)}
 
     def blockers(self, sid, plates=None, vehicles=None):
@@ -345,7 +362,10 @@ class Session:
 
     def set_frame(self, sid, status, reason=""):
         if status == "":
-            self.store.apply([("frame", sid, None)], "frame")
+            if self._auto_done(sid):       # frame tự duyệt: ghi dòng mở lại để không bị suy ra lại
+                self.store.apply([("frame", sid, {"sample_id": sid, "status": "", "reason": "reopened"})], "frame")
+            else:
+                self.store.apply([("frame", sid, None)], "frame")
             return []
         assert status in FRAME_STATUSES, status
         if status == "approved":
@@ -489,13 +509,14 @@ class Session:
         """Mỗi frame của người này: trạng thái frame và số biển theo trạng thái (cho hàng đợi và trang Đã xử lý)."""
         out, hid = [], self.hidden()
         for sid in self.samples():
-            fr = self.store.get("frame", sid)
+            pl = self.plates(sid)
+            fst, frs, fts, fauto = self.frame_state(sid, pl)
             c = {}
-            for p in self.plates(sid):
+            for p in pl:
                 c[p["status"]] = c.get(p["status"], 0) + 1
             out.append({"sample_id": sid, "camera": self.manifest[sid]["camera"], "role": self.role[sid],
-                        "blind": self.blind(sid), "status": fr["status"] if fr else "", "reason": fr["reason"] if fr else "",
-                        "ts": fr["ts"] if fr else "", "counts": c, "dup": hid.get(sid, "")})
+                        "blind": self.blind(sid), "status": fst, "reason": frs, "ts": fts, "auto": fauto,
+                        "counts": c, "dup": hid.get(sid, "")})
         return out
 
     def thumb_jpg(self, sid, width=360):
@@ -624,18 +645,16 @@ class Session:
                 "done": not c.get("pending") and not pr["unsure_open"]}
 
     def progress(self):
-        counts, hid = {}, self.hidden()
-        for sid in self.samples():
-            if not self.blind(sid) and sid not in hid:
-                for p in self.plates(sid):
-                    if p["source"] == "auto" and not (p["still"] and p["status"] == "pending"):
-                        counts[p["status"]] = counts.get(p["status"], 0) + 1
-        frames = {}
+        counts, frames, hid = {}, {}, self.hidden()
         for sid in self.samples():
             if sid in hid:
                 continue
-            fr = self.store.get("frame", sid)
-            k = fr["status"] if fr else "todo"
+            pl = self.plates(sid)
+            if not self.blind(sid):
+                for p in pl:
+                    if p["source"] == "auto" and not (p["still"] and p["status"] == "pending"):
+                        counts[p["status"]] = counts.get(p["status"], 0) + 1
+            k = self.frame_state(sid, pl)[0] or "todo"
             frames[k] = frames.get(k, 0) + 1
         return {"plates": counts, "frames": frames, "unsure_open": len(self.unsure_queue()), "user": self.user,
                 "hidden": len(hid), "still": sum(1 for f in self.still_map() if self.store.status("plate", f) == "pending")}
