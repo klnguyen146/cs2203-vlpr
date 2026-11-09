@@ -11,26 +11,25 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from . import workspace
-from . import team
+from . import settings, team, workspace
 from .fetch import FetchError, Job, browse, drive_browse, fetch_folder, fetch_folders, rclone_status
 from .lock import LockError, acquire
 from .pick import pick_folder
 from .report import write_unsure_report
-from .schema import RULE_VERSION
+from .schema import DEFAULT_WORK, RULE_VERSION
 from .session import Session
 
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
 NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/rclone", "/api/workspaces", "/api/job",
-                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git")
+                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings")
 
 
 class Holder:
     """Phiên hiện tại (có thể chưa có) và tác vụ nền nạp thư mục."""
 
     def __init__(self, user):
-        self.user, self.S, self.lock, self.port, self.cli_root = user, None, None, 0, None
+        self.user, self.S, self.lock, self.port, self.cli_root, self.resume_note = user, None, None, 0, None, ""
         self.job = Job()
 
     def open(self, path, images_root=None):
@@ -54,6 +53,7 @@ class Holder:
         old, old_lk = self.S, self.lock
         self.S, self.lock = S, lk
         lk.set_port(self.port)
+        workspace.remember(self.user, path.name)
         if old:
             write_unsure_report(old.work, self.user)
         if old_lk and old_lk.path != lk.path:     # nạp lại cùng thư mục: hai khóa cùng một file, không nhả nhầm
@@ -111,11 +111,25 @@ def make_handler(H_):
                         return self._send((STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
                     if p == "/api/state":
                         return self._send({"user": H_.user, "has_session": S is not None, "rule_version": RULE_VERSION,
-                                           "workspace": S.work.name if S else None, "output_dir": str(workspace.OUTPUT),
+                                           "workspace": S.work.name if S else None, "output_dir": str(workspace.OUTPUT), "resume_note": H_.resume_note,
                                            "default_dest": str(DEFAULT_DEST)})
                     if p == "/api/workspaces":
                         return self._send({"items": workspace.list_workspaces(H_.user),
                                            "current": S.work.name if S else None, "output_dir": str(workspace.OUTPUT)})
+                    if p == "/api/settings":
+                        return self._send({"settings": S.settings if S else settings.load(H_.user), "defaults": settings.DEFAULTS,
+                                           "hidden": len(S.hidden()) if S else 0})
+                    if p == "/api/dedupe-preview":
+                        return self._send(S.dedupe_preview({k: (v if k == "mode" else int(v)) for k, v in q.items()}))
+                    if p == "/api/still-preview":
+                        return self._send(S.still_preview({k: int(v) for k, v in q.items() if not k.startswith("d_")},
+                                                           {k[2:]: (v if k == "d_mode" else int(v)) for k, v in q.items() if k.startswith("d_")} or None))
+                    if p == "/api/exact-dups":
+                        return self._send(S.exact_state())
+                    if p == "/api/fixqueue":
+                        return self._send({"items": S.fix_queue()})
+                    if p == "/api/suggest-box":
+                        return self._send(S.suggest_box(q.get("id", "")))
                     if p == "/api/job":
                         return self._send(H_.job.state())
                     if p == "/api/browse":
@@ -174,6 +188,13 @@ def make_handler(H_):
                 return self._send(pick_folder(body.get("start", ""), body.get("prompt", "Chọn thư mục")))
             if p == "/api/open-folder":
                 return self._workspace_action(p, body)
+            if p == "/api/settings":
+                cfg = settings.save(H_.user, body.get("settings"))
+                if H_.S:
+                    with H_.S.store.lock:
+                        H_.S.set_settings(cfg)
+                        return self._send({"settings": cfg, "hidden": len(H_.S.hidden())})
+                return self._send({"settings": cfg, "hidden": 0})
             if p.startswith("/api/team/"):
                 try:
                     if p == "/api/team/sync":
@@ -196,6 +217,11 @@ def make_handler(H_):
                 with S.store.lock:
                     if p == "/api/plate":
                         S.set_plates(body["ids"], body["status"])
+                    elif p == "/api/exact-dups":
+                        if body.get("decision") not in ("drop", "keep"):
+                            return self._send({"error": "decision phải là drop hoặc keep"}, code=400)
+                        S.set_exact(body["decision"])
+                        return self._send(S.exact_state())
                     elif p == "/api/vehicle":
                         S.set_vehicle(body["id"], body["reason"])
                     elif p == "/api/manual":
@@ -271,6 +297,16 @@ def serve(work, user, port=8765, images_root=None):
             holder.open(work, images_root)
         except LockError as e:
             raise SystemExit(str(e))
+    if not holder.S and work.resolve() == DEFAULT_WORK.resolve():      # chưa chỉ định thư mục: tiếp tục thư mục đang làm dở
+        target, holder.resume_note = workspace.resume_target(user)
+        if target:
+            try:
+                holder.open(target)
+                print(f"Tiếp tục thư mục đang làm dở: {target.name}")
+            except (LockError, ValueError) as e:
+                holder.resume_note = f"Không tự mở lại '{target.name}': {e}"
+        if holder.resume_note:
+            print(holder.resume_note)
     for p in range(port, port + 20):    # cổng bận (vd server cũ chưa tắt) thì thử cổng kế tiếp
         try:
             srv = ThreadingHTTPServer(("127.0.0.1", p), make_handler(holder))

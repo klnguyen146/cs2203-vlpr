@@ -13,14 +13,17 @@ header button:hover{background:#2f343c}header button.on{background:#3b5bdb;borde
 header button.primary{background:#2b8a3e;border-color:#2b8a3e;font-weight:600}header button.primary:hover{background:#2f9e44}
 .pill{font-style:normal;background:#3a3f48;border-radius:10px;padding:0 7px;font-size:11px;margin-left:6px}.on .pill{background:#ffffff33}.pill:empty{display:none}.pill.warn{background:#d29922;color:#000}
 .seg{display:inline-flex;border:1px solid #3a3f48;border-radius:6px;overflow:hidden;margin-right:12px}.seg button{border:0!important;border-radius:0!important}
-#who{color:var(--mut);font-size:12px}#stat{display:flex;gap:16px;align-items:center;color:var(--mut);font-size:12px}
+.who{background:#1b1e23;border:1px solid #2c3037;border-radius:12px;padding:1px 10px;font-size:11px;color:var(--mut);max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stat{display:flex;gap:16px;align-items:center;color:var(--mut);font-size:12px}
 .prog{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.prog b{color:var(--fg)}.mbar{width:90px;height:6px;background:#2c3037;border-radius:3px;overflow:hidden;display:inline-block}.mbar i{display:block;height:100%;background:var(--keep)}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;padding:8px}
-.cell{border:3px solid transparent;background:#000;position:relative;cursor:pointer}
-.cell img{width:100%;display:block;min-height:50px}.cell .tag{position:absolute;left:0;bottom:0;right:0;background:#000b;font-size:10px;padding:1px 3px}
-.cell.focus{outline:2px solid #fff}.cell.sel{box-shadow:0 0 0 2px #3b5bdb inset}
-.s-keep{border-color:var(--keep)}.s-false_positive{border-color:var(--fp);opacity:.45}.s-needs_fix{border-color:var(--fix)}
-.s-unsure{border-color:var(--uns)}.s-ambiguous{border-color:var(--amb)}
+.cell{border:2px solid #2a2e35;border-radius:8px;overflow:hidden;background:#0d0f12;position:relative;cursor:pointer;transition:border-color .12s}.cell:hover{border-color:#4a4f58}
+.cell img{width:100%;display:block;min-height:50px}.cell .tag{position:absolute;left:0;bottom:0;right:0;background:linear-gradient(transparent,#000d 55%);font-size:10px;padding:16px 6px 4px;color:#d0d5dc}
+.cell.focus{outline:2px solid #e6edf3;outline-offset:2px}
+.cell.sel::before{content:'';position:absolute;inset:0;background:#4c6ef52e;border:2px solid #4c6ef5;border-radius:6px;pointer-events:none;z-index:1}
+.cell.sel::after{content:'✓';position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#4c6ef5;color:#fff;font:700 13px/20px system-ui;text-align:center;pointer-events:none;z-index:2}
+.stp{display:inline-block;border-radius:9px;padding:0 7px;font-weight:700;color:#0d0f12;margin-right:4px;line-height:15px}.st-pending{background:#c9ced6}.st-keep{background:var(--keep)}.st-false_positive{background:var(--fp)}.st-needs_fix{background:var(--fix)}.st-unsure{background:var(--uns)}.st-ambiguous{background:var(--amb)}
+.s-keep{border-color:#3fb95099}.s-false_positive{border-color:#f8514999;opacity:.5}.s-needs_fix{border-color:#d29922cc}
+.s-unsure{border-color:#58a6ffaa}.s-ambiguous{border-color:#bc8cffaa}
 #detail{display:flex;gap:10px;padding:8px;height:calc(100vh - 44px)}
 #cv{flex:1;background:#000;min-width:0;width:100%;height:100%}.side{width:320px;overflow:auto}
 .side img{height:54px;margin:2px;cursor:pointer;border:1px solid #333}.side h4{margin:10px 0 4px}
@@ -100,76 +103,134 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 .keys{width:100%;border-collapse:collapse;font-size:12px}.keys td{padding:5px 0;border-bottom:1px solid #23272d;vertical-align:top;line-height:1.9}.keys td:first-child{white-space:nowrap;padding-right:12px;color:var(--mut);font-weight:600}.keys tr:last-child td{border-bottom:0}.keys kbd{margin:0 3px 0 0}
 .chk{list-style:none;margin:0;padding:0}.chk li{padding:3px 0 3px 22px;position:relative;line-height:1.5}.chk li:before{content:"✓";position:absolute;left:2px;color:var(--keep)}
 .hbox details{margin:0;border-top:1px solid #23272d;padding:6px 0}.hbox details:first-of-type{border-top:0}.hbox details p{margin:4px 0 0;color:#cfd4dc;line-height:1.5}
+.sc{padding:14px 18px 40px;max-width:980px}.sc h3{margin:0 0 4px;font-size:16px}.sc .card{margin:12px 0}.sc h4{margin:0 0 6px;font-size:14px}
+.scf{display:grid;grid-template-columns:minmax(220px,1fr) auto;gap:8px 14px;align-items:center;margin:8px 0}.scf input[type=number]{width:90px;background:#0d0f12;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:4px 6px}
+.scf select{background:#262a31;color:var(--fg);border:1px solid #3a3f48;border-radius:5px;padding:4px 8px}
+.scchk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;cursor:pointer}.scchk input{margin-top:3px}.scchk .hint{display:block;margin-top:2px}
+.vsep{width:1px;height:20px;background:#2c3037;margin:0 2px}
+#nav2 button{background:transparent;border-color:transparent;color:var(--mut);padding:5px 10px}#nav2 button:hover{background:#262a31;color:var(--fg)}#nav2 button.on{background:#3b5bdb;border-color:#3b5bdb;color:#fff}
+#nav1 button:disabled{cursor:not-allowed}
+.demo{border:1px solid #2c3037;background:#14171b;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:12px;color:#cfd4dc}
+.st{display:flex;gap:2px;align-items:center;margin:4px 0;flex-wrap:wrap}.st i{width:13px;height:16px;border-radius:2px;background:#2c3037;display:inline-block}.st i.k{background:var(--keep)}.st i.h{background:#4a4f58}.st i.a{background:#4c6ef5}.st i.f{background:#2aa6a6}.st i.e{background:#1e2126}
+.st b{width:70px;font-weight:400;color:var(--mut);font-size:11px;flex:none}
+.lg2{color:var(--mut);font-size:11px;margin:4px 0 2px 70px}.lg2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 12px;vertical-align:-1px}.lg2 i:first-child{margin-left:0}.lg2 i.k{background:var(--keep)}.lg2 i.h{background:#4a4f58}.lg2 i.f{background:#2aa6a6}
+.hrow.sub.empty{display:none}.hrow.sub{gap:14px}
+.grp{display:inline-flex;align-items:center;gap:8px}.gl{color:#6e7681;font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+.hrow.sub .grp+.grp{padding-left:14px;border-left:1px solid #262a31}
+header .seg{margin-right:0}header .seg button.on .pill{background:#ffffff33}
+header .seg button .stp{margin-right:6px;min-width:17px;text-align:center;padding:0 4px}
+header .act{background:#2b8a3e;border-color:#2b8a3e;color:#fff;font-weight:600}header .act:hover{background:#2f9e44}
+header .al{display:inline-flex;align-items:center;border-radius:12px;padding:2px 10px;font-size:12px;background:#1b1e23;border:1px solid #2c3037;color:var(--mut);cursor:default}
+header button.al{cursor:pointer}header button.al:hover{background:#262a31;color:var(--fg)}
+header .al.warn{color:#e3b341;border-color:#d2992266;background:#241f12}header .al.cta{background:#3b5bdb;border-color:#3b5bdb;color:#fff;font-weight:600}header button.al.cta:hover{background:#4c6ef5}
+.gbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px 4px}.gbar .pager{margin:0}.gbar .gp{font-size:14px}
+.gkeys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:4px 14px 8px;padding:6px 10px;background:#14171b;border:1px solid #23272d;border-radius:8px;color:var(--mut);font-size:12px}
+.gkeys .gk{display:inline-flex;align-items:center;flex-wrap:wrap}.gkeys .gk i{font-style:normal;color:#6e7681;font-size:11px;text-transform:uppercase;letter-spacing:.05em;margin-right:6px}
+.gkeys kbd{margin:0 4px 0 8px}.gkeys .gk kbd:first-of-type{margin-left:0}.gkeys .gx{margin-left:auto;background:none;border:0;color:#6e7681;cursor:pointer;font-size:12px}.gkeys .gx:hover{color:var(--fg)}
+.bpager .pager{margin:12px 14px 20px}
 </style></head><body>
 <header>
  <div class="hrow">
-  <b class="brand">Review biển số</b>
-  <nav>
+  <b class="brand">Review biển số</b><span id="who" class="who"></span>
+  <nav id="nav1">
    <button id="tg" onclick="tab('grid')">Lưới crop<i class="pill" id="bg"></i></button>
    <button id="tu" onclick="tab('unsure')">Unsure<i class="pill" id="bu"></i></button>
    <button id="tf" onclick="tab('frame')">Frame<i class="pill" id="bf"></i></button>
    <button id="td" onclick="tab('done')">Đã xử lý<i class="pill" id="bd"></i></button>
    <button id="tq" onclick="tab('dataset')">Dataset</button>
-   <button id="tt" onclick="tab('team')">Phân công</button>
-   <button id="th" onclick="tab('help')">Hướng dẫn</button>
-   <button id="tx" onclick="tab('data')">Dữ liệu</button>
   </nav>
-  <span class="sp"></span><span id="who"></span>
+  <i class="vsep"></i>
+  <nav id="nav2">
+   <button id="tx" onclick="tab('data')">Dữ liệu</button>
+   <button id="tt" onclick="tab('team')">Phân công</button>
+   <button id="tc" onclick="tab('settings')">Cấu hình</button>
+   <button id="th" onclick="tab('help')">Hướng dẫn</button>
+  </nav>
+  <span class="sp"></span><span id="stat"></span>
   <button id="sv" class="primary" onclick="saveCheck()" title="Ctrl+S">Lưu &amp; kiểm tra</button>
  </div>
- <div class="hrow sub"><span id="opt"></span><span class="sp"></span><span id="stat"></span></div>
+ <div class="hrow sub empty" id="subrow"><span id="opt"></span><span class="sp"></span><span id="alerts"></span></div>
 </header>
 <div id="main"></div><div id="rd"><div class="box" id="rdb"></div></div><div id="fb" onclick="if(event.target==this)closeBrowse()"><div class="box" id="fbb"></div></div><div id="lb" onclick="if(event.target==this)closeRaw()"><div class="box" id="lbb"></div></div><div id="ov" onclick="if(event.target==this)this.style.display='none'"><div class="box" id="ovb"></div></div><div id="toast" style="position:fixed;bottom:8px;left:12px;color:#ffd866"></div>
 <script>
 const $=s=>document.querySelector(s), J=r=>r.json();
 const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(r.status>=400&&r.status!=409)throw j;j._code=r.status;return j});
 const toast=t=>{$('#toast').textContent=t;setTimeout(()=>$('#toast').textContent='',3500)};
-let ST={has_session:false},WS={items:[],current:null,scan:null,out:''},C={plates:{},frames:{}},T='grid',G={items:[],page:0,focus:0,sel:new Set(),order:'desc',mode:'pending',status:'',total:0,box:true},U={q:[],i:0,back:null},F={list:[],i:0,v:null,selP:null,selV:null,draw:false,ctx:'queue'},D={items:[],filter:''};
+let ST={has_session:false},WS={items:[],current:null,scan:null,out:''},C={plates:{},frames:{}},T='grid',G={items:[],page:0,focus:0,sel:new Set(),order:'asc',mode:'pending',status:'',total:0,box:true},U={q:[],i:0,back:null},F={list:[],i:0,v:null,selP:null,selV:null,draw:false,ctx:'queue'},D={items:[],filter:''};
 const SIZES=[20,40,60,100,200];
+let CFG={dedupe:{mode:'off'},redraw:{handles:true,suggest:true,auto_next:true,step:1,big_step:5}};   // cấu hình duyệt nhanh, nạp ở boot
 let SIZE=(()=>{try{const v=+localStorage.getItem('pgsize');return SIZES.includes(v)?v:40}catch(e){return 40}})();
 
 async function refresh(){if(!ST.has_session)return;const c=await api('config');if(c.error)return;C=c;const fr=c.frames,P=c.plates,fdone=(fr.approved||0)+(fr.needs_fix||0)+(fr.rejected||0),ftot=fdone+(fr.todo||0);
  const ptot=Object.values(P).reduce((a,v)=>a+v,0),pdone=ptot-(P.pending||0),pc=t=>t?Math.round(100*pdone/t):0,fc=ftot?Math.round(100*fdone/ftot):0;
  const set=(id,n,warn)=>{const e=$(id);e.textContent=n||'';e.classList.toggle('warn',!!warn)};
  set('#bg',P.pending||0);set('#bu',c.unsure_open,c.unsure_open>0);set('#bf',fr.todo||0);set('#bd',fdone);
- $('#who').textContent=`Thư mục ${c.workspace} · Người duyệt ${c.user}`;
+ $('#who').textContent=`${c.user} · ${c.workspace}`;$('#who').title=`Thư mục ${c.workspace} · Người duyệt ${c.user}`;
+ if(T=='done'||(T=='grid'&&G.mode=='done'))renderOpt();     // nút lọc đã xử lý hiện số lượng mới
  const det=`Giữ ${P.keep||0} · Loại ${P.false_positive||0} · Cần sửa ${P.needs_fix||0} · Chưa chắc ${P.unsure||0} · Mơ hồ ${P.ambiguous||0} · Chưa duyệt ${P.pending||0}`;
- $('#stat').innerHTML=`<span class="prog" title="${det}">Crop <b>${pdone}/${ptot}</b><span class="mbar"><i style="width:${pc(ptot)}%"></i></span></span><span class="prog">Frame <b>${fdone}/${ftot}</b><span class="mbar"><i style="width:${fc}%"></i></span></span>`+(c.unsure_open?`<span style="color:var(--fix)">${c.unsure_open} unsure chưa xử lý</span>`:'')}
-function tab(t){T=t;if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,help:loadHelp,data:loadData})[t]();refresh()}
+ $('#stat').innerHTML=`<span class="prog" title="${det}">Crop <b>${pdone}/${ptot}</b><span class="mbar"><i style="width:${pc(ptot)}%"></i></span></span><span class="prog">Frame <b>${fdone}/${ftot}</b><span class="mbar"><i style="width:${fc}%"></i></span></span>`;
+ $('#alerts').innerHTML=(c.unsure_open?`<button class="al warn" onclick="tab('unsure')" title="Mở tab Unsure">${c.unsure_open} unsure chưa xử lý</button>`:'')
+ +(P.needs_fix?`<button class="al cta" onclick="startFixQueue()" title="Vẽ lại lần lượt mọi biển Cần sửa (F)">✎ Vẽ lại ${P.needs_fix} biển F</button>`:'')
+ +(c.hidden?`<button class="al" onclick="tab('settings')" title="Frame trùng đang ẩn khỏi hàng đợi. Bấm để mở Cấu hình">Ẩn ${c.hidden} frame trùng</button>`:'')
+ +(c.still?`<button class="al" onclick="tab('settings')" title="Biển đứng yên chờ biển dẫn đầu rồi nhận cùng quyết định. Bấm để mở Cấu hình">Gom ${c.still} biển đứng yên</button>`:'');syncSub()}
+function tab(t){T=t;try{localStorage.setItem('lasttab',t)}catch(e){}if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,settings:loadSettings,help:loadHelp,data:loadData})[t]();refresh()}
 function renderOpt(){const t=T,act=(t=='frame'&&F.ctx=='done')||(t=='grid'&&G.mode=='done')?'done':(t=='frame'&&F.ctx=='ds')?'dataset':t;
- for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
- const ord=`<label>Thứ tự <select onchange="G.order=this.value;G.page=0;loadGrid()"><option value="desc" ${G.order=='desc'?'selected':''}>Đáng nghi trước</option><option value="asc" ${G.order=='asc'?'selected':''}>Chắc đúng trước</option></select></label>`;
+ for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['c','settings'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
+ const grp=(label,html)=>`<span class="grp">${label?`<span class="gl">${label}</span>`:''}${html}</span>`;
+ const ord=`<select onchange="G.order=this.value;G.page=0;loadGrid()"><option value="desc" ${G.order=='desc'?'selected':''}>Đáng nghi trước</option><option value="asc" ${G.order=='asc'?'selected':''}>Chắc đúng trước</option></select>`;
  const nf=(C.frames.approved||0)+(C.frames.needs_fix||0)+(C.frames.rejected||0),nc=Object.entries(C.plates||{}).filter(([k])=>k!='pending').reduce((a,[,v])=>a+v,0);
- const sub=`<span class="seg"><button class="${act=='done'&&t!='grid'?'on':''}" onclick="tab('done')">Frame (${nf})</button><button class="${t=='grid'?'on':''}" onclick="openDoneCrops()">Crop (${nc})</button></span>`;
- const boxsw=`<label><input type="checkbox" ${G.box?'checked':''} onchange="G.box=this.checked;drawGrid()"> Hiện khung bbox</label>`;
- const opt=(v,l,cur)=>`<option value="${v}" ${cur==v?'selected':''}>${l}</option>`;
+ const sub=`<span class="seg"><button class="${act=='done'&&t!='grid'?'on':''}" onclick="tab('done')">Frame<i class="pill">${nf}</i></button><button class="${t=='grid'?'on':''}" onclick="openDoneCrops()">Crop<i class="pill">${nc}</i></button></span>`;
+ const chips=(items,cur,fn)=>`<span class="seg">${items.map(([v,l,n,st])=>`<button class="${cur==v?'on':''}" onclick="${fn}('${v}')">${st?`<b class="stp st-${st}">${PSH[st]}</b>`:''}${l}<i class="pill">${n}</i></button>`).join('')}</span>`;
+ const P=C.plates||{},fr=C.frames||{};
+ const cropChips=chips([['','Tất cả',nc],['keep','Giữ',P.keep||0,'keep'],['false_positive','Loại',P.false_positive||0,'false_positive'],['needs_fix','Cần sửa',P.needs_fix||0,'needs_fix'],['unsure','Chưa chắc',P.unsure||0,'unsure'],['ambiguous','Mơ hồ',P.ambiguous||0,'ambiguous']],G.status,'setGS');
+ const frameChips=chips([['','Tất cả',nf],['approved','Đã duyệt',fr.approved||0],['needs_fix','Cần sửa (CVAT)',fr.needs_fix||0],['rejected','Đã loại',fr.rejected||0]],D.filter,'setDF');
+ const boxsw=`<label title="Vẽ khung bbox lên ảnh crop"><input type="checkbox" ${G.box?'checked':''} onchange="G.box=this.checked;drawGrid()"> Hiện khung bbox</label>`;
  let h='';
- if(t=='grid'&&G.mode=='pending')h=ord+boxsw+` <button onclick="acceptPage()">A: giữ hết trang</button>`;
- else if(t=='grid')h=sub+`<label>Hiện <select onchange="G.status=this.value;G.page=0;loadGrid()">${opt('','Tất cả',G.status)}${opt('keep','Giữ',G.status)}${opt('false_positive','Loại',G.status)}${opt('needs_fix','Cần sửa (CVAT)',G.status)}${opt('unsure','Chưa chắc',G.status)}${opt('ambiguous','Mơ hồ',G.status)}</select></label> `+ord+boxsw;
- else if(act=='done')h=sub+`<label>Hiện <select onchange="D.filter=this.value;loadDone()">${opt('','Tất cả',D.filter)}${opt('approved','Đã duyệt',D.filter)}${opt('needs_fix','Cần sửa (CVAT)',D.filter)}${opt('rejected','Đã loại',D.filter)}</select></label>`;
- $('#opt').innerHTML=h}
+ if(t=='grid'&&G.mode=='pending')h=grp('Sắp xếp',ord)+grp('',boxsw)+grp('',`<button class="act" onclick="acceptPage()" title="Phím A">Giữ hết trang</button>`);
+ else if(t=='grid')h=grp('Danh sách',sub)+grp('Lọc',cropChips)+grp('Sắp xếp',ord)+grp('',boxsw);
+ else if(act=='done')h=grp('Danh sách',sub)+grp('Lọc',frameChips);
+ $('#opt').innerHTML=h;syncSub()}
+function syncSub(){$('#subrow').classList.toggle('empty',!$('#opt').innerHTML.trim()&&!$('#alerts').innerHTML.trim())}
+function setGS(v){G.status=v;G.page=0;loadGrid()}
+function setDF(v){D.filter=v;loadDone()}
 function openDoneCrops(){G.mode='done';G.status='';G.page=0;T='grid';renderOpt();loadGrid()}
 function backToGrid(){T='grid';renderOpt();loadGrid()}
 
 /* ---- lưới ---- */
 async function loadGrid(){const r=await api(`grid?page=${G.page}&size=${SIZE}&order=${G.order}&filter=${G.mode}&status=${G.status}`);G.items=r.items;G.total=r.total;G.focus=0;G.sel.clear();renderOpt();drawGrid()}
-function drawGrid(){$('#main').innerHTML=`<div class="ghint"><span class="gp">${G.mode=='done'?'Crop đã xử lý · ':''}Trang ${G.page+1}/${Math.max(1,Math.ceil(G.total/SIZE))} · ${G.total} crop</span><kbd>Y</kbd>giữ<kbd>N</kbd>loại<kbd>F</kbd>cần sửa<kbd>U</kbd>chưa chắc<kbd>Space</kbd>xem đúng bbox<kbd>D</kbd>vẽ lại box<kbd>V</kbd>xem cả frame<kbd>R</kbd>chọn hàng<kbd>Z</kbd>hoàn tác</div><div class="gnote">Ảnh xem trước có thêm nền quanh bbox. <b>Khung xanh lá là bbox thật</b>. Bấm <b>Space</b> để xem đúng bbox ở kích thước gốc.</div>${pager()}<div id="grid">`+
- G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="G.focus=${i};drawGrid()" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}"><div class="tag">${p.status} · ${p.score} ${p.flags.join(',')}</div></div>`).join('')+'</div>'}
+let GK=(()=>{try{return localStorage.getItem('gkeys')!='0'}catch(e){return true}})();      // hiện bảng phím tắt
+function toggleKeys(){GK=!GK;try{localStorage.setItem('gkeys',GK?'1':'0')}catch(e){}drawGrid()}
+function drawGrid(){const np=G.total?Math.max(1,Math.ceil(G.total/SIZE)):1,pend=G.mode=='pending';
+ const keys=GK?`<div class="gkeys">
+  <span class="gk"><i>Chốt</i><kbd>Y</kbd>giữ<kbd>N</kbd>loại<kbd>F</kbd>cần sửa<kbd>U</kbd>chưa chắc</span>
+  <span class="gk"><i>Xem</i><kbd>Space</kbd>phóng to hoặc cả frame<kbd>V</kbd>chi tiết</span>
+  <span class="gk"><i>Chọn</i><kbd>R</kbd>cả hàng${pend?'<kbd>A</kbd>cả trang':''}</span>
+  <span class="gk"><i>Khác</i><kbd>D</kbd>vẽ lại box<kbd>Z</kbd>hoàn tác</span>
+  <span class="gk"><i>Ảnh</i>có thêm nền quanh bbox, khung xanh lá là bbox thật</span>
+  <button class="gx" onclick="toggleKeys()">Ẩn ×</button></div>`:'';
+ $('#main').innerHTML=`<div class="gbar"><span class="gp"><b>${G.total}</b> crop · trang ${G.page+1}/${np}</span><span class="sp"></span>${pager()}${GK?'':'<button class="mini" onclick="toggleKeys()">⌨ Phím tắt</button>'}</div>${keys}<div id="grid">`+
+ G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="G.focus=${i};drawGrid()" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}"><div class="tag"><b class="stp st-${p.status}">${PSH[p.status]||p.status}</b>${p.score} · ${p.flags.join(', ')||'không cờ'}</div></div>`).join('')+`</div><div class="bpager">${pager()}</div>`}
+function dropGraded(idxs){const s=new Set(idxs);G.items=G.items.filter((_,i)=>!s.has(i));G.sel.clear();G.total=Math.max(0,G.total-s.size);G.focus=Math.min(G.focus,Math.max(0,G.items.length-1))}   // lưới chưa duyệt: crop đã chốt rời khỏi lưới
+async function gridAfterDrop(){if(!G.items.length&&G.total>0){G.page=Math.min(G.page,Math.max(0,Math.ceil(G.total/SIZE)-1));await loadGrid()}else drawGrid();refresh()}
 async function gradeGrid(st){const ids=G.sel.size?[...G.sel].map(i=>G.items[i].id):G.items[G.focus]&&[G.items[G.focus].id];if(!ids)return;
- await api('plate',{ids,status:st});const set=G.sel.size?[...G.sel]:[G.focus];set.forEach(i=>G.items[i].status=st);
+ await api('plate',{ids,status:st});const set=G.sel.size?[...G.sel]:[G.focus];
+ if(G.mode=='pending'){dropGraded(set);return gridAfterDrop()}
+ set.forEach(i=>G.items[i].status=st);
  if(!G.sel.size)G.focus=Math.min(G.items.length-1,G.focus+1);G.sel.clear();drawGrid();refresh()}
-async function acceptPage(){const ids=G.items.filter(p=>p.status=='pending').map(p=>p.id);if(!ids.length)return;await api('plate',{ids,status:'keep'});G.items.forEach(p=>{if(p.status=='pending')p.status='keep'});drawGrid();refresh()}
+async function acceptPage(){const ids=G.items.filter(p=>p.status=='pending').map(p=>p.id);if(!ids.length)return;await api('plate',{ids,status:'keep'});
+ if(G.mode=='pending'){G.items=[];G.total=Math.max(0,G.total-ids.length);return gridAfterDrop()}
+ G.items.forEach(p=>{if(p.status=='pending')p.status='keep'});drawGrid();refresh()}
 function cols(){const c=[...document.querySelectorAll('.cell')];if(!c.length)return 1;return c.filter(e=>e.offsetTop==c[0].offsetTop).length}
 function rowSel(){const c=[...document.querySelectorAll('.cell')],top=c[G.focus]?.offsetTop;c.forEach((e,i)=>{if(e.offsetTop==top)G.sel.has(i)?G.sel.delete(i):G.sel.add(i)});drawGrid()}
 function openDetail(pid){U={q:[pid],i:0,back:'grid'};T='unsure';renderOpt();tab_view()}
 
 /* ---- viewer có zoom/pan ---- */
-class View{constructor(){this.c=document.createElement('canvas');this.c.id='cv';this.img=null;this.k=1;this.ox=0;this.oy=0;this.drag=null;this.onclick=null;this.ondraw=null;this.dr=null;this.draw=false;
+class View{constructor(){this.c=document.createElement('canvas');this.c.id='cv';this.img=null;this.k=1;this.ox=0;this.oy=0;this.drag=null;this.onclick=null;this.ondraw=null;this.dr=null;this.draw=false;this.grab=null;
  this.c.onwheel=e=>{e.preventDefault();const p=this.pt(e),f=e.deltaY<0?1.2:1/1.2;this.k*=f;this.ox=e.offsetX-p[0]*this.k;this.oy=e.offsetY-p[1]*this.k;this.paint()};
- this.c.onmousedown=e=>{this.drag={x:e.offsetX,y:e.offsetY,ox:this.ox,oy:this.oy,moved:false,p:this.pt(e),pan:e.shiftKey}};
- this.c.onmousemove=e=>{if(!this.drag)return;const dx=e.offsetX-this.drag.x,dy=e.offsetY-this.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)this.drag.moved=true;
+ this.c.onmousedown=e=>{const g=!e.shiftKey&&this.grabAt&&this.grabAt(this.pt(e));if(g){this.grab=g;return}this.drag={x:e.offsetX,y:e.offsetY,ox:this.ox,oy:this.oy,moved:false,p:this.pt(e),pan:e.shiftKey}};
+ this.c.onmousemove=e=>{if(this.grab){this.onmove(this.grab,this.pt(e));this.paint();return}if(!this.drag){if(this.hoverAt)this.c.style.cursor=this.hoverAt(this.pt(e))||(this.draw?'crosshair':'');return}const dx=e.offsetX-this.drag.x,dy=e.offsetY-this.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)this.drag.moved=true;
   if(this.draw&&!this.drag.pan){this.dr=[...this.drag.p,...this.pt(e)]}else{this.ox=this.drag.ox+dx;this.oy=this.drag.oy+dy}this.paint()};
- window.addEventListener('mouseup',e=>{if(!this.drag)return;const d=this.drag;this.drag=null;
+ window.addEventListener('mouseup',e=>{if(this.grab){this.grab=null;this.ongrabend&&this.ongrabend();this.paint();return}if(!this.drag)return;const d=this.drag;this.drag=null;
   if(this.draw&&!d.pan&&d.moved&&this.dr){const b=this.dr;this.dr=null;this.ondraw&&this.ondraw(b)}else if(!d.moved&&this.onclick)this.onclick(d.p);this.paint()})}
  pt(e){return[(e.offsetX-this.ox)/this.k,(e.offsetY-this.oy)/this.k]}
  fit(){const c=this.c;c.width=c.clientWidth;c.height=c.clientHeight;this.k=Math.min(c.width/this.img.width,c.height/this.img.height);this.ox=(c.width-this.img.width*this.k)/2;this.oy=(c.height-this.img.height*this.k)/2}
@@ -200,12 +261,13 @@ async function gradeUnsure(st){const id=U.q[U.i];await api('plate',{ids:[id],sta
  U.q.splice(U.i,1);tab_view();refresh()}
 
 /* ---- frame ---- */
+const PSH={pending:'chưa duyệt',keep:'Y',false_positive:'N',needs_fix:'F',unsure:'U',ambiguous:'E'};
 const PST={pending:'Chưa duyệt',keep:'Giữ',false_positive:'Loại (không phải biển)',needs_fix:'Cần sửa (CVAT)',unsure:'Chưa chắc',ambiguous:'Mơ hồ (loại khỏi test)'};
 const VRS={no_plate_visible:'Không thấy biển',plate_too_small:'Biển quá nhỏ',ambiguous:'Không chắc'};
 const FST={'':'Chưa duyệt',approved:'Đã duyệt',needs_fix:'Cần sửa (CVAT)',rejected:'Đã loại'};
 const LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-async function loadFrames(){F.ctx='queue';renderOpt();F.list=(await api('frames')).filter(f=>!f.status);F.i=Math.min(F.i,Math.max(0,F.list.length-1));
- if(!F.list.length){$('#main').innerHTML='<div style="padding:24px"><h3>✓ Không còn frame nào chưa xử lý</h3><p>Xem lại ở tab <b>Đã xử lý</b>, hoặc bấm <b>Lưu &amp; kiểm tra</b> để xuất dataset.</p></div>';return}showFrame()}
+async function loadFrames(){F.ctx='queue';renderOpt();const all=await api('frames'),hid=all.filter(f=>!f.status&&f.dup).length;F.list=all.filter(f=>!f.status&&!f.dup);F.i=Math.min(F.i,Math.max(0,F.list.length-1));
+ if(!F.list.length){$('#main').innerHTML='<div style="padding:24px"><h3>✓ Không còn frame nào chưa xử lý</h3><p>Xem lại ở tab <b>Đã xử lý</b>, hoặc bấm <b>Lưu &amp; kiểm tra</b> để xuất dataset.</p>'+(hid?`<p class="hint">${hid} frame gần trùng đang ẩn. Tắt hoặc nới cấu hình ở tab <b>Cấu hình</b> nếu muốn xem chúng.</p>`:'')+'</div>';return}showFrame()}
 /* ---- đã xử lý ---- */
 async function loadDone(){F.ctx='done';renderOpt();const all=(await api('frames')).filter(f=>f.status);
  all.sort((a,b)=>(b.ts||'').localeCompare(a.ts||''));D.all=all;const n=k=>all.filter(f=>f.status==k).length;
@@ -294,7 +356,7 @@ function dsExplain(d){const sk=Object.entries(d.skipped||{});const lines=sk.map(
  return banner+`<div class="hint" style="margin-top:6px"><b>Quy tắc xuất:</b> một frame chỉ vào dataset khi <b>mọi</b> biển trong frame đã được chấm Y hoặc N (không còn chưa chấm, Chưa chắc hay Cần sửa) và có ít nhất một Y, vì biển chưa chấm sẽ thành biển thiếu nhãn khi train.</div>
  ${sk.length?`<div class="wm" style="margin-top:4px">Chưa xuất được ${sk.reduce((a,[,v])=>a+v,0)} frame đã bắt đầu chấm:<ul style="margin:2px 0 2px 18px">${lines}</ul></div>`:''}
  ${d.waiting_keep?`<div class="wm">${d.waiting_keep} biển bạn đã chấm Y đang nằm trong các frame này nên chưa có trong dataset.</div>`:''}
- ${sk.length||!d.images?`<div class="hint"><b>Cách nhanh:</b> (1) ở tab Frame, bấm <b>G</b> (giữ hết biển chưa duyệt) rồi <b>Enter</b> cho từng frame; hoặc (2) ở Lưới crop chọn thứ tự <b>"Chắc đúng trước"</b>, loại các crop sai bằng <b>N</b>, rồi bấm <b>A</b> (giữ hết trang) từng trang để hoàn tất nhiều frame cùng lúc. Frame xong sẽ vào dataset ở lần Lưu tiếp theo.</div>`:''}`}
+ ${sk.length||!d.images?`<div class="hint"><b>Cách nhanh:</b> (1) ở tab Frame, bấm <b>G</b> (giữ hết biển chưa duyệt) rồi <b>Enter</b> cho từng frame; hoặc (2) ở Lưới crop dùng thứ tự <b>"Chắc đúng trước"</b> (mặc định), loại các crop sai bằng <b>N</b>, rồi bấm <b>A</b> (giữ hết trang) từng trang để hoàn tất nhiều frame cùng lúc. Frame xong sẽ vào dataset ở lần Lưu tiếp theo.</div>`:''}`}
 async function gotoFrame(sid){$('#ov').style.display='none';T='frame';F.ctx='queue';renderOpt();F.list=(await api('frames')).filter(f=>!f.status);F.i=Math.max(0,F.list.findIndex(f=>f.sample_id==sid));if(!F.list.length){loadFrames();return}showFrame()}
 
 /* ---- lưu & kiểm tra ---- */
@@ -405,7 +467,7 @@ async function openFolder(){const mode=document.querySelector('input[name=dm]:ch
  const btns=[$('#wopen'),$('#wdrive')];btns.forEach(b=>b.disabled=true);$('#wres').innerHTML='<div class="hint" style="margin-top:8px">Đang xử lý...</div>';
  const j=await pollJob('wlog');btns.forEach(b=>b.disabled=false);
  if(j.error){$('#wres').innerHTML=`<div class="card todo" style="margin-top:8px"><b class="blk">✗ Thất bại</b><div class="hint">${j.error}</div>${mode=='drive'&&!body.fallback?'<div class="hint">Mẹo: nhập thư mục local dự phòng để tự chuyển sang khi Drive lỗi.</div>':''}</div>`;return}
- WS.last=j.result;ST.has_session=true;setSession(true);G.page=0;F.i=0;await refresh();tab('data')}
+ WS.last=j.result;ST.has_session=true;setSession(true);G.page=0;F.i=0;await refresh();tab('data');exactPrompt()}
 
 /* ---- tab Phân công: chia thư mục Stage 2 giữa các người duyệt và theo dõi tiến độ ---- */
 let TM={d:null,f:'mine',q:'',msg:'',page:0,size:(()=>{try{return +localStorage.getItem('tmsize')||25}catch(e){return 25}})(),rows:[],o1:false,o2:false};
@@ -492,7 +554,7 @@ async function tmFetch(){const d=TM.d,pl=d.plan,sv=srcSaved(),dest=(sv.dest||ST.
  const r=await fetch('/api/open-folder',{method:'POST',body:JSON.stringify({mode:'drive',remotes,shared:pl.shared!==false,dest,fallback:''})}).then(x=>x.json());
  if(r.error){toast(r.error);return}if(!r.started){toast('Đang có một tác vụ chạy');return}
  const j=await pollJob('tlog');if(j.error){toast('Thất bại: '+j.error);return}
- ST.has_session=true;setSession(true);await refresh();await loadTeam()}
+ ST.has_session=true;setSession(true);await refresh();await loadTeam();exactPrompt()}
 
 /* ---- nhắc commit tiến độ lên git để người kia pull ---- */
 let GIT=null,GITSHOWN=false;
@@ -531,7 +593,7 @@ function loadHelp(){renderOpt();
   ${S(1,'Mở công cụ','','<p>Chạy lệnh dưới đây trong thư mục dự án rồi mở địa chỉ in ra (Khoa dùng <code>--user A</code>, Linh dùng <code>--user B</code>).</p>'+cb('python scripts/review.py serve --user B')+'<div class="hint" style="margin:0">Cổng bận thì tool tự dùng cổng kế tiếp (8766, 8767…). Mỗi người chỉ mở một server.</div>')}
   ${S(2,'Xem phần việc của bạn',go('team','Mở Phân công'),'<p>Mỗi video Stage 2 được giao cho đúng một người. Ở tab <b>Phân công</b>, bộ lọc <b>Của tôi</b> cho thấy video của bạn. Nếu Stage 2 vừa thêm thư mục, mở mục <b>Đồng bộ danh sách thư mục</b>. Chỉ duyệt video của mình để không làm trùng.</p>')}
   ${S(3,'Lấy dữ liệu',go('data','Mở Dữ liệu'),'<p>Chọn <b>Google Drive</b>, tick "Được chia sẻ với tôi", bấm <b>Chọn trên Drive…</b>, tick các thư mục cần duyệt (chấm màu cho biết trạng thái và người phụ trách), rồi <b>Tải về và nạp</b>. Đã tải sẵn thì chọn <b>Thư mục local</b>. Tool nạp mọi frame có trong <code>frames/</code>.</p><details><summary>Lần đầu: chưa kết nối được Drive?</summary><p>Cần cài rclone và tạo client_id riêng trên Google Cloud (bật Drive API, thiết lập OAuth consent screen, <b>thêm email của bạn vào Test users</b>, tạo OAuth client loại Desktop app). Làm theo khung hướng dẫn rclone ở bên phải tab Dữ liệu, từng bước có ghi rõ chỗ điền email. Gặp lỗi 403 access_denied nghĩa là email chưa nằm trong Test users. Hết hạn đăng nhập thì chạy <code>rclone config reconnect gdrive:</code>.</p></details>')}
-  ${S(4,'Duyệt crop',go('grid','Mở Lưới crop'),'<p>Mỗi ô là một biển số do máy phát hiện. Chọn ô rồi bấm '+K_('Y')+'giữ '+K_('N')+'loại '+K_('F')+'cần sửa '+K_('U')+'chưa chắc. Kết quả tự lưu sau mỗi thao tác.</p><details open><summary>Mẹo duyệt nhanh</summary><ul><li>Đổi <b>Thứ tự</b> sang <b>Chắc đúng trước</b>, xem lướt một trang rồi bấm '+K_('A')+'để chấp nhận cả trang.</li><li>Khung sai: bấm '+K_('D')+'để vẽ lại, vẽ xong ô tự thành <b>Y</b>.</li><li>Ảnh xem trước rộng hơn bbox cho dễ nhìn; <b>khung xanh lá là bbox thật</b>. Bấm '+K_('Space')+'để xem đúng kích thước đã cắt.</li><li>Bấm nhầm thì '+K_('Z')+'hoàn tác.</li></ul></details>')}
+  ${S(4,'Duyệt crop',go('grid','Mở Lưới crop'),'<p>Mỗi ô là một biển số do máy phát hiện. Chọn ô rồi bấm '+K_('Y')+'giữ '+K_('N')+'loại '+K_('F')+'cần sửa '+K_('U')+'chưa chắc. Kết quả tự lưu sau mỗi thao tác.</p><details open><summary>Mẹo duyệt nhanh</summary><ul><li><b>Thứ tự</b> mặc định là <b>Chắc đúng trước</b>: xem lướt một trang, loại ô sai bằng '+K_('N')+'rồi bấm '+K_('A')+'để chấp nhận cả trang. Muốn soát ca khó trước thì đổi sang <b>Đáng nghi trước</b>.</li><li>Khung sai: bấm '+K_('D')+'để vẽ lại, vẽ xong ô tự thành <b>Y</b>.</li><li>Ảnh xem trước rộng hơn bbox cho dễ nhìn; <b>khung xanh lá là bbox thật</b>. Bấm '+K_('Space')+'để xem đúng kích thước đã cắt.</li><li>Bấm nhầm thì '+K_('Z')+'hoàn tác.</li></ul></details>')}
   ${S(5,'Xử lý crop chưa chắc',go('unsure','Mở Unsure'),'<p>Các ô bạn bấm <b>U</b> nằm ở đây để quyết định sau khi xem to hơn: '+K_('Y')+'giữ '+K_('N')+'loại '+K_('F')+'cần sửa '+K_('E')+'mơ hồ (biển quá mờ, không ai đọc được).</p>')}
   ${S(6,'Tìm biển bị bỏ sót',go('frame','Mở Frame'),'<p>Crop chỉ cho thấy biển máy đã tìm ra. Ở tab <b>Frame</b>, xe không có biển đi kèm được tô cam: chọn lý do (không thấy biển, quá nhỏ, không chắc) hoặc bấm '+K_('M')+'tự vẽ biển còn thiếu. '+K_('G')+'giữ hết biển chưa duyệt, '+K_('Enter')+'duyệt frame. Không bắt buộc để xuất dataset, nhưng là cách duy nhất phát hiện biển bị bỏ sót.</p>',true)}
   ${S(7,'Lưu và xuất dataset','','<p>Bấm <b>Lưu &amp; kiểm tra</b> hoặc '+K_('Ctrl')+K_('S')+'. Tool kiểm tra dữ liệu trên đĩa, đếm ảnh Y/N và xuất bộ YOLO vào <code>dataset_&lt;người duyệt&gt;/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>). Tab <b>Dataset</b> cho biết frame nào đã vào dataset, cần lưu lại hoặc chưa đủ điều kiện.</p>')}
@@ -541,10 +603,12 @@ function loadHelp(){renderOpt();
   <div class="hbox"><h4>Bốn nhãn</h4><div class="lab"><span>${K_('Y')}</span><span><b>Giữ</b>: đúng là biển số, khung đúng.</span><span>${K_('N')}</span><span><b>Loại</b>: không phải biển số.</span><span>${K_('F')}</span><span><b>Cần sửa</b>: đúng biển nhưng khung sai. Bấm ${K_('D')}vẽ lại để thành Y.</span><span>${K_('U')}</span><span><b>Chưa chắc</b>: quyết sau ở tab Unsure (${K_('E')}nếu mơ hồ).</span></div></div>
   <div class="hbox"><h4>Khi nào frame vào dataset?</h4><ul class="chk"><li>Mọi biển trong frame đã chốt <b>Y hoặc N</b> (không còn F, U hay chưa duyệt)</li><li>Có ít nhất một biển <b>Y</b></li><li>Frame không bị loại</li></ul><div class="hint" style="margin:6px 0 0">Chốt hết crop của frame là đủ, không cần qua tab Frame. Một biển F hoặc U giữ cả frame ở ngoài dataset cho đến khi đổi thành Y/N.</div></div>
   <div class="hbox"><h4>Phím tắt</h4><table class="keys">
-   <tr><td>Lưới crop</td><td>${K_('←')}${K_('→')}${K_('↑')}${K_('↓')}di chuyển ${K_('Y')}${K_('N')}${K_('F')}${K_('U')}chốt ${K_('R')}cả hàng ${K_('A')}cả trang ${K_('Space')}đúng bbox ${K_('D')}vẽ lại ${K_('V')}cả frame ${K_('PgUp')}${K_('PgDn')}đổi trang</td></tr>
+   <tr><td>Lưới crop</td><td>${K_('←')}${K_('→')}${K_('↑')}${K_('↓')}di chuyển ${K_('Y')}${K_('N')}${K_('F')}${K_('U')}chốt ${K_('R')}cả hàng ${K_('A')}cả trang ${K_('Space')}phóng to crop hoặc xem cả frame ${K_('D')}vẽ lại ${K_('V')}cả frame ${K_('PgUp')}${K_('PgDn')}đổi trang</td></tr>
    <tr><td>Unsure</td><td>${K_('Y')}${K_('N')}${K_('F')}${K_('E')}chốt ${K_('←')}${K_('→')}đổi crop ${K_('Esc')}về lưới</td></tr>
    <tr><td>Frame</td><td>${K_('Enter')}duyệt ${K_('←')}${K_('→')}đổi frame ${K_('G')}giữ hết ${K_('M')}vẽ biển ${K_('D')}vẽ lại ${K_('X')}xóa ${K_('Y')}${K_('N')}${K_('F')}${K_('U')}${K_('E')}chốt biển · xe: ${K_('1')}không thấy ${K_('2')}quá nhỏ ${K_('3')}không chắc</td></tr>
+   <tr><td>Vẽ lại box</td><td>kéo cạnh/góc chỉnh, kéo trong box để dời, kéo ngoài box để vẽ mới · ${K_('←')}${K_('→')}${K_('↑')}${K_('↓')}dời (${K_('Alt')}bước lớn) · ${K_('Shift')}+mũi tên đổi cỡ · ${K_('S')}box gợi ý ${K_('O')}box cũ ${K_('Z')}hoàn tác · ${K_('Tab')}biển F kế ${K_('Enter')}lưu ${K_('Esc')}hủy</td></tr>
    <tr><td>Chung</td><td>${K_('Z')}hoàn tác ${K_('Ctrl')}${K_('S')}lưu và kiểm tra ${K_('Esc')}đóng hộp thoại</td></tr></table></div>
+  <div class="hbox"><h4>Duyệt nhanh hơn</h4><ul style="margin:0 0 0 18px;padding:0;line-height:1.55"><li>Khi nạp thư mục có <b>ảnh trùng hoàn toàn</b>, tool hỏi có bỏ chúng không (đổi ý ở tab Cấu hình).</li><li>Tab <b>Cấu hình</b> → <b>Gom biển đứng yên</b>: biển nằm yên ở cùng vị trí trên nhiều frame gần nhau chỉ duyệt một lần, các biển còn lại tự nhận cùng quyết định.</li><li>Tab <b>Cấu hình</b> → <b>Gom frame trùng</b>: chỉ duyệt frame đại diện, ẩn các frame gần giống. Bấm <b>Xem trước</b> để biết ẩn bao nhiêu trước khi lưu.</li><li><b>Vẽ lại box</b>: chỉnh box cũ bằng cách kéo cạnh/góc hoặc phím mũi tên, có box gợi ý (nét cyan), tự nhảy sang biển F kế tiếp. Nút <b>✎ Vẽ lại N biển F</b> ở thanh trên mở cả hàng đợi.</li></ul></div>
   <div class="hbox"><h4>Dữ liệu lưu ở đâu?</h4><ul style="margin:0 0 0 18px;padding:0;line-height:1.55"><li>Kết quả duyệt: <code>src/lpr/review/output/&lt;thư mục&gt;-&lt;mã&gt;/</code> (<code>review_&lt;người&gt;.csv</code> tự lưu, <code>dataset_&lt;người&gt;/</code>). Nạp lại cùng thư mục thì quyết định cũ được giữ.</li><li>Phân công và tiến độ nhóm: <code>team/</code>, được commit lên git.</li><li>Thư mục <code>output/</code> không commit vì nặng.</li></ul></div>
   <div class="hbox"><h4>Gặp vấn đề?</h4>
    <details><summary>Nạp thư mục mà không thấy gì</summary><p>Tool chỉ lấy frame có ảnh trong <code>frames/</code> và có biển trong <code>plates.json</code>. Kiểm tra thư mục đã đủ <code>frames/</code>, <code>plates.json</code>, <code>done.json</code>.</p></details>
@@ -665,23 +729,47 @@ function renderDataset(){const d=DS.d,k=DS.k;if(!d)return;
   k=='stale'?`<table class="wst"><tr><th>Mã frame</th><th>Camera</th></tr>${list.map(x=>`<tr><td>${x.sample_id}</td><td>${x.camera||'(không thuộc dữ liệu hiện tại)'}</td></tr>`).join('')}</table>`:
   `<div id="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0">${list.map(cell).join('')}</div>`;
  $('#main').innerHTML=`<div style="padding:12px 16px"><div class="card ${sev}"><b>Kiểm tra dataset</b> · ${d.frames_total} frame của bạn: <b class="okm">${n('exported')} đã vào dataset</b> · <b class="${n('need_save')?'wm':''}">${n('need_save')} cần lưu lại</b> · <b class="${n('not_eligible')?'wm':''}">${n('not_eligible')} chưa xác minh đủ</b> · <b>${n('untouched')} chưa chấm</b>${n('stale')?` · <b class="wm">${n('stale')} file thừa</b>`:''}
-  <div class="hint" style="margin-top:4px">Mỗi frame chỉ có <b>một</b> ảnh và <b>một</b> nhãn trong dataset, đặt tên theo mã frame, nên không bị trùng lặp; quyết định đổi thì được ghi đè ở lần Lưu, frame không còn đủ điều kiện thì bị xóa khỏi dataset ở lần Lưu. Thư mục: ${d.dataset_dir}</div>
+  <div class="hint" style="margin-top:4px">Mỗi frame chỉ có <b>một</b> ảnh và <b>một</b> nhãn trong dataset, đặt tên theo mã frame, nên không bị trùng lặp; quyết định đổi thì được ghi đè ở lần Lưu, frame không còn đủ điều kiện thì bị xóa khỏi dataset ở lần Lưu. Thư mục: ${d.dataset_dir}${d.hidden?` · ${d.hidden} frame đang ẩn do gom trùng, không tính ở đây (tab Cấu hình)`:''}</div>
   <div style="margin-top:8px"><button class="mini on" onclick="saveCheck().then(loadDataset)">Lưu &amp; cập nhật dataset</button> <button class="mini" onclick="loadDataset()">Kiểm tra lại</button></div></div>
   <div style="margin:10px 0 4px">${seg}</div><div class="hint" style="margin-bottom:6px">${info}</div>${body}</div>`}
 function openFromDs(i){const list=dsList(DS.k);
  F.list=list.map(x=>({sample_id:x.sample_id,status:''}));F.i=i;F.ctx='ds';T='frame';renderOpt();showFrame()}
 
-/* ---- xem đúng bbox (kích thước gốc) ---- */
+/* ---- Space: xem crop phóng to, hoặc cả frame với bbox của crop (V đổi qua lại) ---- */
 const rawOpen=()=>$('#lb').style.display=='flex';
-function closeRaw(){$('#lb').style.display='none'}
+let LM='crop',LV=null,LTOK=0;      // LM: 'crop' = đúng vùng bbox phóng to | 'frame' = cả frame, bbox nổi bật
+function closeRaw(){$('#lb').style.display='none';LV=null;LTOK++}
+function setLM(m){LM=m;showRaw()}
 function showRaw(){const p=G.items[G.focus];if(!p){return}
- $('#lbb').innerHTML=`<div style="color:#ddd;margin-bottom:6px"><b>${p.id.split('_').slice(-2).join('_')}</b> · ${PST[p.status]} · conf ${p.conf??'-'} · ${p.flags.join(', ')||'không có cờ'}</div><img id="lbi" src="/raw/${p.id}.png?v=${p.rv||0}"><div class="hint" id="lbc" style="margin-top:6px"></div>
- <div class="hint">Đây là đúng vùng bbox (không thêm nền). Y giữ · N loại · F cần sửa · U chưa chắc · D vẽ lại box · ←/→ chuyển crop · Space hoặc Esc đóng</div>`;
+ const head=`<div style="color:#ddd;margin-bottom:6px"><b>${p.id.split('_').slice(-2).join('_')}</b> · ${PST[p.status]} · conf ${p.conf??'-'} · ${p.flags.join(', ')||'không có cờ'}</div>
+  <div style="margin-bottom:8px"><span class="seg"><button class="mini ${LM=='crop'?'on':''}" onclick="setLM('crop')">Crop phóng to</button><button class="mini ${LM=='frame'?'on':''}" onclick="setLM('frame')">Cả frame</button></span> <span class="hint">V đổi chế độ</span></div>`;
+ const keys='Y giữ · N loại · F cần sửa · U chưa chắc · D vẽ lại box · ←/→ chuyển crop · V đổi chế độ · Space hoặc Esc đóng';
+ LTOK++;LV=null;
+ if(LM=='frame')return showRawFrame(p,head,keys);
+ $('#lbb').innerHTML=`${head}<img id="lbi" src="/raw/${p.id}.png?v=${p.rv||0}"><div class="hint" id="lbc" style="margin-top:6px"></div>
+ <div class="hint">Đây là đúng vùng bbox (không thêm nền). ${keys}</div>`;
  $('#lb').style.display='flex';
- $('#lbi').onload=e=>{const im=e.target,w=im.naturalWidth,h=im.naturalHeight,k=Math.max(1,Math.floor(Math.min(innerWidth*.85/w,innerHeight*.7/h)));im.style.width=w*k+'px';im.style.height=h*k+'px';
+ $('#lbi').onload=e=>{const im=e.target,w=im.naturalWidth,h=im.naturalHeight,k=Math.max(1,Math.floor(Math.min(innerWidth*.85/w,innerHeight*.6/h)));im.style.width=w*k+'px';im.style.height=h*k+'px';
   $('#lbc').textContent=`${w} × ${h} px (kích thước gốc của bbox) · đang phóng ×${k}`}}
+async function showRawFrame(p,head,keys){const sid=p.id.replace(/_[pm]\d+$/,''),tok=LTOK;
+ $('#lbb').innerHTML=`${head}<div id="lbv" style="width:min(1200px,94vw);height:62vh;background:#000;margin:0 auto;border:1px solid #444"></div><div class="hint" id="lbc" style="margin-top:6px">Đang tải frame...</div>
+ <div class="hint">Cuộn để zoom, kéo để di chuyển, <b>0</b> phóng vào box / về cả frame. ${keys}</div>`;
+ $('#lb').style.display='flex';
+ let fv=null;try{fv=await api('frame/'+sid)}catch(e){}
+ if(tok!=LTOK)return;
+ const v=LV=new View();$('#lbv').appendChild(v.c);v.c.style.cursor='grab';
+ v.ondrawlayer=(x,k)=>{const b=p.bbox,w=b[2]-b[0],h=b[3]-b[1],cx=(b[0]+b[2])/2,cy=(b[1]+b[3])/2;
+  ((fv&&fv.plates)||[]).forEach(q=>{if(q.id!=p.id)box(x,q.bbox,(COL[q.status]||'#fff')+'aa',1.5,k)});
+  x.setLineDash([]);const r=Math.max(26/k,Math.hypot(w,h)/2+10/k);       // vòng tròn quanh box: dễ thấy khi box rất nhỏ so với frame
+  x.beginPath();x.arc(cx,cy,r,0,6.2832);x.strokeStyle='#00000099';x.lineWidth=5/k;x.stroke();x.strokeStyle='#ffd43b';x.lineWidth=2/k;x.stroke();
+  box(x,b,'#000',5,k);box(x,b,'#ffd43b',2.5,k)};
+ v.load('/img/'+sid,()=>{if(tok!=LTOK)return;v.fit();v.paint();
+  $('#lbc').textContent=`Frame ${v.img.width} × ${v.img.height} px · bbox ${Math.round(p.bbox[2]-p.bbox[0])} × ${Math.round(p.bbox[3]-p.bbox[1])} px (vòng vàng) · ${(fv&&fv.plates||[]).length} biển trong frame`})}
+function lvToggle(){if(!LV||!LV.img)return;const fit=Math.min(LV.c.width/LV.img.width,LV.c.height/LV.img.height),p=G.items[G.focus];
+ if(Math.abs(LV.k-fit)<1e-3&&p)LV.zoomTo(p.bbox,.18);else LV.fit();LV.paint()}
 async function rawStep(d){G.focus=Math.max(0,Math.min(G.items.length-1,G.focus+d));showRaw()}
-async function rawGrade(st){G.sel.clear();const before=G.focus;await gradeGrid(st);if(G.focus==before&&before<G.items.length-1)G.focus++;showRaw()}
+async function rawGrade(st){G.sel.clear();const before=G.focus,pend=G.mode=='pending';await gradeGrid(st);if(!pend&&G.focus==before&&before<G.items.length-1)G.focus++;   // lưới chưa duyệt: crop kế tự dồn vào vị trí hiện tại
+ if(!G.items.length){closeRaw();return}showRaw()}
 
 
 /* ---- phân trang ---- */
@@ -696,27 +784,166 @@ function setSize(n){const first=G.page*SIZE;SIZE=n;try{localStorage.setItem('pgs
 function goPage(p){const n=Math.max(1,Math.ceil(G.total/SIZE));p=Math.max(1,Math.min(n,p|0));if(p-1==G.page)return;G.page=p-1;window.scrollTo(0,0);loadGrid()}
 
 
-/* ---- vẽ lại box (biển đã đánh F): vẽ xong thì thành Y ---- */
+/* ---- ảnh trùng hoàn toàn: hỏi một lần khi nạp ---- */
+async function exactPrompt(){if(!ST.has_session)return;let r;try{r=await api('exact-dups')}catch(e){return}
+ if(!r||r.error||!r.groups||r.decision)return;
+ const ex=r.examples.map(g=>'<div class="hint vn" style="margin:2px 0">'+g.map(x=>x.split('_').pop()).join(' = ')+(r.groups>r.examples.length?'':'')+'</div>').join('');
+ const html=`<b>Có ảnh trùng hoàn toàn</b><div class="hint" style="margin:6px 0;line-height:1.55">${r.extra} frame có file ảnh <b>giống hệt</b> frame khác (${r.groups} nhóm). Bỏ chúng khỏi hàng đợi và chỉ giữ một frame mỗi nhóm? Frame bị bỏ không bị xóa; đổi ý ở tab <b>Cấu hình</b>.</div>${ex}
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Để sau</button><button class="btn" onclick="exactChoose('keep')">Giữ hết</button><button class="btn" style="background:#2b8a3e;border-color:#2b8a3e" onclick="exactChoose('drop')">Bỏ ảnh trùng</button></div>`;
+ if($('#ov').style.display=='flex')$('#ovb').insertAdjacentHTML('beforeend',`<div class="card todo" style="margin:10px 0">${html}</div>`);else{$('#ovb').innerHTML=html;$('#ov').style.display='flex'}}
+async function exactChoose(d){const r=await api('exact-dups',{decision:d});if(r.error){toast(r.error);return}
+ $('#ov').style.display='none';toast(d=='drop'?`Đã bỏ ${r.extra} frame trùng khỏi hàng đợi`:'Giữ nguyên mọi frame');await refresh();if(T=='settings')loadSettings();else if(T=='grid')loadGrid();else if(T=='frame')loadFrames()}
+
+/* ---- vẽ lại box (biển đã đánh F): chỉnh box cũ hoặc vẽ mới, lưu xong thì thành Y; chạy được cả hàng đợi F ---- */
 let RD=null,RV=null;
 const rdOpen=()=>$('#rd').style.display=='flex';
-function openRedraw(id,bbox,onDone){const sid=id.replace(/_[pm]\d+$/,'');RD={id,bbox,sid,new:null,onDone};
- $('#rd').style.display='flex';
- $('#rdb').innerHTML=`<div><b>Vẽ lại box</b> <span class="hint">${id.split('_').slice(-2).join('_')} · khung vàng nét đứt là box cũ</span></div>
+const HT=9;      // vùng bắt chuột quanh cạnh/góc, tính bằng pixel màn hình
+const nbox=b=>[Math.min(b[0],b[2]),Math.min(b[1],b[3]),Math.max(b[0],b[2]),Math.max(b[1],b[3])];
+const RDCUR={l:'ew-resize',r:'ew-resize',t:'ns-resize',b:'ns-resize',tl:'nwse-resize',br:'nwse-resize',tr:'nesw-resize',bl:'nesw-resize',move:'move'};
+function rdHit(p){const b=RD&&RD.work;if(!b||!CFG.redraw.handles)return null;const t=HT/RV.k,[x1,y1,x2,y2]=b;
+ const nx=Math.abs(p[0]-x1)<=t?'l':Math.abs(p[0]-x2)<=t?'r':'',ny=Math.abs(p[1]-y1)<=t?'t':Math.abs(p[1]-y2)<=t?'b':'';
+ const inx=p[0]>=x1-t&&p[0]<=x2+t,iny=p[1]>=y1-t&&p[1]<=y2+t;
+ if(nx&&ny)return ny+nx;if(nx&&iny)return nx;if(ny&&inx)return ny;
+ return p[0]>x1&&p[0]<x2&&p[1]>y1&&p[1]<y2?'move':null}
+function rdPush(){RD.hist.push(RD.work&&[...RD.work]);if(RD.hist.length>50)RD.hist.shift()}
+function rdClamp(b){const W=RV.img.width,H=RV.img.height;return [Math.min(Math.max(0,b[0]),W),Math.min(Math.max(0,b[1]),H),Math.min(Math.max(0,b[2]),W),Math.min(Math.max(0,b[3]),H)]}
+function openRedraw(items,idx){RD={items,i:idx||0,hist:[],tok:0,work:null,sug:null};$('#rd').style.display='flex';
+ $('#rdb').innerHTML=`<div><b>Vẽ lại box</b> <span class="hint" id="rdh"></span></div>
   <div id="rdc" style="height:62vh;background:#000;margin:8px 0"></div>
-  <div class="hint" id="rdt">Kéo chuột để vẽ khung ôm sát biển. Giữ Shift và kéo để di chuyển ảnh, cuộn để zoom.</div>
-  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="mini" onclick="closeRedraw()">Hủy (Esc)</button><button class="mini" id="rdclr" onclick="RD.new=null;RV.paint();rdState()" disabled>Vẽ lại từ đầu</button><button class="mini on" id="rdsave" onclick="saveRedraw()" disabled>Lưu box mới, đánh dấu Y (Enter)</button></div>`;
+  <div id="rdt"></div>
+  <div class="hint" style="margin-top:4px">Kéo <b>cạnh/góc</b> để chỉnh · kéo <b>trong box</b> để dời · kéo <b>ngoài box</b> để vẽ mới · Shift+kéo để dời ảnh, cuộn để zoom · mũi tên dời box (Alt: bước lớn), Shift+mũi tên đổi cỡ · <b>S</b> box gợi ý, <b>O</b> box cũ, <b>Z</b> hoàn tác · <b>Tab</b> / <b>Shift+Tab</b> biển kế / trước</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="mini" id="rdprev" onclick="rdSkip(-1)">‹ Trước</button><button class="mini" id="rdnext" onclick="rdSkip(1)">Bỏ qua ›</button><span class="sp"></span><button class="mini" onclick="closeRedraw()">Hủy (Esc)</button><button class="mini" id="rdsug" onclick="rdUseSug()">Box gợi ý (S)</button><button class="mini" id="rdold" onclick="rdUseOld()">Box cũ (O)</button><button class="mini" id="rdclr" onclick="rdClear()">Vẽ lại từ đầu</button><button class="mini on" id="rdsave" onclick="saveRedraw()" disabled>Lưu, đánh dấu Y (Enter)</button></div>`;
  RV=new View();$('#rdc').appendChild(RV.c);RV.draw=true;RV.c.style.cursor='crosshair';
- RV.ondrawlayer=(x,k)=>{box(x,RD.bbox,'#ffd43b',2,k,true);if(RV.dr)box(x,RV.dr,'#fff',2,k,true);if(RD.new){box(x,RD.new,'#fff',4,k);box(x,RD.new,'#50c850',2,k)}};
- RV.ondraw=b=>{RD.new=[Math.min(b[0],b[2]),Math.min(b[1],b[3]),Math.max(b[0],b[2]),Math.max(b[1],b[3])];RV.paint();rdState()};
- RV.load('/img/'+sid,()=>{RV.zoomTo(bbox,.22);RV.paint()})}
-function rdState(){const n=RD.new,ok=n&&n[2]-n[0]>=3&&n[3]-n[1]>=3;$('#rdsave').disabled=!ok;$('#rdclr').disabled=!n;
- $('#rdt').textContent=n?`Box mới: ${Math.round(n[2]-n[0])} × ${Math.round(n[3]-n[1])} px${ok?'. Enter để lưu.':' (quá nhỏ, vẽ lại)'}`:'Kéo chuột để vẽ khung ôm sát biển. Giữ Shift và kéo để di chuyển ảnh, cuộn để zoom.'}
+ RV.ondrawlayer=(x,k)=>{box(x,RD.bbox,'#ffd43b',2,k,true);if(RD.sug)box(x,RD.sug,'#22d3ee',2,k,true);if(RV.dr)box(x,RV.dr,'#fff',2,k,true);
+  const w=RD.work;if(w){box(x,w,'#fff',4,k);box(x,w,'#50c850',2,k);
+   if(CFG.redraw.handles){const s=7/k;x.setLineDash([]);x.fillStyle='#fff';x.strokeStyle='#000';x.lineWidth=1/k;
+    for(const [px,py] of [[w[0],w[1]],[w[2],w[1]],[w[0],w[3]],[w[2],w[3]],[(w[0]+w[2])/2,w[1]],[(w[0]+w[2])/2,w[3]],[w[0],(w[1]+w[3])/2],[w[2],(w[1]+w[3])/2]]){x.fillRect(px-s/2,py-s/2,s,s);x.strokeRect(px-s/2,py-s/2,s,s)}}}};
+ RV.grabAt=p=>{const h=rdHit(p);if(!h)return null;rdPush();return{h,p,box:[...RD.work]}};
+ RV.hoverAt=p=>RDCUR[rdHit(p)]||'';
+ RV.onmove=(g,p)=>{const b=[...g.box],dx=p[0]-g.p[0],dy=p[1]-g.p[1],h=g.h;
+  if(h=='move'){const w=b[2]-b[0],hh=b[3]-b[1],W=RV.img.width,H=RV.img.height;b[0]=Math.min(Math.max(0,b[0]+dx),W-w);b[1]=Math.min(Math.max(0,b[1]+dy),H-hh);b[2]=b[0]+w;b[3]=b[1]+hh;RD.work=b}
+  else{if(h.includes('l'))b[0]+=dx;if(h.includes('r'))b[2]+=dx;if(h.includes('t'))b[1]+=dy;if(h.includes('b'))b[3]+=dy;RD.work=rdClamp(b)}
+  rdState()};
+ RV.ongrabend=()=>{if(RD.work)RD.work=nbox(RD.work);rdState()};
+ RV.ondraw=b=>{rdPush();RD.work=nbox(rdClamp(b));rdState()};
+ loadRdItem()}
+async function loadRdItem(){const it=RD.items[RD.i],sid=it.id.replace(/_[pm]\d+$/,''),tok=++RD.tok;
+ Object.assign(RD,{id:it.id,bbox:it.bbox,sid,work:null,sug:null,hist:[]});RV.img=null;RV.paint();
+ $('#rdh').textContent=`${it.id.split('_').slice(-2).join('_')} · khung vàng nét đứt là box cũ`+(CFG.redraw.suggest?', cyan là box gợi ý':'')+(RD.items.length>1?` · ${RD.i+1}/${RD.items.length}`:'');
+ $('#rdprev').style.display=$('#rdnext').style.display=RD.items.length>1?'':'none';$('#rdprev').disabled=RD.i==0;
+ rdState();
+ const sugP=CFG.redraw.suggest?api('suggest-box?id='+encodeURIComponent(it.id)).catch(()=>null):Promise.resolve(null);
+ const im=new Image();im.onload=async()=>{const r=await sugP;if(!RD||RD.tok!=tok)return;
+  RV.img=im;if(r&&r.bbox)RD.sug=r.bbox;
+  RD.work=CFG.redraw.handles?[...(RD.sug||RD.bbox)]:null;      // có gợi ý thì bắt đầu từ gợi ý, không thì từ box cũ
+  RV.zoomTo(RD.work||RD.bbox,.22);rdState()};
+ im.src='/img/'+sid;
+ const nx=RD.items[RD.i+1];if(nx)new Image().src='/img/'+nx.id.replace(/_[pm]\d+$/,'')}      // nạp trước ảnh của biển kế tiếp
+const same=(a,b)=>a&&b&&a.every((v,i)=>Math.abs(v-b[i])<.5);
+function rdState(){const n=RD.work,ok=!!n&&Math.abs(n[2]-n[0])>=3&&Math.abs(n[3]-n[1])>=3;
+ $('#rdsave').disabled=!ok;$('#rdclr').disabled=!n;$('#rdsug').disabled=!RD.sug||same(n,RD.sug);$('#rdold').disabled=!!same(n,RD.bbox);
+ $('#rdt').innerHTML=n?`Box: <b>${Math.round(Math.abs(n[2]-n[0]))} × ${Math.round(Math.abs(n[3]-n[1]))} px</b>`+(same(n,RD.sug)?' · <span style="color:#22d3ee">đang dùng box gợi ý</span>':same(n,RD.bbox)?' · đang là box cũ':'')+(ok?' · Enter để lưu.':' (quá nhỏ)'):'<span class="hint">Kéo chuột để vẽ khung ôm sát biển'+(RD.sug?', hoặc bấm S để dùng box gợi ý':'')+'.</span>';
+ RV.paint()}
+function rdUseSug(){if(!RD||!RD.sug)return;rdPush();RD.work=[...RD.sug];rdState()}
+function rdUseOld(){if(!RD)return;rdPush();RD.work=[...RD.bbox];rdState()}
+function rdClear(){if(!RD)return;rdPush();RD.work=null;rdState()}
+function rdUndo(){if(!RD||!RD.hist.length)return;RD.work=RD.hist.pop();rdState()}
+function rdNudge(k,e){if(!RD||!RD.work)return;const s=e.altKey?CFG.redraw.big_step:CFG.redraw.step,b=[...RD.work];
+ if(e.shiftKey){const dw=k=='ArrowRight'?s:k=='ArrowLeft'?-s:0,dh=k=='ArrowUp'?s:k=='ArrowDown'?-s:0;b[0]-=dw;b[2]+=dw;b[1]-=dh;b[3]+=dh}
+ else{const dx=k=='ArrowRight'?s:k=='ArrowLeft'?-s:0,dy=k=='ArrowDown'?s:k=='ArrowUp'?-s:0;b[0]+=dx;b[2]+=dx;b[1]+=dy;b[3]+=dy}
+ const c=rdClamp(b);if(c[2]-c[0]<3||c[3]-c[1]<3)return;rdPush();RD.work=c;rdState()}
+function rdSkip(d){if(!RD)return;const j=RD.i+d;if(j<0)return;if(j>=RD.items.length){closeRedraw();return}RD.i=j;loadRdItem()}
 function closeRedraw(){$('#rd').style.display='none';RD=null;RV=null}
-async function saveRedraw(){if(!RD||!RD.new)return;const r=await api('redraw',{id:RD.id,bbox:RD.new});if(r.error){toast(r.error);return}
- const done=RD.onDone;closeRedraw();toast('Đã vẽ lại box, biển được đánh dấu Y');if(done)done(r.bbox)}
-function redrawGrid(){const i=G.focus,p=G.items[i];if(!p)return;
- openRedraw(p.id,p.bbox,bb=>{p.status='keep';p.bbox=bb;p.rv=Date.now();if(i<G.items.length-1)G.focus=i+1;drawGrid();refresh()})}
-function redrawPlate(id){const p=F.v.plates.find(x=>x.id==id);if(p)openRedraw(id,p.bbox,()=>reloadFrame())}
+async function saveRedraw(){if(!RD||!RD.work)return;const id=RD.id,r=await api('redraw',{id,bbox:nbox(RD.work)});if(r.error){toast(r.error);return}
+ afterRedraw(id,r.bbox);const n=RD.items.length,i=RD.i;
+ if(i<n-1){toast(`Đã lưu ${i+1}/${n}`);RD.i++;loadRdItem()}else{closeRedraw();toast(n>1?`Đã vẽ lại ${n} biển`:'Đã vẽ lại box, biển được đánh dấu Y')}}
+function afterRedraw(id,bb){const i=G.items.findIndex(p=>p.id==id),g=G.items[i];if(g){g.status='keep';g.bbox=bb;g.rv=Date.now()}
+ if(T=='grid'){if(g&&G.mode=='pending'){dropGraded([i]);gridAfterDrop()}else drawGrid()}else if(T=='frame'&&F.v&&F.v.plates.some(p=>p.id==id))reloadFrame();refresh()}
+async function redrawFrom(id,bbox){let q=[{id,bbox}];
+ if(CFG.redraw.auto_next){try{const l=(await api('fixqueue')).items||[],i=l.findIndex(x=>x.id==id);if(i>=0)q=l.slice(i).concat(l.slice(0,i))}catch(e){}}
+ openRedraw(q,0)}
+async function startFixQueue(){const l=(await api('fixqueue')).items||[];if(!l.length){toast('Không còn biển Cần sửa');return}openRedraw(l,0)}
+function redrawGrid(){const p=G.items[G.focus];if(p)redrawFrom(p.id,p.bbox)}
+function redrawPlate(id){const p=F.v.plates.find(x=>x.id==id);if(p)redrawFrom(id,p.bbox)}
+
+/* ---- trang cấu hình: gom frame trùng, vẽ lại box ---- */
+let SC=null,SCH=0;
+let EX=null;
+async function loadSettings(){renderOpt();const r=await api('settings');SC=JSON.parse(JSON.stringify(r.settings));CFG=r.settings;EX=null;if(ST.has_session){try{EX=await api('exact-dups')}catch(e){}}renderSettings(r.hidden)}
+function scNum(el,sec,k,min,max){const v=Math.min(max,Math.max(min,Math.round(+el.value)||min));el.value=v;SC[sec][k]=v;if(k=='gap_n')renderSettings()}      // gap_n vẽ lại hình minh họa
+const scn=(sec,k,min,max)=>`<input type="number" min="${min}" max="${max}" value="${SC[sec][k]}" onchange="scNum(this,'${sec}','${k}',${min},${max})">`;
+/* hình minh họa nhỏ cho từng chế độ: ô xanh = frame bạn duyệt, ô xám = frame ẩn */
+const SCI=(c,t)=>`<i class="${c}" title="${t||''}"></i>`;
+const SCS=(label,cells)=>`<div class="st">${label?`<b>${label}</b>`:''}${cells.join('')}</div>`;
+const SCLEG='<div class="lg2"><i class="k"></i>frame bạn duyệt<i class="h"></i>frame bị ẩn</div>';
+function demoGap(n){const c=[];for(let i=0;i<30;i++)c.push(SCI(i%n==0?'k':'h','frame '+(i+1)));return SCS('30 frame',c)+SCLEG}
+function demoTrack(){const rng=(a,b)=>i=>i>=a&&i<=b,A=rng(1,12),B=rng(5,20),C=rng(16,28),keep=new Set([10,20]),N=28;
+ const row=(name,f)=>SCS(name,Array.from({length:N},(_,i)=>SCI(f(i+1)?'a':'e','frame '+(i+1))));
+ return row('Xe A',A)+row('Xe B',B)+row('Xe C',C)+SCS('Duyệt',Array.from({length:N},(_,i)=>SCI(keep.has(i+1)?'k':'h','frame '+(i+1))))+SCLEG}
+function demoPhash(){const g=[6,5,7,6],c=[];let n=0;g.forEach((len,gi)=>{for(let j=0;j<len;j++){const s=j==0&&gi>0?' style="margin-left:8px"':'';c.push(`<i class="${j==0?'k':'h'}"${s} title="frame ${++n}"></i>`)}});return SCS('24 frame',c)+SCLEG+'<div class="hint" style="margin:0">Khoảng trống = cảnh thay đổi nhiều so với frame vừa giữ.</div>'}
+function demoStill(){const c=[SCI('k','biển rõ nhất: bạn duyệt')];for(let i=0;i<11;i++)c.push(SCI('f','tự nhận cùng kết quả'));return SCS('1 biển, 12 frame',c)+'<div class="lg2"><i class="k"></i>bạn duyệt 1 lần<i class="f"></i>các biển còn lại tự theo</div>'}
+
+function renderSettings(h){if(h!==undefined)SCH=h;const d=SC.dedupe,r=SC.redraw,m=d.mode;
+ const f=(label,hint,ctl)=>`<div><b>${label}</b><div class="hint" style="margin:2px 0 0">${hint}</div></div><div>${ctl}</div>`;
+ const chk=(k,l,t)=>`<label class="scchk"><input type="checkbox" ${r[k]?'checked':''} onchange="SC.redraw.${k}=this.checked"><span><b>${l}</b><span class="hint">${t}</span></span></label>`;
+ const info={
+  off:{t:'Không rút gọn: mọi frame đều vào hàng đợi.',demo:''},
+  track:{t:'Mỗi xe đi qua camera hiện ra trong nhiều frame liền nhau với <b>cùng một biển</b>. Chế độ này chọn <b>ít frame nhất mà mọi xe vẫn được thấy</b> ít nhất một lần, rồi ẩn phần còn lại. Ví dụ bên dưới: chỉ cần xem frame 10 (có xe A và B) và frame 20 (có xe B và C) là đủ cả ba xe. <b>Khuyên dùng</b>, vì không bỏ sót xe nào.',demo:demoTrack()},
+  phash:{t:'So <b>hình dáng tổng thể</b> của ảnh: frame nào gần giống frame vừa giữ thì ẩn, đến khi cảnh thay đổi nhiều mới giữ frame mới. Hợp với camera cố định, ít xe. <b>Lưu ý:</b> nếu chỉ có một xe nhỏ mới vào khung thì ảnh vẫn "gần giống", frame đó có thể bị ẩn nhầm.',demo:demoPhash()},
+  gap:{t:`Cách đơn giản nhất, không nhìn nội dung ảnh: giữ 1 frame rồi bỏ qua ${d.gap_n-1} frame kế tiếp, lặp lại. Ví dụ với N = ${d.gap_n}: giữ frame 1, ${1+d.gap_n}, ${1+2*d.gap_n}, ...`,demo:demoGap(d.gap_n)}}[m];
+ const fields={
+  track:f('Số frame giữ cho mỗi xe','Thường để 1: mỗi biển chỉ cần xem ở một frame. Đặt 2 nếu muốn thêm một góc nhìn khác của cùng biển.',scn('dedupe','per_track',1,10))+
+   f('Hai frame của cùng một xe phải cách nhau ít nhất (frame)','Chỉ có ý nghĩa khi giữ từ 2 frame mỗi xe: để hai frame không gần như giống nhau. 0 = không yêu cầu.',scn('dedupe','min_gap',0,500))+
+   f('Chấp nhận frame có biển rõ bằng ít nhất … % frame rõ nhất của xe','100% = chỉ nhận frame đẹp nhất của từng xe (ẩn ít hơn). 50% = nhận cả frame kém hơn nếu nó giúp xem được nhiều xe cùng lúc (ẩn nhiều hơn, nhưng biển có thể mờ hơn). "Rõ" tính bằng bề rộng biển × độ tin cậy của detector.',scn('dedupe','min_quality',0,100)),
+  phash:f('Độ khác biệt tối thiểu để giữ frame mới','0 = chỉ ẩn ảnh giống hệt. Số càng lớn càng ẩn nhiều, kể cả ảnh hơi khác (thang 0 đến 128). Thử 10 rồi bấm Xem trước để xem ẩn bao nhiêu.',scn('dedupe','phash_dist',0,128)),
+  gap:f('Giữ 1 frame trong mỗi … frame liên tiếp','Số càng lớn càng ẩn nhiều. N = 5 nghĩa là chỉ còn khoảng 1/5 số frame.',scn('dedupe','gap_n',1,500))}[m]||'';
+ $('#main').innerHTML=`<div class="sc"><h3>Cấu hình duyệt nhanh</h3>
+ <div class="hint" style="margin:0;max-width:760px;line-height:1.55">Các tùy chọn giúp bạn <b>xem ít frame hơn</b> và <b>vẽ lại box nhanh hơn</b>. Mọi tùy chọn đều không xóa hay sửa dữ liệu gốc, và đổi ý lúc nào cũng được. Cấu hình lưu theo người duyệt (${ST.user||''}) và áp cho mọi thư mục dữ liệu.</div>
+
+ <div class="card"><h4>1. Bớt frame gần giống nhau</h4>
+  <div class="hint" style="line-height:1.55">Video quay liên tục nên nhiều frame liền nhau gần như giống hệt. Chọn cách rút gọn để chỉ duyệt các frame đại diện; frame bị ẩn chỉ không xuất hiện trong hàng đợi, không bị xóa.</div>
+  <div class="scf">${f('Cách rút gọn','Chọn một trong bốn cách.',`<select onchange="SC.dedupe.mode=this.value;renderSettings()">${[['off','Không rút gọn'],['track','Theo từng xe/biển (khuyên dùng)'],['phash','Theo độ giống của ảnh'],['gap','Lấy mẫu đều 1 trong N']].map(([v,l])=>`<option value="${v}" ${m==v?'selected':''}>${l}</option>`).join('')}</select>`)}</div>
+  <div class="demo"><div style="line-height:1.6">${info.t}</div>${info.demo}</div>
+  ${fields?`<div class="scf">${fields}</div>`:''}
+  <div class="hint" style="line-height:1.6;margin-top:10px"><b>Cần biết:</b></div>
+  <ul class="hint" style="margin:2px 0 0 18px;padding:0;line-height:1.6"><li>Chỉ rút gọn <b>trong từng video</b>, và không bao giờ ẩn frame hiệu chuẩn hay không thiên lệch.</li><li>Frame bạn <b>đã chấm</b> luôn hiện lại, dù cấu hình đang ẩn nó.</li><li>Frame ẩn không có trong lưới crop, thanh tiến độ, tab Dataset và lần xuất dataset.</li><li>Video còn frame ẩn sẽ không được gợi ý xóa ảnh gốc (phòng khi bạn tắt rút gọn sau này).</li><li>Muốn xem lại mọi frame: chọn "Không rút gọn" rồi Lưu.</li></ul>
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" onclick="dedupePreview()" ${ST.has_session?'':'disabled'}>Xem trước kết quả</button>
+   ${ST.has_session?'':'<span class="hint">Cần nạp thư mục dữ liệu (tab Dữ liệu) để xem trước.</span>'}<span id="dpn" class="hint">${SCH?`Hiện đang ẩn ${SCH} frame.`:''}</span></div><div id="dpv"></div></div>
+
+ <div class="card"><h4>2. Ảnh trùng hoàn toàn</h4>
+  <div class="hint" style="line-height:1.55">Hai file ảnh giống nhau từng byte (thường do trích frame bị lặp) thì duyệt cả hai là vô ích. Chọn <b>Bỏ ảnh trùng</b> để chỉ giữ một bản mỗi nhóm (bản sớm nhất). Áp riêng cho thư mục đang nạp, có hiệu lực ngay, không cần bấm Lưu cấu hình.</div>
+  ${EX?`<div class="scf">${f(`Có ${EX.extra} frame giống hệt frame khác (${EX.groups} nhóm)`,'So nội dung file ảnh trong cả thư mục. Chọn Giữ hết nếu bạn muốn duyệt cả những bản trùng.',`<select onchange="exactApply(this.value)">${EX.decision?'':'<option value="" selected disabled>Chưa chọn</option>'}<option value="drop" ${EX.decision=='drop'?'selected':''}>Bỏ ảnh trùng</option><option value="keep" ${EX.decision=='keep'?'selected':''}>Giữ hết</option></select>`)}</div>`:`<div class="hint">${ST.has_session?'Thư mục này không có ảnh trùng hoàn toàn.':'Cần nạp thư mục dữ liệu (tab Dữ liệu). Khi nạp, tool sẽ hỏi nếu phát hiện ảnh trùng.'}</div>`}
+ </div>
+
+ <div class="card"><h4>3. Biển đứng yên: duyệt một lần</h4>
+  <div class="hint" style="line-height:1.55">Xe dừng chờ đèn đỏ hay đỗ xe thì <b>biển nằm im một chỗ</b> qua hàng chục frame. Bình thường bạn phải duyệt từng lần. Khi bật, chỉ biển rõ nhất của nhóm hiện trong lưới crop; các biển còn lại <b>tự nhận cùng kết quả</b>.</div>
+  <div class="demo">${demoStill()}</div>
+  <label class="scchk"><input type="checkbox" ${SC.still.on?'checked':''} onchange="SC.still.on=this.checked;renderSettings()"><span><b>Bật gom biển đứng yên</b><span class="hint">Khi bạn chốt biển đại diện: <b>Y, N, E</b> (mơ hồ) lan sang các biển còn lại; <b>vẽ lại box</b> thì các biển còn lại dùng luôn box mới. <b>F và U không lan</b> (tránh nhân đôi việc vẽ lại). Biển bạn đã chấm riêng không bị ghi đè. <code>Z</code> hoàn tác cả nhóm. Kết quả lan sang được ghi dấu <code>same_pos</code> ở cột <code>reason</code> của file kết quả.</span></span></label>
+  ${SC.still.on?`<div class="scf">${f('Tìm biển lặp lại trong khoảng … frame','Tính từ frame đầu tiên của nhóm. Lớn hơn thì gom được xe dừng lâu hơn.',scn('still','window',1,500))}${f('Vị trí trùng nhau ít nhất … %','100% = phải nằm im tuyệt đối; 85% cho phép nhúc nhích nhẹ. Quá thấp có thể gom nhầm hai biển nằm sát nhau.',scn('still','iou',50,100))}${f('Hình ảnh biển giống nhau ít nhất … %','Để không gom nhầm một xe khác vừa tới đúng chỗ cũ. Cao hơn thì an toàn hơn nhưng gom được ít hơn. Hai biển có mã theo dõi (track) khác nhau thì không bao giờ được gom.',scn('still','sim',0,100))}</div>
+  <div class="hint" style="line-height:1.55"><b>Cân nhắc:</b> biển được gom nhận quyết định mà bạn không nhìn từng cái. Cảnh đông xe thì nên tăng hai ngưỡng trên.</div>
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" onclick="stillPreview()" ${ST.has_session?'':'disabled'}>Xem trước kết quả</button><span id="spn" class="hint"></span></div>`:''}</div>
+
+ <div class="card"><h4>4. Vẽ lại box (phím <kbd style="margin:0">D</kbd>)</h4>
+  <div class="hint" style="line-height:1.55">Phần lớn biển đánh <b>F</b> chỉ lệch vài pixel, nên hộp thoại vẽ lại giúp bạn <b>nắn box cũ</b> thay vì vẽ từ đầu.</div>
+  ${chk('handles','Nắn box có sẵn thay vì vẽ lại từ đầu','Box cũ hiện sẵn với 8 chấm vuông. Kéo chấm ở cạnh hoặc góc để nắn, kéo bên trong box để dời, kéo ra ngoài box để vẽ box mới. Tắt thì mỗi lần phải vẽ box mới.')}
+  ${chk('suggest','Tự gợi ý box ôm sát hơn (khung cyan)','Tool thử tìm mép biển quanh box cũ bằng xử lý ảnh (OpenCV) rồi bắt đầu từ đó. Chỉ tìm được khoảng một nửa số biển và đôi khi sai, nên luôn nhìn lại trước khi bấm Enter. S = dùng gợi ý, O = về box cũ.')}
+  ${chk('auto_next','Lưu xong tự mở biển Cần sửa (F) kế tiếp','Duyệt liền mạch cả hàng đợi F mà không phải mở từng biển. Tab = bỏ qua, Shift+Tab = quay lại. Tắt thì mỗi lần chỉ vẽ một biển.')}
+  <div class="scf">${f('Mỗi lần bấm mũi tên, box dời (px)','1 px = 1 điểm ảnh của ảnh gốc. Shift + mũi tên thì đổi kích thước thay vì dời.',scn('redraw','step',1,20))}${f('Bước lớn khi giữ Alt (px)','Giữ Alt khi bấm mũi tên để dời nhanh hơn.',scn('redraw','big_step',2,100))}</div></div>
+
+ <div style="display:flex;gap:8px;align-items:center"><button class="btn" style="background:#2b8a3e;border-color:#2b8a3e" onclick="saveSettings()">Lưu cấu hình</button><button class="btn" onclick="resetSettings()">Khôi phục mặc định</button><span class="hint">Mục 2 áp dụng ngay khi chọn; các mục còn lại cần bấm Lưu.</span></div></div>`}
+async function exactApply(d){const r=await api('exact-dups',{decision:d});if(r.error){toast(r.error);return}EX=r;toast(d=='drop'?`Đã bỏ ${r.extra} frame trùng`:'Giữ nguyên mọi frame');refresh()}
+async function stillPreview(){const el=$('#spn');el.textContent='Đang tính...';const q=[...Object.entries(SC.still).filter(([k])=>k!='on').map(([k,v])=>k+'='+encodeURIComponent(v)),...Object.entries(SC.dedupe).map(([k,v])=>'d_'+k+'='+encodeURIComponent(v))].join('&');let r;
+ try{r=await api('still-preview?'+q)}catch(e){el.textContent=e.error||'Lỗi';return}
+ el.innerHTML=`<b>${r.followers}/${r.plates} biển</b> sẽ theo sau ${r.leaders} biển dẫn đầu (${r.plates?Math.round(100*r.followers/r.plates):0}% số biển khỏi phải duyệt riêng). Chưa áp dụng cho đến khi bấm Lưu cấu hình.`}
+async function dedupePreview(){const el=$('#dpv');el.innerHTML='<div class="hint">Đang tính...</div>';
+ const q=Object.entries(SC.dedupe).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&');let r;
+ try{r=await api('dedupe-preview?'+q)}catch(e){el.innerHTML=`<div class="blk">${e.error||'Lỗi'}</div>`;return}
+ el.innerHTML=`<div class="card ok" style="margin-top:10px"><b>Giữ ${r.kept}/${r.total} frame, ẩn ${r.hidden}</b> (${r.total?Math.round(100*r.hidden/r.total):0}%). Chưa áp dụng cho đến khi bấm Lưu cấu hình.</div>
+  <table class="wst"><tr><th>Video</th><th>Frame</th><th>Ẩn</th></tr>${r.videos.map(v=>`<tr><td class="vn">${v.video.replace(/</g,'&lt;')}</td><td>${v.total}</td><td>${v.hidden}</td></tr>`).join('')}</table>`}
+async function saveSettings(){const r=await api('settings',{settings:SC});if(r.error){toast(r.error);return}
+ CFG=r.settings;SC=JSON.parse(JSON.stringify(r.settings));toast(r.hidden?`Đã lưu. Đang ẩn ${r.hidden} frame trùng.`:'Đã lưu cấu hình');renderSettings(r.hidden);refresh()}
+async function resetSettings(){const r=await api('settings');SC=JSON.parse(JSON.stringify(r.defaults));renderSettings(r.hidden);toast('Đã đặt về mặc định, bấm Lưu cấu hình để áp dụng')}
+
 
 /* ---- phím ---- */
 const typing=()=>document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
@@ -726,9 +953,14 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
  if(e.key=='Escape'&&$('#ov').style.display=='flex'){$('#ov').style.display='none';return}
  if(typing()||e.metaKey||e.ctrlKey||$('#ov').style.display=='flex')return;
  const k=e.key,K=k.toUpperCase();
- if(rdOpen()){if(k=='Enter'){e.preventDefault();saveRedraw()}return}
+ if(rdOpen()){if(k=='Enter'){e.preventDefault();saveRedraw()}
+  else if(k.startsWith('Arrow')){e.preventDefault();rdNudge(k,e)}
+  else if(k=='Tab'){e.preventDefault();rdSkip(e.shiftKey?-1:1)}
+  else if(K=='S')rdUseSug();else if(K=='O')rdUseOld();else if(K=='Z')rdUndo();
+  return}
  if(rawOpen()){e.preventDefault();
   if(k==' '||k=='Escape')closeRaw();else if(k=='ArrowRight')rawStep(1);else if(k=='ArrowLeft')rawStep(-1);
+  else if(K=='V'||k=='Tab')setLM(LM=='crop'?'frame':'crop');else if(k=='0'&&LM=='frame')lvToggle();
   else if(K=='D'){closeRaw();redrawGrid()}
   else if(K=='Y')rawGrade('keep');else if(K=='N')rawGrade('false_positive');else if(K=='F')rawGrade('needs_fix');else if(K=='U')rawGrade('unsure');return}
  if(K=='Z'){const r=await api('undo',{});toast(r.ok?'đã hoàn tác':'không còn gì để hoàn tác');if(T=='grid')loadGrid();else if(T=='frame')reloadFrame();else showUnsure&&(U.back?backToGrid():loadUnsure());return}
@@ -760,8 +992,12 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
   const rs={1:'no_plate_visible',2:'plate_too_small',3:'ambiguous'}[k];
   if(rs&&F.selV)return setVeh(F.selV,rs)}});
 window.onresize=()=>{if(T=='frame'&&FV&&FV.img){FV.fit();FV.paint()}};
-function setSession(has){ST.has_session=has;for(const id of ['tg','tu','tf','td','tq','sv']){const b=$('#'+id);b.disabled=!has;b.style.opacity=has?'':'.4'}
- if(!has){$('#stat').innerHTML='';$('#who').textContent='Chưa nạp thư mục'}}
-async function boot(){ST=await api('state');setSession(ST.has_session);tab('data');gitCheck(true)}
+function setSession(has){ST.has_session=has;for(const id of ['tg','tu','tf','td','tq','sv']){const b=$('#'+id);b.disabled=!has;b.style.opacity=has?'':'.4';b.title=has?'':'Nạp thư mục dữ liệu ở tab Dữ liệu trước'}
+ if(!has){$('#stat').innerHTML='';$('#alerts').innerHTML='';$('#who').textContent='Chưa nạp thư mục';$('#who').title='';syncSub()}}
+async function boot(){ST=await api('state');try{CFG=(await api('settings')).settings}catch(e){}setSession(ST.has_session);
+ let lt=null;try{lt=localStorage.getItem('lasttab')}catch(e){}      // mở lại đúng tab đang làm, không bắt nạp lại dữ liệu
+ tab(ST.has_session?(['grid','unsure','frame','done','dataset','team','settings','help','data'].includes(lt)?lt:'grid'):'data');
+ if(!ST.has_session&&ST.resume_note)toast(ST.resume_note);
+ await gitCheck(true);exactPrompt()}
 boot();   // mở đầu ở tab Dữ liệu: chọn thư mục dữ liệu trước khi duyệt
 </script></body></html>

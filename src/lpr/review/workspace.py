@@ -43,6 +43,42 @@ def list_workspaces(user):
     return out
 
 
+def remember(user, name):
+    """Ghi thư mục kết quả người duyệt đang làm, để lần khởi động sau tự mở lại."""
+    try:
+        OUTPUT.mkdir(parents=True, exist_ok=True)
+        write_json(OUTPUT / f"last_{user}.json", {"name": name, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")})
+    except OSError:
+        pass
+
+
+def resume_target(user):
+    """(đường dẫn thư mục kết quả cần mở lại, ghi chú). Ưu tiên thư mục mở lần cuối; chưa có ghi nhận thì lấy thư mục có
+    kết quả duyệt của `user` sửa gần nhất. Bỏ qua (kèm ghi chú) nếu thư mục ảnh đã nhớ không còn trên máy này."""
+    if not OUTPUT.exists():
+        return None, ""
+    name = None
+    try:
+        name = json.loads((OUTPUT / f"last_{user}.json").read_text(encoding="utf-8")).get("name")
+    except (OSError, ValueError):
+        pass
+    if not (name and (OUTPUT / name / "manifest.csv").exists()):
+        best = 0.0
+        for d in OUTPUT.iterdir():
+            f = d / f"review_{user}.csv"
+            if (d / "manifest.csv").exists() and f.exists() and _count_rows(f) > 0 and f.stat().st_mtime > best:
+                name, best = d.name, f.stat().st_mtime
+    if not name:
+        return None, ""
+    d = OUTPUT / name
+    info = _read_info(d)
+    if not info:        # bộ dựng bằng dòng lệnh: cần --work và --images-root, không tự mở
+        return None, ""
+    if info.get("stage2") and not Path(info["stage2"]).is_dir():
+        return None, f"Không tự mở lại '{name}': thư mục ảnh {info['stage2']} không còn trên máy này. Nạp lại ở tab Dữ liệu."
+    return d, ""
+
+
 def count_frames(root):
     """Số video (có done.json), frame có biển trong plates.json và số frame đã có ảnh trong frames/."""
     found = _find_sources([root])
@@ -75,11 +111,13 @@ def from_folder(folder, user, log):
         raise ValueError("Không thấy video hợp lệ: cần thư mục có plates.json kèm done.json (thư mục video, signature hoặc gốc Stage 2).")
     if not cnt["with_image"]:
         raise ValueError(f"Thư mục có {cnt['in_json']} frame trong plates.json nhưng chưa có ảnh nào trong frames/.")
-    purged = set(_read_info(dest).get("purged", []))     # video đã dọn ảnh gốc: vẫn giữ trong bộ dữ liệu
+    prev = _read_info(dest)
+    purged = set(prev.get("purged", []))     # video đã dọn ảnh gốc: vẫn giữ trong bộ dữ liệu
     manifest = build(dest, [root], per_camera=None, only_existing=True, keep_videos=purged)
     assign(dest, [user], calibration=0)
     write_json(dest / "workspace.json", {"stage2": str(root.resolve()), "mode": "existing_frames", "people": 1, "frames": len(manifest),
-                                         "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "purged": sorted(purged)})
+                                         "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "purged": sorted(purged),
+                                         **({"exact_dups": prev["exact_dups"]} if prev.get("exact_dups") else {})})
     log(f"Đã nạp {len(manifest)} frame có ảnh từ {cnt['videos']} video.")
     return {"name": name, "path": str(dest), "frames": len(manifest), "videos": cnt["videos"],
             "skipped_no_image": cnt["in_json"] - cnt["with_image"]}

@@ -18,6 +18,7 @@ Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nh
 8. [Giả định và hạn chế](#8-giả-định-và-hạn-chế)
 9. [Xử lý lỗi thường gặp](#9-xử-lý-lỗi-thường-gặp)
 10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
+11. [Cấu hình duyệt nhanh](#11-cấu-hình-duyệt-nhanh)
 
 ---
 
@@ -42,6 +43,8 @@ Muốn lấy ảnh từ Google Drive, cài thêm [rclone](https://rclone.org) (x
 ```bash
 python scripts/review.py serve --user A
 ```
+
+**Tự tiếp tục việc đang làm dở:** khi khởi động mà không chỉ định `--work`, tool tự mở lại thư mục bạn làm lần trước (ghi ở `output/last_<user>.json`; chưa có thì lấy thư mục có kết quả duyệt của bạn sửa gần nhất) và mở lại đúng tab đang dùng, nên **không cần nạp lại dữ liệu**. Mọi quyết định đã tự lưu từng thao tác nên không mất gì khi tắt đột ngột. Tool không tự mở lại (và báo lý do ở thanh thông báo và terminal) nếu thư mục ảnh đã nhớ không còn trên máy này hoặc server khác đang giữ thư mục đó; khi đó nạp lại ở tab **Dữ liệu**. Truyền `--work` tường minh thì dùng đúng thư mục đó. Chỉ lịch sử hoàn tác (`Z`) không giữ qua lần khởi động.
 
 Khi chưa nạp thư mục nào, giao diện mở ở tab **Dữ liệu** (các tab duyệt tạm khóa). Khung **Nguồn dữ liệu** có hai chế độ: **Thư mục local** (bấm **Chọn thư mục…** rồi **Nạp thư mục này**) hoặc **Google Drive (qua rclone)** (nhập đường dẫn Drive, chọn thư mục tải về, bấm **Tải về và nạp**; xem [mục 4](#4-lấy-dữ-liệu-từ-drive-hoặc-thư-mục-local)). Chọn được thư mục video (ví dụ `17h30_19_9_22_5bad2e6d94`), thư mục signature hoặc thư mục gốc Stage 2. Công cụ lấy **tất cả frame đang có sẵn trong thư mục `frames/`** (cùng cấp với `plate_crops`, `plates.json`, `done.json`) mà `plates.json` có biển; không lấy mẫu, không giới hạn số frame, và báo số frame bị bỏ qua vì chưa có ảnh. Crop được cắt từ frame nên không cần `plate_crops/`. Thêm ảnh vào `frames/` rồi nạp lại thì các frame mới xuất hiện, kết quả cũ giữ nguyên.
 
@@ -156,7 +159,12 @@ Tên remote và đường dẫn trong ví dụ chỉ là minh họa. Ảnh của
 
 ## 5. Giao diện và cách duyệt
 
-Thanh trên cùng có các tab: **Lưới crop**, **Unsure**, **Frame**, **Đã xử lý**, **Dataset**, **Dữ liệu**, cùng nút **Lưu & kiểm tra** và thanh tiến độ crop/frame. Huy hiệu trên mỗi tab là số mục còn lại.
+Giao diện có hai hàng cố định ở trên cùng:
+
+- **Hàng 1:** tên công cụ kèm nhãn `<người duyệt> · <thư mục>`; nhóm **tab duyệt** (Lưới crop, Unsure, Frame, Đã xử lý, Dataset; huy hiệu là số mục còn lại; mờ khi chưa nạp dữ liệu); nhóm **tab thiết lập** nhẹ hơn (Dữ liệu, Phân công, Cấu hình ([mục 11](#11-cấu-hình-duyệt-nhanh)), Hướng dẫn); bên phải là thanh tiến độ crop và frame, rồi nút **Lưu & kiểm tra**.
+- **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Giữ hết trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng` và `Gom N biển đứng yên` (mở Cấu hình).
+
+Trong lưới crop, một thanh duy nhất gồm số crop, số trang và phân trang (có thêm một thanh phân trang ở cuối lưới), kèm bảng phím tắt gọn chia nhóm Chốt, Xem, Chọn, Khác. Bấm **Ẩn ×** để ẩn bảng phím tắt (nút **⌨ Phím tắt** hiện lại; lựa chọn được nhớ).
 
 ### Trạng thái của một biển
 
@@ -170,13 +178,17 @@ Thanh trên cùng có các tab: **Lưới crop**, **Unsure**, **Frame**, **Đã 
 
 ### Lưới crop
 
-Hiện crop chưa duyệt, xếp **đáng nghi trước** (hoặc chắc đúng trước, để chấp nhận hàng loạt nhóm chắc đúng). Điểm đáng nghi tính từ các cờ như box ngoài xe, tỷ lệ cạnh lạ, quá nhỏ, trùng nhau, bị cắt ở mép, confidence thấp. Chỉ dùng để sắp thứ tự, không quyết định đúng sai.
+Hiện crop chưa duyệt (crop vừa chốt `Y/N/F/U` hoặc vẽ lại xong **rời khỏi lưới ngay**, crop kế dồn vào vị trí đó; trang trống thì tự nạp trang kế; `Z` đưa crop vừa chốt quay lại; xem lại crop đã chốt ở **Đã xử lý → Crop**), xếp **chắc đúng trước** (mặc định, để lướt và chấp nhận hàng loạt nhóm chắc đúng bằng `A`; đổi sang **đáng nghi trước** ở ô Thứ tự trên thanh trên cùng khi muốn soát các ca khó trước). Điểm đáng nghi tính từ các cờ như box ngoài xe, tỷ lệ cạnh lạ, quá nhỏ, trùng nhau, bị cắt ở mép, confidence thấp. Chỉ dùng để sắp thứ tự, không quyết định đúng sai.
 
 - **Crop có thêm nền** quanh bbox (khoảng 25% chiều rộng mỗi bên, 37,5% chiều cao mỗi bên) để dễ nhìn; **khung xanh lá viền trắng là bbox thật** (ô "Hiện khung bbox" để tắt).
-- **`Space`** mở ảnh đúng vùng bbox ở kích thước gốc (phóng nguyên số lần, không thêm nền); trong đó vẫn chấm `Y/N/F/U` và chuyển crop bằng `←/→`.
+- **`Space`** mở khung xem lớn cho crop đang chọn, có hai chế độ đổi qua lại bằng **`V`** (hoặc `Tab`, hoặc bấm nút trên khung):
+  - **Crop phóng to** (mặc định): đúng vùng bbox ở kích thước gốc, phóng nguyên số lần, không thêm nền.
+  - **Cả frame**: frame đầy đủ có zoom/kéo, bbox của crop được khoanh bằng khung vàng và một **vòng tròn vàng** (để dễ thấy khi biển rất nhỏ so với frame); các biển khác trong frame vẽ mờ theo màu trạng thái. `0` phóng vào box hoặc quay về cả frame. Thanh dưới ghi kích thước frame, kích thước bbox và số biển trong frame.
+
+  Trong khung xem vẫn chấm `Y/N/F/U`, vẽ lại bằng `D`, chuyển crop bằng `←/→`; chế độ đang chọn được giữ khi chuyển crop và khi mở lại. `Space` hoặc `Esc` để đóng.
 - **`V`** xem cả frame của crop đó (chuyển sang giao diện Unsure).
-- **`R`** chọn cả hàng; **`A`** giữ hết crop chưa duyệt trong trang.
-- **`D`** **vẽ lại box** cho crop đang chọn (dùng nhất cho crop đã đánh `F`): mở khung phóng frame quanh biển, box cũ là khung vàng nét đứt; kéo chuột vẽ box mới (giữ Shift và kéo để dời ảnh, cuộn để zoom), **Enter** để lưu thì biển tự chuyển thành `Y` với box mới, `Esc` để hủy, `Z` hoàn tác. Box mới được dùng cho crop, nhãn YOLO và `plates_verified`; box gốc của detector lưu ở cột `note` của `review_A.csv`. Lọc crop `F` ở tab **Đã xử lý → Crop → Hiện: Cần sửa (CVAT)**. Ở tab Frame mỗi dòng biển có nút **Vẽ lại** (hoặc phím `D`).
+- **`R`** chọn cả hàng (các ô được chọn phủ màu xanh dương kèm chữ ✓ đã chọn; bấm `R` lần nữa để bỏ chọn; `Y/N/F/U` sau đó áp cho mọi ô đã chọn); **`A`** giữ hết crop chưa duyệt trong trang.
+- **`D`** **vẽ lại box** cho crop đang chọn (dùng nhất cho crop đã đánh `F`): mở khung phóng frame quanh biển, box cũ là khung vàng nét đứt. Cách chỉnh nhanh nhất là **sửa box có sẵn** thay vì vẽ lại từ đầu (chi tiết ở [mục 11](#11-cấu-hình-duyệt-nhanh)): kéo cạnh/góc, kéo trong box để dời, phím mũi tên, hoặc bấm `S` dùng box gợi ý (cyan). **Enter** để lưu thì biển tự chuyển thành `Y` với box mới và tự sang biển `F` kế tiếp, `Esc` để hủy, `Z` hoàn tác. Box mới được dùng cho crop, nhãn YOLO và `plates_verified`; box gốc của detector lưu ở cột `note` của `review_A.csv`. Lọc crop `F` ở tab **Đã xử lý → Crop → Hiện: Cần sửa (CVAT)**. Ở tab Frame mỗi dòng biển có nút **Vẽ lại** (hoặc phím `D`).
 - **Phân trang** ở trên và dưới lưới (‹ Trước, số trang, Sau ›, ô "Đến trang") và ô **Mỗi trang** (20, 40, 60, 100, 200; mặc định 40, được nhớ). `PgUp/PgDn` vẫn dùng được.
 
 ### Unsure
@@ -196,7 +208,7 @@ Tab **Frame (N chưa xử lý)** chỉ chứa frame chưa xử lý. Dùng để 
 
 ### Đã xử lý
 
-Hai mục phụ: **Frame** (ảnh thu nhỏ có vẽ box theo màu trạng thái, mới nhất trước, lọc theo Đã duyệt / Cần sửa / Đã loại; bấm vào để mở lại và sửa; **Bỏ đánh dấu** đưa frame về hàng đợi) và **Crop** (các crop đã có quyết định, lọc theo trạng thái, vẫn đổi quyết định bằng phím).
+Hai mục phụ: **Frame** (ảnh thu nhỏ có vẽ box theo màu trạng thái, mới nhất trước, lọc theo Đã duyệt / Cần sửa / Đã loại; bấm vào để mở lại và sửa; **Bỏ đánh dấu** đưa frame về hàng đợi) và **Crop** (các crop đã có quyết định, vẫn đổi quyết định bằng phím). Thanh lọc có nút **Tất cả, Y Giữ, N Loại, F Cần sửa, U Chưa chắc, E Mơ hồ**, mỗi nút kèm số lượng và cập nhật ngay khi bạn đổi quyết định. Ở mục **Frame** có nút lọc **Tất cả, Đã duyệt, Cần sửa (CVAT), Đã loại**.
 
 ### Dataset
 
@@ -224,8 +236,9 @@ Dù đã tự lưu, nút này **ghi lại, đọc ngược file trên đĩa đ�
 
 | Màn hình | Phím |
 |---|---|
-| Lưới crop | `Y` `N` `F` `U` · `Space` xem đúng bbox · `V` xem cả frame · `R` chọn hàng · `A` giữ hết trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
-| Khung xem bbox | `Y` `N` `F` `U` · `←/→` chuyển crop · `Space`/`Esc` đóng |
+| Lưới crop | `Y` `N` `F` `U` · `Space` phóng to crop / xem cả frame · `V` xem frame ở màn hình Unsure · `R` chọn hàng · `A` giữ hết trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
+| Khung xem (Space) | `Y` `N` `F` `U` · `D` vẽ lại · `←/→` chuyển crop · `V`/`Tab` đổi crop phóng to và cả frame · `0` phóng vào box (chế độ cả frame) · `Space`/`Esc` đóng |
+| Vẽ lại box | Kéo cạnh/góc · mũi tên dời box (`Alt` bước lớn) · `Shift`+mũi tên đổi cỡ · `S` box gợi ý · `O` box cũ · `Z` hoàn tác · `Tab`/`Shift+Tab` biển kế/trước · `Enter` lưu · `Esc` hủy |
 | Unsure | `Y` `N` `F` · `E` mơ hồ · `←/→` · `0` đổi zoom · `Esc` quay lại |
 | Frame | `Enter` duyệt frame · `←/→` đổi frame · `G` giữ hết biển chưa duyệt · `M` vẽ biển · `Z` hoàn tác · biển đang chọn: `Y/N/F/U/E`, `X` xóa · xe đang chọn: `1` không thấy biển, `2` biển quá nhỏ, `3` không chắc · `A` nhận gợi ý |
 | Chung | `Ctrl+S` lưu & kiểm tra |
@@ -320,6 +333,10 @@ src/lpr/review/
 ├── fetch.py             lấy dữ liệu từ Drive (rclone) hoặc thư mục local
 ├── merge.py             gộp hai người, kiểm tra, thống kê
 ├── report.py            báo cáo unsure theo ngày
+├── settings.py          cấu hình duyệt nhanh của từng người (đọc, ghi, kiểm tra giá trị)
+├── dedupe.py            gom frame gần trùng (theo track, pHash hoặc lấy mẫu) và tìm ảnh trùng hoàn toàn
+├── still.py             gom biển đứng yên (cùng vị trí trên nhiều frame gần nhau)
+├── refine.py            gợi ý box biển sát hơn bằng OpenCV
 ├── lock.py              khóa chống chạy hai server cùng người duyệt
 ├── pick.py              mở hộp thoại chọn thư mục của hệ điều hành
 ├── workspace.py         nạp một thư mục dữ liệu: lấy các frame đang có ảnh, tạo thư mục kết quả
@@ -328,3 +345,62 @@ src/lpr/review/
 ├── static/index.html    giao diện web
 └── output/              kết quả duyệt (nằm trong .gitignore)
 ```
+
+## 11. Cấu hình duyệt nhanh
+
+Tab **Cấu hình** gom các tùy chọn giúp giảm số frame phải xem và thời gian vẽ lại box. Cấu hình lưu theo người duyệt ở `src/lpr/review/output/settings_<user>.json` và áp cho mọi thư mục dữ liệu (riêng lựa chọn ảnh trùng hoàn toàn lưu theo từng thư mục dữ liệu). Bấm **Lưu cấu hình** để áp dụng; **Khôi phục mặc định** đặt lại giá trị ban đầu (chưa lưu cho đến khi bấm Lưu). Không tùy chọn nào xóa hay sửa dữ liệu gốc.
+
+### Gom frame gần trùng
+
+Frame liền nhau trong video thường gần giống nhau, nên duyệt hết là lặp việc. Khi bật, chỉ một phần frame vào hàng đợi; frame còn lại bị **ẩn** (không xóa).
+
+| Chế độ | Cách gom | Khi nào dùng |
+|---|---|---|
+| **Tắt** (mặc định) | Không gom | Muốn duyệt mọi frame |
+| **Theo biển/track** (khuyên dùng) | Chọn ít frame nhất sao cho mỗi biển (track) có đủ frame đại diện đủ rõ (phủ tập hợp tham lam). Biển được chấm theo bề rộng × conf; đại diện phải đạt ít nhất `Độ rõ tối thiểu` % so với frame rõ nhất của biển đó | Video đông xe; không bỏ sót xe mới vì mọi track đều được phủ |
+| **Theo ảnh (pHash)** | Ẩn frame có mã băm ảnh (dHash 256 bit) gần giống frame vừa giữ, ngưỡng khác biệt tính bằng bit | Camera tĩnh, ít xe. Có thể ẩn nhầm frame chỉ khác ở một xe nhỏ mới vào cảnh. Lần đầu tính hash, sau đó lưu cache `phash_cache.json` trong thư mục kết quả |
+| **Lấy mẫu 1 trong N** | Giữ 1 frame rồi bỏ các frame kế cho đến khi cách đủ N chỉ số | Cách nhanh, không dựa vào nội dung |
+
+Tham số của chế độ theo track: **số frame đại diện mỗi biển** (mặc định 1; một biển ở đây là một xe, tức một `track_id`, và 1 nghĩa là biển đó chỉ còn xuất hiện ở đúng một frame trong hàng đợi; đặt 2 thì giữ hai frame cách nhau ít nhất `cách nhau tối thiểu`), **cách nhau tối thiểu** giữa hai đại diện của cùng một biển (mặc định 10 chỉ số frame), **độ rõ tối thiểu** (mặc định 50%; thấp thì ẩn được nhiều hơn nhưng đại diện có thể mờ hơn). Frame không có biển nào gắn track được lấy mẫu theo khoảng cách tối thiểu.
+
+Quy tắc:
+- Chỉ gom **trong cùng một video** và chỉ với **frame chính**; frame hiệu chuẩn và không thiên lệch luôn hiện, để hai người gán giống nhau.
+- Frame bạn **đã chấm** (bất kỳ biển, xe hay frame nào) luôn hiện lại dù cấu hình đang ẩn nó.
+- Frame ẩn không vào hàng đợi tab Frame, lưới crop, thanh tiến độ, tab Dataset và lần xuất dataset. Số frame ẩn hiện ở thanh trên (**Ẩn N frame trùng**) và tab Dataset.
+- Video còn frame ẩn **không được đề nghị xóa ảnh gốc** (chưa verify hết, tránh mất ảnh nếu sau này tắt gom).
+- Nút **Xem trước kết quả** cho biết giữ/ẩn bao nhiêu frame và theo từng video, **chưa áp dụng** cho đến khi bấm Lưu. Cần đã nạp thư mục dữ liệu.
+- Tắt chế độ (về **Tắt**) rồi Lưu để thấy lại mọi frame.
+
+Ví dụ trên video thử (236 frame, camera đông xe): chế độ track với đại diện mỗi biển 1 và độ rõ 50% giữ 134 frame, ẩn 102 (43%). Số cụ thể thay đổi theo video và cần xem lại ở pilot.
+
+### Ảnh trùng hoàn toàn
+
+Khi nạp thư mục (nút **Nạp**, **Tải về và nạp**, hoặc khi mở lại một bộ đã nạp), tool so nội dung file ảnh (SHA-1) trong toàn bộ thư mục. Nếu có frame giống hệt nhau, hộp thoại hỏi **Bỏ ảnh trùng** (chỉ giữ một frame mỗi nhóm, frame sớm nhất) hay **Giữ hết**; **Để sau** thì lần mở kế tiếp sẽ hỏi lại. Lựa chọn lưu theo từng thư mục dữ liệu (`workspace.json`, giữ nguyên khi nạp lại) và đổi được ở tab **Cấu hình → Ảnh trùng hoàn toàn**, có hiệu lực ngay. Frame bị bỏ được ẩn như ở mục trên (không xóa, đã chấm thì hiện lại, không tính vào hàng đợi và dataset). Chỉ xét frame chính. Hash được cache trong `exact_cache.json` của thư mục kết quả. Gom ảnh trùng chạy **trước** gom theo cấu hình, để frame đại diện không bị ẩn cùng nhóm trùng.
+
+### Gom biển đứng yên
+
+Khi xe dừng (đèn đỏ, đỗ xe), cùng một biển nằm ở cùng chỗ trên nhiều frame gần nhau; duyệt từng frame là lặp việc. Khi bật **Gom biển đứng yên** (mặc định tắt), các biển như vậy thành một nhóm:
+
+- **Điều kiện cùng nhóm:** cùng video; IoU với biển neo (biển sớm nhất của nhóm) đạt ngưỡng (mặc định 85%); trong cửa sổ `window` chỉ số frame (mặc định 30) tính từ frame neo; ngoại hình crop giống biển neo (tương quan ảnh xám 32×16, mặc định 90%); nếu cả hai biển đều có `track_id` thì phải bằng nhau; hai biển cùng một frame không bao giờ chung nhóm.
+- **Biển dẫn đầu** là biển rõ nhất nhóm (rộng × conf). Lưới crop chỉ hiện biển dẫn đầu; biển theo sau chưa duyệt bị ẩn khỏi lưới và khỏi thanh tiến độ (thanh trên ghi **Gom N biển đứng yên**).
+- **Lan truyền quyết định:** khi biển dẫn đầu được chốt `Y`, `N` hoặc `E` (mơ hồ), các biển theo sau còn chưa duyệt nhận cùng trạng thái, ghi `same_pos:<id biển dẫn đầu>` ở cột `reason` của `review_<user>.csv`. Nếu biển dẫn đầu được **vẽ lại**, biển theo sau dùng luôn box mới (box gốc ghi ở `note`). `F` và `U` **không** lan sang (tránh nhân đôi việc ở hàng đợi vẽ lại); biển theo sau vẫn ẩn cho đến khi biển dẫn đầu chốt xong. Cả lan truyền là một bước hoàn tác: `Z` trả lại cả nhóm.
+- Biển theo sau đã có quyết định riêng thì không bị ghi đè. Bật gom sau khi đã chấm, hoặc nạp lại, thì tool tự đưa quyết định của biển dẫn đầu đã chốt xuống các biển theo sau.
+- Cân nhắc rủi ro: biển theo sau nhận quyết định mà bạn không nhìn từng cái. Giữ ngưỡng IoU và độ giống cao (hoặc tăng) nếu cảnh đông xe. **Xem trước kết quả** cho biết bao nhiêu biển sẽ theo sau (tính cả cấu hình gom frame đang chọn nhưng chưa lưu, vì biển trong frame đã ẩn không cần gom).
+- Ở tab Frame biển theo sau vẫn hiện trong danh sách (trạng thái chưa duyệt cho tới khi nhận quyết định); có thể tự chốt riêng một biển theo sau bất cứ lúc nào.
+
+Trên video thử (2451 biển), với cấu hình mặc định khoảng 27% số biển (672) là biển theo sau của 445 biển dẫn đầu; đối chiếu bằng mắt 24 cặp ngẫu nhiên đều là cùng một biển. Con số cụ thể phụ thuộc video và cần xem lại ở pilot.
+
+### Vẽ lại box nhanh hơn
+
+Phần lớn biển `F` chỉ lệch vài pixel, nên hộp thoại vẽ lại (`D`) mở sẵn **box có sẵn để chỉnh** thay vì bắt vẽ từ đầu.
+
+| Tùy chọn | Mặc định | Tác dụng |
+|---|---|---|
+| Chỉnh box cũ bằng cạnh/góc và phím mũi tên | Bật | Box hiện 8 tay nắm. Kéo cạnh/góc để đổi cỡ, kéo trong box để dời, kéo ngoài box để vẽ mới. Mũi tên dời box, `Shift`+mũi tên đổi cỡ (đổi đều hai phía), `Alt` dùng bước lớn. Tắt thì chỉ vẽ mới từ đầu như trước |
+| Gợi ý box bằng OpenCV | Bật | Tìm hình chữ nhật sáng/tối rõ nhất quanh box cũ, hiện nét cyan và dùng làm điểm bắt đầu. `S` dùng gợi ý, `O` về box cũ |
+| Tự sang biển Cần sửa kế tiếp | Bật | Lưu xong tự mở biển `F` kế tiếp. `Tab` bỏ qua, `Shift+Tab` quay lại, ảnh biển kế được nạp trước |
+| Bước dời mũi tên / bước lớn | 1 px / 5 px | Tính theo pixel ảnh gốc |
+
+Nút **✎ Vẽ lại N biển F** ở thanh trên mở thẳng cả hàng đợi `F` (mọi frame), không cần mở từng crop. Bấm `D` ở một biển `F` (khi bật "Tự sang biển kế") cũng chạy tiếp hàng đợi từ biển đó.
+
+**Về box gợi ý:** đây là heuristic (ngưỡng Otsu và Canny trong vùng quanh box, chỉ nhận ứng viên có diện tích 0,6 đến 1,4 lần box cũ). Thử trên 389 biển của video mẫu, mỗi box bị làm lệch ngẫu nhiên khoảng 15 đến 20%: tìm được gợi ý cho khoảng một nửa số biển; trong số đó IoU trung bình với box gốc của detector tăng từ 0,73 lên 0,82 (140 tốt hơn, 31 xấu hơn). Đây chỉ là proxy vì box gốc là kết quả detector, không phải nhãn người; **luôn nhìn lại trước khi lưu**. Không có gợi ý thì hộp thoại bắt đầu từ box cũ.
