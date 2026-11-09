@@ -162,7 +162,7 @@ Tên remote và đường dẫn trong ví dụ chỉ là minh họa. Ảnh của
 Giao diện có hai hàng cố định ở trên cùng:
 
 - **Hàng 1:** tên công cụ kèm nhãn `<người duyệt> · <thư mục>`; nhóm **tab duyệt** (Lưới crop, Unsure, Frame, Đã xử lý, Dataset; huy hiệu là số mục còn lại; mờ khi chưa nạp dữ liệu); nhóm **tab thiết lập** nhẹ hơn (Dữ liệu, Phân công, Cấu hình ([mục 11](#11-cấu-hình-duyệt-nhanh)), Hướng dẫn); bên phải là thanh tiến độ crop và frame, rồi nút **Lưu & kiểm tra**.
-- **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Giữ hết trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng` và `Gom N biển đứng yên` (mở Cấu hình).
+- **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Giữ hết trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng`, `Gom N biển đứng yên` và `Gom N biển giả cùng vị trí` (mở Cấu hình).
 
 Trong lưới crop, một thanh duy nhất gồm số crop, số trang và phân trang (có thêm một thanh phân trang ở cuối lưới), kèm bảng phím tắt gọn chia nhóm Chốt, Xem, Chọn, Khác. Bấm **Ẩn ×** để ẩn bảng phím tắt (nút **⌨ Phím tắt** hiện lại; lựa chọn được nhớ).
 
@@ -187,6 +187,7 @@ Hiện crop chưa duyệt (crop vừa chốt `Y/N/F/U` hoặc vẽ lại xong **
 
   Trong khung xem vẫn chấm `Y/N/F/U`, vẽ lại bằng `D`, chuyển crop bằng `←/→`; chế độ đang chọn được giữ khi chuyển crop và khi mở lại. `Space` hoặc `Esc` để đóng.
 - **`V`** xem cả frame của crop đó (chuyển sang giao diện Unsure).
+- **Nhãn đỏ ×N** ở góc ô crop (khi bật **Gom biển giả cùng vị trí**, [mục 11](#11-cấu-hình-duyệt-nhanh)): biển này dẫn đầu một nhóm N biển giống nhau ở cùng vị trí; bấm `N` loại cả nhóm, `Y/F/U` thì các biển còn lại quay về lưới.
 - **`R`** chọn cả hàng (các ô được chọn phủ màu xanh dương kèm chữ ✓ đã chọn; bấm `R` lần nữa để bỏ chọn; `Y/N/F/U` sau đó áp cho mọi ô đã chọn); **`A`** giữ hết crop chưa duyệt trong trang.
 - **`D`** **vẽ lại box** cho crop đang chọn (dùng nhất cho crop đã đánh `F`): mở khung phóng frame quanh biển, box cũ là khung vàng nét đứt. Cách chỉnh nhanh nhất là **sửa box có sẵn** thay vì vẽ lại từ đầu (chi tiết ở [mục 11](#11-cấu-hình-duyệt-nhanh)): kéo cạnh/góc, kéo trong box để dời, phím mũi tên, hoặc bấm `S` dùng box gợi ý (cyan). **Enter** để lưu thì biển tự chuyển thành `Y` với box mới và tự sang biển `F` kế tiếp, `Esc` để hủy, `Z` hoàn tác. Box mới được dùng cho crop, nhãn YOLO và `plates_verified`; box gốc của detector lưu ở cột `note` của `review_A.csv`. Lọc crop `F` ở tab **Đã xử lý → Crop → Hiện: Cần sửa (CVAT)**. Ở tab Frame mỗi dòng biển có nút **Vẽ lại** (hoặc phím `D`).
 - **Phân trang** ở trên và dưới lưới (‹ Trước, số trang, Sau ›, ô "Đến trang") và ô **Mỗi trang** (20, 40, 60, 100, 200; mặc định 40, được nhớ). `PgUp/PgDn` vẫn dùng được.
@@ -338,6 +339,7 @@ src/lpr/review/
 ├── settings.py          cấu hình duyệt nhanh của từng người (đọc, ghi, kiểm tra giá trị)
 ├── dedupe.py            gom frame gần trùng (theo track, pHash hoặc lấy mẫu) và tìm ảnh trùng hoàn toàn
 ├── still.py             gom biển đứng yên (cùng vị trí trên nhiều frame gần nhau)
+├── fpgroup.py           gom biển giả cùng vị trí (cả video), loại một lần cho cả nhóm
 ├── refine.py            gợi ý box biển sát hơn bằng OpenCV
 ├── lock.py              khóa chống chạy hai server cùng người duyệt
 ├── pick.py              mở hộp thoại chọn thư mục của hệ điều hành
@@ -350,7 +352,7 @@ src/lpr/review/
 
 ## 11. Cấu hình duyệt nhanh
 
-Tab **Cấu hình** gom các tùy chọn giúp giảm số frame phải xem và thời gian vẽ lại box. Cấu hình lưu theo người duyệt ở `src/lpr/review/output/settings_<user>.json` và áp cho mọi thư mục dữ liệu (riêng lựa chọn ảnh trùng hoàn toàn lưu theo từng thư mục dữ liệu). Bấm **Lưu cấu hình** để áp dụng; **Khôi phục mặc định** đặt lại giá trị ban đầu (chưa lưu cho đến khi bấm Lưu). Không tùy chọn nào xóa hay sửa dữ liệu gốc.
+Tab **Cấu hình** gom các tùy chọn giúp giảm số frame phải xem và thời gian vẽ lại box. Cấu hình lưu theo người duyệt ở `src/lpr/review/output/settings_<user>.json` và áp cho mọi thư mục dữ liệu (riêng lựa chọn ảnh trùng hoàn toàn lưu theo từng thư mục dữ liệu). Các mục: gom frame gần trùng, ảnh trùng hoàn toàn, gom biển đứng yên, gom biển giả cùng vị trí, vẽ lại box. Bấm **Lưu cấu hình** để áp dụng; **Khôi phục mặc định** đặt lại giá trị ban đầu (chưa lưu cho đến khi bấm Lưu). Không tùy chọn nào xóa hay sửa dữ liệu gốc.
 
 ### Gom frame gần trùng
 
@@ -391,6 +393,14 @@ Khi xe dừng (đèn đỏ, đỗ xe), cùng một biển nằm ở cùng chỗ 
 - Ở tab Frame biển theo sau vẫn hiện trong danh sách (trạng thái chưa duyệt cho tới khi nhận quyết định); có thể tự chốt riêng một biển theo sau bất cứ lúc nào.
 
 Trên video thử (2451 biển), với cấu hình mặc định khoảng 27% số biển (672) là biển theo sau của 445 biển dẫn đầu; đối chiếu bằng mắt 24 cặp ngẫu nhiên đều là cùng một biển. Con số cụ thể phụ thuộc video và cần xem lại ở pilot.
+
+### Gom biển giả cùng vị trí
+
+Chữ trên xe, biển hiệu hay logo bị detector bắt nhầm thường lặp lại ở đúng một chỗ qua nhiều frame của cùng video. Khi bật **Gom biển giả cùng vị trí** (mặc định tắt), các biển có confidence ≤ `max_conf`% (mặc định 50), cùng vị trí (IoU ≥ 85%) và giống nhau về ngoại hình (≥ 95%) thành một nhóm; không giới hạn cửa sổ frame. Biển dẫn đầu là biển rộng × conf lớn nhất; lưới crop chỉ hiện biển này kèm nhãn **×N**.
+
+- **Chỉ `N` lan.** Bấm `N` cho biển dẫn đầu thì các biển theo sau còn chưa duyệt cũng thành `N`, ghi `fp_pos:<id biển dẫn đầu>` ở cột `reason`; `Z` hoàn tác cả nhóm. Bấm `Y`, `F` hay `U` thì biển theo sau quay lại lưới để duyệt riêng (biển thật nằm yên là việc của "Gom biển đứng yên").
+- Biển đã là biển theo sau của "Gom biển đứng yên" không vào nhóm này; biển đã chấm riêng không bị ghi đè.
+- **Rủi ro:** trên video thử, khoảng 95% biển theo sau của biển dẫn đầu bị loại cũng là biển giả (mẫu nhỏ, 20 đến 40 cặp), chưa đạt 98%. Sau khi duyệt xong, lọc `fp_pos` trong `review_<user>.csv` và xem lại 5 đến 10% mẫu để đo tỷ lệ loại nhầm.
 
 ### Vẽ lại box nhanh hơn
 

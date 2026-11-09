@@ -7,7 +7,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from . import dedupe, refine, settings, still
+from . import dedupe, fpgroup, refine, settings, still
 from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, manual_id, plate_id, read_csv, vehicle_id)
 from .export import exclude_from_test, export_dataset, frame_outcome, yolo_lines
 from .scoring import plate_flags, uncovered_vehicles
@@ -44,6 +44,7 @@ class Session:
         self.store = ReviewStore(self.work / f"review_{user}.csv", user)
         self._flags, self._img = {}, {}
         self.settings, self._hidden_base, self._exact, self._still = settings.load(user), None, None, None
+        self._fpg = self._fpg_by_lead = None
 
     # ---- gom frame trùng ----
     def _eligible(self):
@@ -75,7 +76,7 @@ class Session:
         tmp = (self.work / "workspace.json").with_suffix(".tmp")
         tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.work / "workspace.json")
-        self._hidden_base = self._still = None
+        self._hidden_base = self._still = self._fpg = None
 
     def _plan_hidden(self, dcfg):
         """{sid: lý do}: ảnh trùng hoàn toàn (nếu đã chọn bỏ) rồi mới gom theo cấu hình, để đại diện không bị ẩn cùng nhóm trùng."""
@@ -101,9 +102,11 @@ class Session:
         return {s: why for s, why in base.items() if s not in touched}
 
     def set_settings(self, cfg):
-        self.settings, self._hidden_base, self._still = settings.clean(cfg), None, None
+        self.settings, self._hidden_base, self._still, self._fpg = settings.clean(cfg), None, None, None
         if self.settings["still"]["on"]:
             self.sync_still()
+        if self.settings["fpg"]["on"]:
+            self.sync_fpg()
 
     def dedupe_preview(self, dcfg):
         """Số frame giữ/ẩn nếu áp cấu hình gom `dcfg` (không áp dụng thật), kèm theo từng video."""
@@ -140,6 +143,54 @@ class Session:
         cfg = settings.clean({"still": scfg})["still"]
         m = self._still_plan(cfg, self._plan_hidden(settings.clean({"dedupe": dcfg})["dedupe"]) if dcfg else None)
         return {"followers": len(m), "leaders": len(set(m.values())), "plates": sum(len(self.det[s]["plates"]) for s in self._eligible())}
+
+    # ---- gom biển giả theo vị trí: loại biển dẫn đầu thì các biển giống nó ở cùng chỗ cũng bị loại; chỉ N lan, Y/F/U thì biển theo sau quay lại lưới ----
+    def _fpg_plan(self, cfg, base=None):
+        base = self._base() if base is None else base
+        sids = [s for s in self._eligible() if s not in base]
+        return fpgroup.plan(sids, self.manifest, self.det, cfg, self._frame_img, skip=set(self.still_map()))
+
+    def fpg_map(self):
+        """{id biển theo sau: id biển dẫn đầu}; rỗng khi tắt."""
+        cfg = self.settings["fpg"]
+        if not cfg["on"]:
+            return {}
+        if self._fpg is None:
+            self._fpg = self._fpg_plan(cfg)
+            self._fpg_by_lead = {}
+            for f, lead in self._fpg.items():
+                self._fpg_by_lead.setdefault(lead, []).append(f)
+            self.sync_fpg()
+        return self._fpg
+
+    def fpg_preview(self, fcfg, dcfg=None):
+        cfg = settings.clean({"fpg": fcfg})["fpg"]
+        m = self._fpg_plan(cfg, self._plan_hidden(settings.clean({"dedupe": dcfg})["dedupe"]) if dcfg else None)
+        return {"followers": len(m), "leaders": len(set(m.values())), "plates": sum(len(self.det[s]["plates"]) for s in self._eligible())}
+
+    def _fpg_changes(self, leader):
+        """Các biển theo sau còn chưa duyệt của `leader` bị loại cùng, kèm biển đứng yên theo sau chúng."""
+        out = []
+        self.fpg_map()
+        for f in (self._fpg_by_lead or {}).get(leader, []):
+            if self.store.status("plate", f) != "pending":
+                continue
+            out.append(("plate", f, {"sample_id": self._sid_of(f), "status": "false_positive", "reason": f"fp_pos:{leader}"}))
+            out += self._follow_changes(f, "false_positive")
+        return out
+
+    def sync_fpg(self):
+        """Đưa quyết định loại của biển dẫn đầu xuống biển theo sau còn chưa duyệt (vừa bật gom, hoặc nạp lại)."""
+        if not self.settings["fpg"]["on"]:
+            return 0
+        self.fpg_map()
+        ch = []
+        for lead in sorted(self._fpg_by_lead or {}):
+            if self.store.status("plate", lead) == "false_positive":
+                ch += self._fpg_changes(lead)
+        if ch:
+            self.store.apply(ch, "fpg_sync")
+        return len(ch)
 
     def _orig_bbox(self, pid):
         return self.det[self._sid_of(pid)]["plates"][int(pid.rsplit("_p", 1)[1])]["bbox"]
@@ -199,13 +250,19 @@ class Session:
                 out.append({"id": pid, "bbox": bbox, "orig_bbox": p["bbox"], "redrawn": redrawn, "conf": p.get("conf"),
                             "n_chars": p.get("n_chars"), "track_id": p.get("track_id"),
                             "status": self.store.status("plate", pid), "score": score, "flags": fl, "source": "auto",
-                            "still": self.still_map().get(pid, "")})
+                            "still": self.still_map().get(pid, ""), "fpg": self._fpg_wait(pid),
+                            "fpg_n": len((self._fpg_by_lead or {}).get(pid, [])) if self.fpg_map() else 0})
         for r in self.store.by_sample(sid, "plate"):
             if r["source"] in ("manual", "suggestion"):
                 out.append({"id": r["id"], "bbox": [float(r[k]) for k in ("x1", "y1", "x2", "y2")], "conf": None,
                             "n_chars": None, "track_id": None, "status": r["status"] or "keep", "score": 0,
                             "flags": [], "source": r["source"]})
         return out
+
+    def _fpg_wait(self, pid):
+        """Biển dẫn đầu nếu `pid` là biển theo sau và biển dẫn đầu còn chưa chốt (biển theo sau chờ); rỗng nếu không."""
+        lead = self.fpg_map().get(pid, "")
+        return lead if lead and self.store.status("plate", lead) == "pending" else ""
 
     def _auto_done(self, sid, plates=None):
         """Frame có biển và mọi biển đã chốt Y, N hoặc E: coi như đã duyệt."""
@@ -259,7 +316,7 @@ class Session:
             if self.blind(sid) or sid in hid:
                 continue
             for p in self.plates(sid):
-                if p["source"] != "auto" or (p["still"] and p["status"] == "pending"):      # biển theo sau chờ biển dẫn đầu
+                if p["source"] != "auto" or ((p["still"] or p["fpg"]) and p["status"] == "pending"):      # biển theo sau chờ biển dẫn đầu
                     continue
                 st = p["status"]
                 if mode == "pending" and st != "pending" or mode == "done" and st == "pending" or status and st != status:
@@ -313,6 +370,9 @@ class Session:
                 row = self.store.get("plate", i)
                 box = [float(row[k]) for k in ("x1", "y1", "x2", "y2")] if row and row["source"] == "redrawn" and row["x1"] != "" else None
                 ch += self._follow_changes(i, status, box)
+        if status == "false_positive":
+            for i in ids:
+                ch += self._fpg_changes(i)
         self.store.apply(ch, "plate")
 
     def set_vehicle(self, vid, reason):
@@ -652,9 +712,10 @@ class Session:
             pl = self.plates(sid)
             if not self.blind(sid):
                 for p in pl:
-                    if p["source"] == "auto" and not (p["still"] and p["status"] == "pending"):
+                    if p["source"] == "auto" and not ((p["still"] or p["fpg"]) and p["status"] == "pending"):
                         counts[p["status"]] = counts.get(p["status"], 0) + 1
             k = self.frame_state(sid, pl)[0] or "todo"
             frames[k] = frames.get(k, 0) + 1
         return {"plates": counts, "frames": frames, "unsure_open": len(self.unsure_queue()), "user": self.user,
-                "hidden": len(hid), "still": sum(1 for f in self.still_map() if self.store.status("plate", f) == "pending")}
+                "hidden": len(hid), "still": sum(1 for f in self.still_map() if self.store.status("plate", f) == "pending"),
+                "fpg": sum(1 for f in self.fpg_map() if self._fpg_wait(f) and self.store.status("plate", f) == "pending")}
