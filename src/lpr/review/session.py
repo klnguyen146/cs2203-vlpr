@@ -7,12 +7,14 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from . import dedupe, refine, settings, still
 from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, manual_id, plate_id, read_csv, vehicle_id)
 from .export import exclude_from_test, export_dataset, frame_outcome, yolo_lines
 from .scoring import plate_flags, uncovered_vehicles
 from .store import ReviewStore
 
 ACTIVE = ("pending", "keep", "needs_fix", "unsure", "ambiguous")
+PROPAGATE = ("keep", "false_positive", "ambiguous")     # trạng thái cuối mới lan sang biển theo sau; F/U còn chờ xử lý nên không lan
 
 
 class Session:
@@ -41,6 +43,131 @@ class Session:
         self.suggestions = json.loads(sug.read_text(encoding="utf-8")) if sug.exists() else {}
         self.store = ReviewStore(self.work / f"review_{user}.csv", user)
         self._flags, self._img = {}, {}
+        self.settings, self._hidden_base, self._exact, self._still = settings.load(user), None, None, None
+
+    # ---- gom frame trùng ----
+    def _eligible(self):
+        """Chỉ ẩn frame chính; frame hiệu chuẩn và không thiên lệch phải giữ nguyên để hai người gán giống nhau."""
+        return [s for s in self.samples() if self.role[s] == "primary" and not self.blind(s)]
+
+    def _ws_info(self):
+        f = self.work / "workspace.json"
+        try:
+            return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        except (OSError, ValueError):
+            return {}
+
+    def exact_info(self):
+        """Các nhóm frame có file ảnh giống hệt nhau (tính một lần, cache hash trong thư mục kết quả)."""
+        if self._exact is None:
+            self._exact = dedupe.exact_groups(self._eligible(), self.manifest, self.image_path, self.work / "exact_cache.json")
+        return self._exact
+
+    def exact_state(self):
+        g = self.exact_info()
+        return {"groups": len(g), "extra": sum(len(x) - 1 for x in g), "decision": self._ws_info().get("exact_dups", ""),
+                "examples": [x[:4] for x in g[:3]]}
+
+    def set_exact(self, decision):
+        assert decision in ("drop", "keep"), decision
+        info = self._ws_info()
+        info["exact_dups"] = decision
+        tmp = (self.work / "workspace.json").with_suffix(".tmp")
+        tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
+        os.replace(tmp, self.work / "workspace.json")
+        self._hidden_base = self._still = None
+
+    def _plan_hidden(self, dcfg):
+        """{sid: lý do}: ảnh trùng hoàn toàn (nếu đã chọn bỏ) rồi mới gom theo cấu hình, để đại diện không bị ẩn cùng nhóm trùng."""
+        base = {}
+        if self._ws_info().get("exact_dups") == "drop":
+            for g in self.exact_info():
+                base.update({s: "ảnh trùng hoàn toàn" for s in g[1:]})
+        rest = [s for s in self._eligible() if s not in base]
+        base.update(dedupe.plan(rest, self.manifest, self.det, dcfg, self.image_path, self.work / "phash_cache.json"))
+        return base
+
+    def _base(self):
+        if self._hidden_base is None:
+            self._hidden_base = self._plan_hidden(self.settings["dedupe"])
+        return self._hidden_base
+
+    def hidden(self):
+        """{sid: lý do} frame đang bị ẩn khỏi hàng đợi. Frame đã có quyết định nào đó luôn hiện lại."""
+        base = self._base()
+        if not base:
+            return {}
+        touched = {r["sample_id"] for r in self.store.rows.values()}
+        return {s: why for s, why in base.items() if s not in touched}
+
+    def set_settings(self, cfg):
+        self.settings, self._hidden_base, self._still = settings.clean(cfg), None, None
+        if self.settings["still"]["on"]:
+            self.sync_still()
+
+    def dedupe_preview(self, dcfg):
+        """Số frame giữ/ẩn nếu áp cấu hình gom `dcfg` (không áp dụng thật), kèm theo từng video."""
+        cfg = settings.clean({"dedupe": dcfg})["dedupe"]
+        base = self._plan_hidden(cfg)
+        per = {}
+        for s in self.samples():
+            if self.role[s] != "primary":
+                continue
+            v = per.setdefault(self.manifest[s]["video_id"], {"video": self.manifest[s]["video_id"], "total": 0, "hidden": 0})
+            v["total"] += 1
+            v["hidden"] += s in base
+        total = sum(v["total"] for v in per.values())
+        return {"total": total, "hidden": len(base), "kept": total - len(base), "videos": sorted(per.values(), key=lambda v: v["video"])}
+
+    # ---- gom biển đứng yên: duyệt biển dẫn đầu, các biển theo sau nhận cùng quyết định ----
+    def _still_plan(self, cfg, base=None):
+        base = self._base() if base is None else base
+        sids = [s for s in self._eligible() if s not in base]
+        return still.plan(sids, self.manifest, self.det, cfg, self._frame_img)
+
+    def still_map(self):
+        """{id biển theo sau: id biển dẫn đầu}; rỗng khi tắt."""
+        cfg = self.settings["still"]
+        if not cfg["on"]:
+            return {}
+        if self._still is None:
+            self._still = self._still_plan(cfg)
+            self.sync_still()       # biển dẫn đầu đã chốt từ trước (nạp lại, hoặc vừa bật gom): đưa quyết định xuống biển theo sau
+        return self._still
+
+    def still_preview(self, scfg, dcfg=None):
+        """Số biển theo sau nếu áp `scfg`; `dcfg` là cấu hình gom frame chưa lưu (biển trong frame đã ẩn không cần gom)."""
+        cfg = settings.clean({"still": scfg})["still"]
+        m = self._still_plan(cfg, self._plan_hidden(settings.clean({"dedupe": dcfg})["dedupe"]) if dcfg else None)
+        return {"followers": len(m), "leaders": len(set(m.values())), "plates": sum(len(self.det[s]["plates"]) for s in self._eligible())}
+
+    def _orig_bbox(self, pid):
+        return self.det[self._sid_of(pid)]["plates"][int(pid.rsplit("_p", 1)[1])]["bbox"]
+
+    def _follow_changes(self, leader, status, bbox=None):
+        """Thay đổi cho các biển theo sau còn chưa duyệt của `leader`: cùng trạng thái, và cùng box nếu leader được vẽ lại."""
+        out = []
+        for f, lead in self.still_map().items():
+            if lead != leader or self.store.status("plate", f) != "pending":
+                continue
+            row = {"sample_id": self._sid_of(f), "status": status, "reason": f"same_pos:{leader}"}
+            if bbox:
+                row.update(source="redrawn", x1=bbox[0], y1=bbox[1], x2=bbox[2], y2=bbox[3],
+                           note="orig=" + ",".join(str(round(v)) for v in self._orig_bbox(f)))
+            out.append(("plate", f, row))
+        return out
+
+    def sync_still(self):
+        """Đưa quyết định của biển dẫn đầu đã chốt xuống các biển theo sau còn chưa duyệt (khi vừa bật gom, hoặc nạp lại)."""
+        ch = []
+        for lead in sorted(set(self.still_map().values())):
+            row = self.store.get("plate", lead)
+            if row and row["status"] in PROPAGATE:
+                box = [float(row[k]) for k in ("x1", "y1", "x2", "y2")] if row["source"] == "redrawn" and row["x1"] != "" else None
+                ch += self._follow_changes(lead, row["status"], box)
+        if ch:
+            self.store.apply(ch, "still_sync")
+        return len(ch)
 
     def image_path(self, sid):
         m = self.manifest[sid]
@@ -71,7 +198,8 @@ class Session:
                     bbox, redrawn = [float(row[k]) for k in ("x1", "y1", "x2", "y2")], True
                 out.append({"id": pid, "bbox": bbox, "orig_bbox": p["bbox"], "redrawn": redrawn, "conf": p.get("conf"),
                             "n_chars": p.get("n_chars"), "track_id": p.get("track_id"),
-                            "status": self.store.status("plate", pid), "score": score, "flags": fl, "source": "auto"})
+                            "status": self.store.status("plate", pid), "score": score, "flags": fl, "source": "auto",
+                            "still": self.still_map().get(pid, "")})
         for r in self.store.by_sample(sid, "plate"):
             if r["source"] in ("manual", "suggestion"):
                 out.append({"id": r["id"], "bbox": [float(r[k]) for k in ("x1", "y1", "x2", "y2")], "conf": None,
@@ -109,12 +237,12 @@ class Session:
 
     def grid(self, page, size, order, mode="pending", status=""):
         """mode: pending (chưa duyệt) | done (đã có quyết định) | all; status lọc thêm theo một trạng thái."""
-        items = []
+        items, hid = [], self.hidden()
         for sid in self.samples():
-            if self.blind(sid):
+            if self.blind(sid) or sid in hid:
                 continue
             for p in self.plates(sid):
-                if p["source"] != "auto":
+                if p["source"] != "auto" or (p["still"] and p["status"] == "pending"):      # biển theo sau chờ biển dẫn đầu
                     continue
                 st = p["status"]
                 if mode == "pending" and st != "pending" or mode == "done" and st == "pending" or status and st != status:
@@ -122,6 +250,23 @@ class Session:
                 items.append({**p, "sample_id": sid})
         items.sort(key=lambda p: (p["score"], -(p["conf"] or 0)), reverse=(order == "desc"))
         return {"total": len(items), "items": items[page * size:(page + 1) * size]}
+
+    def fix_queue(self):
+        """Mọi biển đang ở trạng thái Cần sửa (F), theo thứ tự frame, để vẽ lại liền mạch."""
+        out = []
+        for sid in self.samples():
+            for p in self.plates(sid):
+                if p["status"] == "needs_fix":
+                    out.append({"id": p["id"], "sample_id": sid, "bbox": p["bbox"]})
+        return out
+
+    def suggest_box(self, pid):
+        """Box gợi ý bằng OpenCV cho biển `pid` (None nếu không tìm được)."""
+        sid = self._sid_of(pid)
+        p = next((p for p in self.plates(sid) if p["id"] == pid), None)
+        if p is None:
+            raise ValueError("Không thấy biển này.")
+        return {"bbox": refine.refine_box(self._frame_img(sid), p["bbox"]), "old": p["bbox"]}
 
     def unsure_queue(self):
         return [r["id"] for r in sorted(self.store.rows.values(), key=lambda r: r["id"])
@@ -145,7 +290,13 @@ class Session:
     # ---- hành động ----
     def set_plates(self, ids, status):
         assert status in PLATE_STATUSES, status
-        self.store.apply([("plate", i, {"sample_id": self._sid_of(i), "status": status}) for i in ids], "plate")
+        ch = [("plate", i, {"sample_id": self._sid_of(i), "status": status}) for i in ids]
+        if status in PROPAGATE:
+            for i in ids:
+                row = self.store.get("plate", i)
+                box = [float(row[k]) for k in ("x1", "y1", "x2", "y2")] if row and row["source"] == "redrawn" and row["x1"] != "" else None
+                ch += self._follow_changes(i, status, box)
+        self.store.apply(ch, "plate")
 
     def set_vehicle(self, vid, reason):
         assert reason in VEHICLE_REASONS + ("",), reason
@@ -182,7 +333,7 @@ class Session:
             old = self.store.get("plate", pid)
             if not (old and old["note"]):       # chỉ ghi box gốc của detector một lần
                 row["note"] = "orig=" + ",".join(str(round(v)) for v in cur["orig_bbox"])
-        self.store.apply([("plate", pid, row)], "redraw")
+        self.store.apply([("plate", pid, row)] + self._follow_changes(pid, "keep", [x1, y1, x2, y2]), "redraw")
         return [x1, y1, x2, y2]
 
     def delete_plate(self, pid):
@@ -336,7 +487,7 @@ class Session:
 
     def frames_summary(self):
         """Mỗi frame của người này: trạng thái frame và số biển theo trạng thái (cho hàng đợi và trang Đã xử lý)."""
-        out = []
+        out, hid = [], self.hidden()
         for sid in self.samples():
             fr = self.store.get("frame", sid)
             c = {}
@@ -344,7 +495,7 @@ class Session:
                 c[p["status"]] = c.get(p["status"], 0) + 1
             out.append({"sample_id": sid, "camera": self.manifest[sid]["camera"], "role": self.role[sid],
                         "blind": self.blind(sid), "status": fr["status"] if fr else "", "reason": fr["reason"] if fr else "",
-                        "ts": fr["ts"] if fr else "", "counts": c})
+                        "ts": fr["ts"] if fr else "", "counts": c, "dup": hid.get(sid, "")})
         return out
 
     def thumb_jpg(self, sid, width=360):
@@ -364,8 +515,9 @@ class Session:
         from .merge import _load
         info = _load(self.work, self.det, self.manifest, list(self.store.rows.values()))
         items, skipped, waiting, near = [], {}, 0, []
+        hid = self.hidden()
         for sid, i in sorted(info.items()):
-            if self.role.get(sid) != "primary":
+            if self.role.get(sid) != "primary" or sid in hid:
                 continue
             m = self.manifest[sid]
             why = frame_outcome(i)
@@ -382,7 +534,7 @@ class Session:
         res["skipped"] = skipped
         res["waiting_keep"] = waiting
         res["closest"] = [{"sample_id": sid, "remaining": n, "kept": k} for n, sid, k in sorted(near)[:3]]    # frame gần xong nhất
-        res["frames_total"] = len(self.samples())
+        res["frames_total"] = len(self.samples()) - len(hid)
         return res
 
     def dataset_status(self):
@@ -393,7 +545,8 @@ class Session:
         imgs = {p.stem: p for p in (out / "images").glob("*") if p.is_file()} if (out / "images").exists() else {}
         labs = {p.stem: p for p in (out / "labels").glob("*.txt")} if (out / "labels").exists() else {}
         has_plate = {r["sample_id"] for r in self.store.rows.values() if r["kind"] == "plate"}
-        primary = [sid for sid in self.samples() if self.role.get(sid) == "primary"]
+        hid = self.hidden()
+        primary = [sid for sid in self.samples() if self.role.get(sid) == "primary" and sid not in hid]
         exported, need_save, not_eligible, stale, untouched = [], [], [], [], []
         for sid in primary:
             m = self.manifest[sid]
@@ -421,16 +574,16 @@ class Session:
                 exported.append(base)
         known = set(self.manifest)
         stale += [{"sample_id": sid, "camera": ""} for sid in sorted(set(imgs) | set(labs)) if sid not in known]   # file lạ không thuộc manifest
-        return {"dataset_dir": str(out), "frames_total": len(primary), "untouched": untouched, "exported": exported,
-                "need_save": need_save, "not_eligible": not_eligible, "stale": stale}
+        return {"dataset_dir": str(out), "frames_total": len(primary), "hidden": len(hid), "untouched": untouched,
+                "exported": exported, "need_save": need_save, "not_eligible": not_eligible, "stale": stale}
 
     def video_progress(self):
         """Tiến độ theo từng video đang nạp: số crop đã chốt (Y/N), còn lại, và số frame đủ điều kiện vào dataset."""
         from .merge import _load
         info = _load(self.work, self.det, self.manifest, list(self.store.rows.values()))
-        out = {}
+        out, hid = {}, self.hidden()
         for sid in self.samples():
-            if self.role.get(sid) != "primary":
+            if self.role.get(sid) != "primary" or sid in hid:
                 continue
             v = out.setdefault(self.manifest[sid]["video_id"], {"frames": 0, "plates": 0, "done": 0, "fix": 0, "unsure": 0,
                                                                   "pending": 0, "ready": 0})
@@ -471,15 +624,18 @@ class Session:
                 "done": not c.get("pending") and not pr["unsure_open"]}
 
     def progress(self):
-        counts = {}
+        counts, hid = {}, self.hidden()
         for sid in self.samples():
-            if not self.blind(sid):
+            if not self.blind(sid) and sid not in hid:
                 for p in self.plates(sid):
-                    if p["source"] == "auto":
+                    if p["source"] == "auto" and not (p["still"] and p["status"] == "pending"):
                         counts[p["status"]] = counts.get(p["status"], 0) + 1
         frames = {}
         for sid in self.samples():
+            if sid in hid:
+                continue
             fr = self.store.get("frame", sid)
             k = fr["status"] if fr else "todo"
             frames[k] = frames.get(k, 0) + 1
-        return {"plates": counts, "frames": frames, "unsure_open": len(self.unsure_queue()), "user": self.user}
+        return {"plates": counts, "frames": frames, "unsure_open": len(self.unsure_queue()), "user": self.user,
+                "hidden": len(hid), "still": sum(1 for f in self.still_map() if self.store.status("plate", f) == "pending")}
