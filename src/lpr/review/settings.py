@@ -1,4 +1,4 @@
-"""Cấu hình duyệt nhanh của từng người (gom frame trùng, vẽ lại box), lưu ở thư mục output dùng chung cho mọi bộ dữ liệu."""
+"""Cấu hình duyệt nhanh của từng người (gom frame trùng, gom biển đứng yên, gom biển giả, vẽ lại box), lưu ở thư mục output dùng chung cho mọi bộ dữ liệu."""
 import copy
 import json
 
@@ -9,10 +9,12 @@ DEDUPE_MODES = ("off", "track", "phash", "gap")
 DEFAULTS = {
     "dedupe": {"mode": "off", "per_track": 1, "min_gap": 10, "min_quality": 50, "phash_dist": 10, "gap_n": 5},
     "still": {"on": False, "window": 30, "iou": 85, "sim": 90},
+    "fpg": {"on": False, "iou": 85, "sim": 95, "max_conf": 50},
     "redraw": {"handles": True, "suggest": True, "auto_next": True, "step": 1, "big_step": 5},
 }
 RANGES = {("dedupe", "per_track"): (1, 10), ("dedupe", "min_gap"): (0, 500), ("dedupe", "min_quality"): (0, 100), ("dedupe", "phash_dist"): (0, 128),
-          ("dedupe", "gap_n"): (1, 500), ("still", "window"): (1, 500), ("still", "iou"): (50, 100), ("still", "sim"): (0, 100), ("redraw", "step"): (1, 20), ("redraw", "big_step"): (2, 100)}
+          ("dedupe", "gap_n"): (1, 500), ("still", "window"): (1, 500), ("still", "iou"): (50, 100), ("still", "sim"): (0, 100), ("fpg", "iou"): (50, 100), ("fpg", "sim"): (0, 100), ("fpg", "max_conf"): (1, 100),
+          ("redraw", "step"): (1, 20), ("redraw", "big_step"): (2, 100)}
 
 
 def path(user):

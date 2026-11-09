@@ -124,6 +124,9 @@ def make_handler(H_):
                     if p == "/api/still-preview":
                         return self._send(S.still_preview({k: int(v) for k, v in q.items() if not k.startswith("d_")},
                                                            {k[2:]: (v if k == "d_mode" else int(v)) for k, v in q.items() if k.startswith("d_")} or None))
+                    if p == "/api/fpg-preview":
+                        return self._send(S.fpg_preview({k: int(v) for k, v in q.items() if not k.startswith("d_")},
+                                                         {k[2:]: (v if k == "d_mode" else int(v)) for k, v in q.items() if k.startswith("d_")} or None))
                     if p == "/api/exact-dups":
                         return self._send(S.exact_state())
                     if p == "/api/fixqueue":
