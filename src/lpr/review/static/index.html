@@ -479,7 +479,7 @@ const tmName=(u,pl)=>{const n=((pl||(TM.d&&TM.d.plan)||{}).names||{})[u];return 
 const TST={none:['Chưa nạp','#6e7681',1],todo:['Chưa xử lý','#8b949e',0],wip:['Đang xử lý','#d29922',0],done:['Đã xong','#3fb950',0]};
 function tmCell(v,owner){if(!v)return owner?'<span class="hint" style="margin:0">chưa nạp</span>':'<span class="hint" style="margin:0">—</span>';
  const t=v.plates,d=v.done,p=t?Math.round(100*d/t):0,dn=tmDone(v);
- return `<div class="tpg ${dn?'dn':''}"><div class="mb"><i style="width:${p}%"></i></div><div class="n">${d}/${t} <span>${p}%${v.fix?' · F '+v.fix:''}${v.unsure?' · ? '+v.unsure:''}</span></div></div>`}
+ return `<div class="tpg ${dn?'dn':''}"><div class="mb"><i style="width:${p}%"></i></div><div class="n">${d}/${t} <span>${p}%${v.frames?' · '+v.ready+'/'+v.frames+' frame':''}${v.fix?' · F '+v.fix:''}${v.unsure?' · ? '+v.unsure:''}</span></div></div>`}
 function tmRows(){const d=TM.d,pl=d.plan,users=pl.users,now=Date.now()/1000,base=Math.min(...Object.values(pl.videos).map(v=>v.added||now),now);
  return Object.keys(pl.videos).sort().map(n=>{const v=pl.videos[n],ps=users.map(u=>tmProg(u)[n]),k=ps.some(tmDone)?'done':ps.some(tmTouched)?'wip':ps.some(Boolean)?'todo':'none';
   return {n,v,k,dup:users.filter(u=>u!=v.owner&&tmTouched(tmProg(u)[n])),isNew:(v.added||0)-base>3600&&now-(v.added||0)<3*86400&&!v.manual}})}
@@ -490,10 +490,12 @@ function renderTeam(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=tmRow
   mNone?`Bạn được giao <b>${mine.length}</b> video, còn <b>${mNone}</b> video chưa nạp trên máy này. Bấm nút bên phải để tải về và nạp (hoặc dùng tab Dữ liệu nếu bạn đã có sẵn thư mục local).`:
   mDone<mine.length?`Bạn đã nạp đủ video được giao. Còn <b>${mine.length-mDone}</b> video chưa xong: vào tab <b>Lưới crop</b> để duyệt tiếp.`:'Bạn đã xong toàn bộ video được giao. Nhớ commit tiến độ để người kia thấy.';
  const cards=users.map((u,ui)=>{const own=rows.filter(r=>r.v.owner==u),pr=tmProg(u),have=u==me||d.others[u],loaded=own.filter(r=>pr[r.n]),
-   crops=loaded.reduce((a,r)=>a+pr[r.n].plates,0),done=loaded.reduce((a,r)=>a+pr[r.n].done,0),fin=own.filter(r=>tmDone(pr[r.n])).length,st=own.filter(r=>tmTouched(pr[r.n])).length,pct=crops?Math.round(100*done/crops):0;
+   crops=loaded.reduce((a,r)=>a+pr[r.n].plates,0),done=loaded.reduce((a,r)=>a+pr[r.n].done,0),fin=own.filter(r=>tmDone(pr[r.n])).length,st=own.filter(r=>tmTouched(pr[r.n])).length,pct=own.length?Math.round(100*fin/own.length):0,
+   fr=loaded.reduce((a,r)=>a+(pr[r.n].frames||0),0),rdy=loaded.reduce((a,r)=>a+(pr[r.n].ready||0),0);
   return `<div class="tmc ${u==me?'me':''}"><div class="nm"><span class="own own${ui%2}" style="cursor:default">${tmEsc(tmName(u))}</span>${u==me?' <span class="hint" style="margin:0">bạn</span>':''}</div>
-   ${have?`<div class="big2">${pct}% <small>${done}/${crops} crop đã chốt</small></div><div class="tmbar"><i style="width:${pct}%"></i></div>
-   <div class="hint" style="margin:0">${own.length} video được giao · <b style="color:var(--fg)">${fin}</b> xong · <b style="color:var(--fg)">${Math.max(0,st-fin)}</b> đang làm · ${loaded.length} đã nạp</div>
+   ${have?`<div class="big2">${pct}% <small>${fin}/${own.length} video đã xong</small></div><div class="tmbar"><i style="width:${pct}%"></i></div>
+   <div class="hint" style="margin:0"><b style="color:var(--fg)">${rdy}</b>/${fr} frame đã duyệt xong · ${done}/${crops} crop đã chốt</div>
+   <div class="hint" style="margin:0"><b style="color:var(--fg)">${Math.max(0,st-fin)}</b> video đang làm · ${loaded.length}/${own.length} đã nạp</div>
    ${u!=me&&d.others[u]?`<div class="hint" style="margin:2px 0 0">Cập nhật: ${new Date(d.others[u].ts*1000).toLocaleString()}</div>`:''}`
    :`<div class="wm" style="margin-top:6px">Chưa có tiến độ của ${tmEsc(tmName(u))}</div><div class="hint">Nhờ họ lưu, commit, push; rồi bạn <code>git pull</code> và bấm "Làm mới".</div>`}</div>`}).join('');
  const sync=`<details class="tmd" ${TM.o1||!names.length?'open':''} ontoggle="TM.o1=this.open"><summary>Đồng bộ danh sách thư mục (khi Stage 2 thêm video mới)</summary>
