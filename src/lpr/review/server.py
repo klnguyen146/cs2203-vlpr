@@ -140,7 +140,7 @@ def make_handler(H_):
                     if p == "/api/team/git":
                         return self._send(team.git_state(H_.user))
                     if p == "/api/team":
-                        return self._send(team.overview(H_.user, S.video_progress() if S else None))
+                        return self._send(team.overview(H_.user, team.progress_of(S) if S else None))
                     if p == "/api/drive-browse":
                         return self._send(drive_browse(q.get("remote"), q.get("shared") == "1"))
                     if p == "/api/rclone":
@@ -245,7 +245,7 @@ def make_handler(H_):
                     elif p == "/api/save":
                         res = S.save_check()
                         try:
-                            team.save_mine(H_.user, S.video_progress())      # ghi tiến độ vào team/ để người kia nhận qua git
+                            team.save_mine(H_.user, team.progress_of(S))      # ghi tiến độ vào team/ để người kia nhận qua git
                         except OSError:
                             pass
                         return self._send(res)

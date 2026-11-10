@@ -95,9 +95,36 @@ def from_folder(folder, user, log):
     """Nạp một thư mục (thư mục video, thư mục signature hoặc thư mục gốc Stage 2): lấy đúng các frame đã có ảnh trong
     frames/ (cùng cấp plates.json, done.json, plate_crops). Không lấy mẫu, không giới hạn số frame.
 
-    Nạp lại cùng thư mục thì giữ nguyên kết quả đã duyệt: ID frame ổn định, chỉ thêm frame mới có ảnh.
+    Thư mục chứa nhiều video (gốc Stage 2, tải nhiều thư mục từ Drive) được tách: mỗi video một thư mục kết quả riêng đặt theo tên video,
+    nên kết quả từng video độc lập và không bị trộn vào một bộ lớn. Nạp lại thì giữ nguyên kết quả đã duyệt.
     """
     root = Path(folder).expanduser()
+    if root.is_dir():
+        vids = sorted({src[0].parent.parent for src in _find_sources([root]).values()})
+        vids = [v for v in vids if v.parent == root]
+        if len(vids) > 1:
+            return _split(root, vids, user, log)
+    return _from_one(root, user, log)
+
+
+def _split(root, vids, user, log):
+    done, skipped = [], 0
+    for i, v in enumerate(vids, 1):
+        log(f"[{i}/{len(vids)}] {v.name}")
+        try:
+            done.append(_from_one(v, user, lambda m: None))
+        except ValueError as e:      # video chưa có ảnh nào trong frames/: bỏ qua, không dừng cả lô
+            skipped += 1
+            log(f"  bỏ qua: {e}")
+    if not done:
+        raise ValueError("Không video nào có ảnh trong frames/ để nạp.")
+    first = next((d for d in done if not _count_rows(OUTPUT / d["name"] / f"review_{user}.csv")), done[0])     # mở video chưa duyệt đầu tiên
+    log(f"Đã nạp {len(done)} video thành {len(done)} thư mục kết quả riêng ({sum(d['frames'] for d in done)} frame).")
+    return {**first, "frames": sum(d["frames"] for d in done), "videos": len(done), "skipped_no_image": skipped,
+            "workspaces": [d["name"] for d in done]}
+
+
+def _from_one(root, user, log):
     if not root.is_dir():
         raise ValueError(f"Không thấy thư mục: {root}")
     base = re.sub(r"[^A-Za-z0-9_.-]+", "_", root.resolve().name).strip("_")[:50] or "du_lieu"

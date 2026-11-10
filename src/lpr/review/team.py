@@ -129,6 +129,48 @@ def save_mine(user, progress):
     return videos
 
 
+def _vid_key(work, vp):
+    """Thư mục kết quả `<video>-<mã>` chứa một video: lấy tên video làm khóa để khớp kế hoạch dù frame được giải nén vào thư mục tên khác (vd Downloads)."""
+    stem = Path(work).name.rsplit("-", 1)[0]
+    return {stem: next(iter(vp.values()))} if len(vp) == 1 else vp
+
+
+def progress_of(session):
+    """Tiến độ video của phiên đang mở, khóa theo tên video trong kế hoạch."""
+    return _vid_key(session.work, session.video_progress())
+
+
+_scan_cache = {}
+
+
+def scan_outputs(user):
+    """Tiến độ của mọi thư mục kết quả trong output/ (kể cả thư mục chưa nạp trong phiên này), tính lại từ file review_<user>.csv trên đĩa
+    bằng đúng cách Session.video_progress tính. Lưu cache theo thời điểm sửa file nên chỉ thư mục có thay đổi mới tính lại."""
+    from .session import Session
+    from . import settings
+    out = {}
+    if not OUTPUT_DIR.exists():
+        return out
+    cfg = settings.path(user)
+    for w in sorted(OUTPUT_DIR.iterdir()):
+        if not (w / "detections.json").exists() or not (w / f"review_{user}.csv").exists():
+            continue
+        try:
+            sig = tuple(f.stat().st_mtime_ns if f.exists() else 0 for f in (w / f"review_{user}.csv", w / "assignments.csv", cfg))
+        except OSError:
+            continue
+        hit = _scan_cache.get(w)
+        if not hit or hit[0] != sig:
+            try:
+                vp = Session(w, user).video_progress()
+                hit = (sig, _vid_key(w, vp) if len(vp) == 1 else {})      # bỏ thư mục gộp nhiều video (cũ): đã có thư mục riêng từng video
+            except (OSError, ValueError, SystemExit):
+                continue
+            _scan_cache[w] = hit
+        out.update(hit[1])
+    return out
+
+
 def datasets(user):
     """Các thư mục dataset YOLO đã xuất của người dùng (dataset_<người>/ trong mỗi thư mục kết quả)."""
     out = []
@@ -205,6 +247,6 @@ def import_file(data, me):
 
 def overview(me, mine):
     """Dữ liệu cho tab Phân công: kế hoạch, tiến độ của mình (nếu đã nạp) và của những người đã nạp file."""
-    mine = save_mine(me, mine) if mine is not None else saved_mine(me)
+    mine = save_mine(me, {**scan_outputs(me), **(mine or {})})     # output/ trên đĩa là nguồn chính; phiên đang mở ghi đè bản quét
     return {"user": me, "plan": load_plan(), "mine": mine, "others": others(me),
             "export": export_file(me, mine)}
