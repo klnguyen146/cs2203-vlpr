@@ -5,7 +5,7 @@
  },
  "remote": "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates",
  "shared": true,
- "ts": 1794333789.822855,
+ "ts": 1794337445.573955,
  "users": [
   "A",
   "B"
@@ -794,8 +794,8 @@
   "16h30_15_9_22_0906fc6c4d": {
    "added": 1794333761.452171,
    "gone": false,
-   "manual": false,
-   "owner": "A"
+   "manual": true,
+   "owner": "B"
   },
   "16h30_15_9_22_4c506f24fb": {
    "added": 1794333789.822496,
