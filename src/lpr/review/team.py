@@ -115,9 +115,18 @@ def assign(name, owner):
     _save_plan(plan)
 
 
+def saved_mine(user):
+    """Tiến độ đã lưu của chính mình qua mọi thư mục dữ liệu đã nạp trước đây."""
+    x = _read(TEAM_DIR / f"progress_{user}.json", {})
+    return x.get("videos") if isinstance(x.get("videos"), dict) else {}
+
+
 def save_mine(user, progress):
-    """Mỗi người chỉ ghi file progress của chính mình nên git không bao giờ xung đột giữa hai người."""
-    return _write(TEAM_DIR / f"progress_{user}.json", {"user": user, "ts": time.time(), "videos": progress})
+    """Mỗi người chỉ ghi file progress của chính mình nên git không bao giờ xung đột giữa hai người.
+    Gộp vào các video đã lưu: phiên chỉ thấy thư mục đang mở, ghi đè sẽ làm mất tiến độ của các thư mục đã làm trước."""
+    videos = {**saved_mine(user), **progress}
+    _write(TEAM_DIR / f"progress_{user}.json", {"user": user, "ts": time.time(), "videos": videos})
+    return videos
 
 
 def datasets(user):
@@ -196,7 +205,6 @@ def import_file(data, me):
 
 def overview(me, mine):
     """Dữ liệu cho tab Phân công: kế hoạch, tiến độ của mình (nếu đã nạp) và của những người đã nạp file."""
-    if mine is not None:
-        save_mine(me, mine)
-    return {"user": me, "plan": load_plan(), "mine": mine or {}, "others": others(me),
-            "export": export_file(me, mine or {})}
+    mine = save_mine(me, mine) if mine is not None else saved_mine(me)
+    return {"user": me, "plan": load_plan(), "mine": mine, "others": others(me),
+            "export": export_file(me, mine)}

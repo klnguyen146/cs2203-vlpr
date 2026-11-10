@@ -161,7 +161,7 @@ Tên remote và đường dẫn trong ví dụ chỉ là minh họa. Ảnh của
 
 Giao diện có hai hàng cố định ở trên cùng:
 
-- **Hàng 1:** tên công cụ kèm nhãn `<người duyệt> · <thư mục>`; nhóm **tab duyệt** (Lưới crop, Unsure, Frame, Đã xử lý, Dataset; huy hiệu là số mục còn lại; mờ khi chưa nạp dữ liệu); nhóm **tab thiết lập** nhẹ hơn (Dữ liệu, Phân công, Cấu hình ([mục 11](#11-cấu-hình-duyệt-nhanh)), Hướng dẫn); bên phải là thanh tiến độ crop và frame, rồi nút **Lưu & kiểm tra**.
+- **Hàng 1:** tên công cụ kèm nhãn `<người duyệt> · <thư mục>`; nhóm **tab duyệt** (Lưới crop, Unsure, Frame, Đã xử lý, Dataset; huy hiệu là số mục còn lại; mờ khi chưa nạp dữ liệu); nhóm **tab thiết lập** nhẹ hơn (Dữ liệu, Phân công, Dataset YOLO, Cấu hình ([mục 11](#11-cấu-hình-duyệt-nhanh)), Hướng dẫn); bên phải là thanh tiến độ crop và frame, rồi nút **Lưu & kiểm tra**.
 - **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Chọn cả trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng`, `Gom N biển đứng yên` và `Gom N biển giả cùng vị trí` (mở Cấu hình).
 
 Trong lưới crop, một thanh duy nhất gồm số crop, số trang và phân trang (có thêm một thanh phân trang ở cuối lưới), kèm bảng phím tắt gọn chia nhóm Chốt, Xem, Chọn, Khác. Bấm **Ẩn ×** để ẩn bảng phím tắt (nút **⌨ Phím tắt** hiện lại; lựa chọn được nhớ).
@@ -226,6 +226,14 @@ Trang kiểm tra để **không bị trùng lặp hay mất frame** giữa quy�
 | **Thừa trên đĩa** | File đang nằm trong dataset nhưng frame không còn đủ điều kiện; **lần Lưu tiếp theo sẽ xóa các file này** |
 
 Bấm vào một frame để mở và chấm nốt (nút **← Về trang Dataset** quay lại). Nút **Lưu & cập nhật dataset** ghi lại ngay. Mỗi frame chỉ có một ảnh và một nhãn, đặt tên theo mã frame, nên không thể bị thêm trùng; quyết định đổi thì được ghi đè ở lần Lưu.
+
+### Phân công
+
+Tab **Phân công** chia video cho từng người và hiện tiến độ của cả nhóm. Phía trên bảng video có **bảng tổng** theo từng người và **Tổng cả nhóm**: số video xong, số frame đã duyệt xong và số crop đã chốt (Y hoặc N). Số liệu lấy từ file tiến độ của từng người (`team/progress_<user>.json`, người kia nhận qua `git pull`), tính theo mọi video có trong file chứ không chỉ video được giao. Video cả hai cùng duyệt được tính ở cả hai người và có ghi chú dưới bảng. Mỗi lần lưu, tool **gộp** tiến độ của thư mục đang mở vào các video đã có trong file (không ghi đè), nên chuyển sang thư mục khác không làm mất tiến độ các thư mục đã làm trước. Thanh lọc video có thêm nút **Xong: <tên>** cho từng người, chỉ hiện các video người đó đã chấm xong (kể cả video không được giao cho họ), kèm số lượng.
+
+### Dataset YOLO
+
+Tab **Dataset YOLO** liệt kê các thư mục `dataset_<user>/` bạn đã xuất (một thư mục cho mỗi thư mục dữ liệu đã nạp) kèm số ảnh, số file nhãn, có `data.yaml` hay không, và tổng cộng. Mỗi dòng có nút **Sao chép** đường dẫn. Dataset nằm trong `output/` nên không được commit lên git; trước khi train cần gom dataset của cả hai người về một nơi (xem [mục 6](#6-đầu-ra-và-dataset-yolo)). Danh sách này trước đây nằm trong tab Phân công và hộp nhắc commit.
 
 ### Dữ liệu
 

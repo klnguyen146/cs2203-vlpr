@@ -70,6 +70,7 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 .tmnext{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:10px 14px;border:1px solid #2b6b3a;background:#14241a;border-radius:8px}.tmnext .tx{flex:1;min-width:240px}
 .tmnext.todo{border-color:var(--fix);background:#241f12}
 .tmsum{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}
+.tmtot{width:100%;border-collapse:collapse;margin:10px 0 0;font-size:13px}.tmtot th,.tmtot td{padding:6px 10px;text-align:right;border-bottom:1px solid #2a2e35}.tmtot th:first-child,.tmtot td:first-child{text-align:left}.tmtot th{color:var(--mut);font-weight:500}.tmtot tr.all td{font-weight:600;border-top:2px solid #444}
 .tmc{flex:1;min-width:260px;border:1px solid #333;border-radius:8px;padding:12px 14px;background:#1b1e23}.tmc.me{border-color:#2b6b3a}
 .tmc .nm{font-size:14px;font-weight:600}.tmc .big2{font-size:22px;font-weight:600;margin-top:4px}.tmc .big2 small{font-size:12px;color:var(--mut);font-weight:400}
 .tmbar{height:8px;background:#2c3037;border-radius:4px;overflow:hidden;margin:8px 0 6px}.tmbar i{display:block;height:100%;background:var(--keep)}
@@ -143,6 +144,7 @@ header .al.warn{color:#e3b341;border-color:#d2992266;background:#241f12}header .
   <nav id="nav2">
    <button id="tx" onclick="tab('data')">Dữ liệu</button>
    <button id="tt" onclick="tab('team')">Phân công</button>
+   <button id="ty" onclick="tab('yolo')">Dataset YOLO</button>
    <button id="tc" onclick="tab('settings')">Cấu hình</button>
    <button id="th" onclick="tab('help')">Hướng dẫn</button>
   </nav>
@@ -174,9 +176,9 @@ async function refresh(){if(!ST.has_session)return;const c=await api('config');i
  +(c.hidden?`<button class="al" onclick="tab('settings')" title="Frame trùng đang ẩn khỏi hàng đợi. Bấm để mở Cấu hình">Ẩn ${c.hidden} frame trùng</button>`:'')
  +(c.still?`<button class="al" onclick="tab('settings')" title="Biển đứng yên chờ biển dẫn đầu rồi nhận cùng quyết định. Bấm để mở Cấu hình">Gom ${c.still} biển đứng yên</button>`:'')
  +(c.fpg?`<button class="al" onclick="tab('settings')" title="Biển giống nhau ở cùng vị trí chờ biển dẫn đầu; chỉ khi bạn bấm N cho biển dẫn đầu thì chúng bị loại cùng. Bấm để mở Cấu hình">Gom ${c.fpg} biển giả cùng vị trí</button>`:'');syncSub()}
-function tab(t){T=t;try{localStorage.setItem('lasttab',t)}catch(e){}if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,settings:loadSettings,help:loadHelp,data:loadData})[t]();refresh()}
+function tab(t){T=t;try{localStorage.setItem('lasttab',t)}catch(e){}if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,yolo:loadYolo,settings:loadSettings,help:loadHelp,data:loadData})[t]();refresh()}
 function renderOpt(){const t=T,act=(t=='frame'&&F.ctx=='done')||(t=='grid'&&G.mode=='done')?'done':(t=='frame'&&F.ctx=='ds')?'dataset':t;
- for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['c','settings'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
+ for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['y','yolo'],['c','settings'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
  const grp=(label,html)=>`<span class="grp">${label?`<span class="gl">${label}</span>`:''}${html}</span>`;
  const ord=`<select onchange="G.order=this.value;G.page=0;loadGrid()"><option value="desc" ${G.order=='desc'?'selected':''}>Đáng nghi trước</option><option value="asc" ${G.order=='asc'?'selected':''}>Chắc đúng trước</option><option value="wide" ${G.order=='wide'?'selected':''}>Box rộng nhất trước</option><option value="narrow" ${G.order=='narrow'?'selected':''}>Box nhỏ nhất trước</option></select>`;
  const nf=(C.frames.approved||0)+(C.frames.needs_fix||0)+(C.frames.rejected||0),nc=Object.entries(C.plates||{}).filter(([k])=>k!='pending').reduce((a,[,v])=>a+v,0);
@@ -486,6 +488,13 @@ function tmCell(v,owner){if(!v)return owner?'<span class="hint" style="margin:0"
 function tmRows(){const d=TM.d,pl=d.plan,users=pl.users,now=Date.now()/1000,base=Math.min(...Object.values(pl.videos).map(v=>v.added||now),now);
  return Object.keys(pl.videos).sort().map(n=>{const v=pl.videos[n],ps=users.map(u=>tmProg(u)[n]),k=ps.some(tmDone)?'done':ps.some(tmTouched)?'wip':ps.some(Boolean)?'todo':'none';
   return {n,v,k,dup:users.filter(u=>u!=v.owner&&tmTouched(tmProg(u)[n])),isNew:(v.added||0)-base>3600&&now-(v.added||0)<3*86400&&!v.manual}})}
+function tmTotals(){const d=TM.d,users=d.plan.users,seen={},rows=users.map(u=>{const pr=tmProg(u),vs=Object.entries(pr);vs.forEach(([n,v])=>{if(v.done)seen[n]=(seen[n]||0)+1});   // đếm mọi video người đó có tiến độ, không chỉ video được giao
+  const sum=k=>vs.reduce((a,[,v])=>a+(v[k]||0),0);return {u,have:u==d.user||!!d.others[u],vids:vs.length,fin:vs.filter(([,v])=>tmDone(v)).length,ready:sum('ready'),frames:sum('frames'),done:sum('done'),plates:sum('plates')}});
+ const all=rows.reduce((a,r)=>({vids:a.vids+r.vids,fin:a.fin+r.fin,ready:a.ready+r.ready,frames:a.frames+r.frames,done:a.done+r.done,plates:a.plates+r.plates}),{vids:0,fin:0,ready:0,frames:0,done:0,plates:0});
+ return {rows,all,both:Object.values(seen).filter(c=>c>1).length}}
+function tmTotalsHtml(){const t=tmTotals(),n=x=>x.toLocaleString('vi-VN'),tr=(l,r,c)=>`<tr class="${c||''}"><td>${l}</td><td>${r.have===false?'—':n(r.fin)+'/'+n(r.vids)}</td><td>${r.have===false?'—':n(r.ready)}</td><td>${r.have===false?'—':n(r.done)}</td></tr>`;
+ return `<table class="tmtot"><tr><th>Đã duyệt</th><th>Video xong</th><th>Frame</th><th>Crop đã chốt</th></tr>${t.rows.map(r=>tr(tmEsc(tmName(r.u))+(r.u==TM.d.user?' (bạn)':''),r)).join('')}${tr('Tổng cả nhóm',t.all,'all')}</table>
+ <div class="hint" style="margin:6px 0 0">Tính theo mọi video có trong file tiến độ của từng người (không chỉ video được giao); frame là frame đã duyệt xong trong số frame đang hiện; crop là biển đã chốt Y hoặc N.${t.both?` <b>${t.both} video cả hai cùng duyệt nên được tính ở cả hai người.</b>`:''}</div>`}
 function renderTeam(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=tmRows(),names=rows.map(r=>r.n);TM.rows=rows;
  const mine=rows.filter(r=>r.v.owner==me),mDone=mine.filter(r=>r.k=='done').length,mWip=mine.filter(r=>r.k=='wip').length,mNone=mine.filter(r=>!d.mine[r.n]).length;
  const rem=pl.remote||(((ST.remotes&&ST.remotes[0])||'gdrive:')+'CV_dataset/preprocessing/v4/stage2_plate_candidates');
@@ -515,7 +524,7 @@ function renderTeam(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=tmRow
  $('#main').innerHTML=`<div class="tm"><h3>Phân công theo thư mục Stage 2 <button class="mini" onclick="loadTeam()" title="Đọc lại tiến độ sau khi git pull">Làm mới</button></h3>
   <div class="hint" style="margin:0">Mỗi video được giao cho đúng một người. Chủ mặc định tính từ tên thư mục nên video mới tự được chia giống nhau trên mọi máy.</div>
   ${gitBox()}
-  ${names.length?`<div class="tmnext ${mNone||mDone<mine.length?'todo':''}"><div class="tx">${next}</div>${mNone?`<button class="big" style="width:auto;margin:0;padding:8px 16px" onclick="tmFetch()">Tải và nạp ${mNone} video của tôi</button>`:''}${ST.has_session?`<button class="mini" onclick="purgeDialog()" title="Xoá ảnh gốc của video đã verify xong để giải phóng dung lượng">Dọn video đã xong</button>`:''}</div><div class="tmsum">${cards}</div>`:`<div class="tmnext todo"><div class="tx">${next}</div></div>`}
+  ${names.length?`<div class="tmnext ${mNone||mDone<mine.length?'todo':''}"><div class="tx">${next}</div>${mNone?`<button class="big" style="width:auto;margin:0;padding:8px 16px" onclick="tmFetch()">Tải và nạp ${mNone} video của tôi</button>`:''}${ST.has_session?`<button class="mini" onclick="purgeDialog()" title="Xoá ảnh gốc của video đã verify xong để giải phóng dung lượng">Dọn video đã xong</button>`:''}</div><div class="tmsum">${cards}</div>${tmTotalsHtml()}`:`<div class="tmnext todo"><div class="tx">${next}</div></div>`}
   ${sync}
   ${names.length?`<div class="tmtool"><span class="tmf" id="tmseg"></span><input type="text" placeholder="Tìm theo tên video" value="${esc(TM.q)}" oninput="TM.q=this.value;TM.page=0;tmList()"></div>
   <pre class="log" id="tlog" style="display:none"></pre><div id="tmtab"></div>`:''}</div>`;if(names.length)tmList()}
@@ -530,9 +539,10 @@ function tmGo(p){const n=Math.max(1,Math.ceil(TM.vis/TM.size));p=Math.max(1,Math
 function tmSize(n){const first=TM.page*TM.size;TM.size=n;try{localStorage.setItem('tmsize',n)}catch(e){}TM.page=Math.floor(first/n);tmList()}
 function tmList(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=TM.rows,q=TM.q.toLowerCase();
  const F={mine:r=>r.v.owner==me,todo:r=>r.v.owner==me&&r.k!='done',other:r=>r.v.owner!=me,all:()=>true,new:r=>r.isNew,dup:r=>r.dup.length};
- const others=users.filter(u=>u!=me),oname=others.length==1?`Của ${(pl.names||{})[others[0]]||others[0]}`:'Của người khác',lab=[['mine','Của tôi'],['todo','Của tôi, chưa xong'],['other',oname],['all','Tất cả'],['new','Mới thêm'],['dup','Trùng']];
- $('#tmseg').innerHTML=lab.filter(([k])=>!(k=='new'&&!rows.some(F.new))&&!(k=='dup'&&!rows.some(F.dup))).map(([k,l])=>`<button class="${TM.f==k?'on':''}" onclick="TM.f='${k}';TM.page=0;tmList()">${l}<i>${rows.filter(F[k]).length}</i></button>`).join('');
- const vis=rows.filter(r=>F[TM.f](r)&&r.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(vis.length/TM.size));TM.page=Math.min(TM.page,np-1);const show=vis.slice(TM.page*TM.size,(TM.page+1)*TM.size),pg=tmPager(vis.length,np);TM.vis=vis.length;
+ const others=users.filter(u=>u!=me),oname=others.length==1?`Của ${(pl.names||{})[others[0]]||others[0]}`:'Của người khác',lab=[['mine','Của tôi'],['todo','Của tôi, chưa xong'],['other',oname],['all','Tất cả'],...users.map(u=>['done:'+u,'Xong: '+((pl.names||{})[u]||u)]),['new','Mới thêm'],['dup','Trùng']];
+ const FN=k=>k.startsWith('done:')?r=>tmDone(tmProg(k.slice(5))[r.n]):F[k];   // done:<người>: video người đó đã chấm xong, kể cả video không được giao cho họ
+ $('#tmseg').innerHTML=lab.filter(([k])=>!(k=='new'&&!rows.some(F.new))&&!(k=='dup'&&!rows.some(F.dup))).map(([k,l])=>`<button class="${TM.f==k?'on':''}" onclick="TM.f='${k}';TM.page=0;tmList()">${tmEsc(l)}<i>${rows.filter(FN(k)).length}</i></button>`).join('');
+ const vis=rows.filter(r=>FN(TM.f)(r)&&r.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(vis.length/TM.size));TM.page=Math.min(TM.page,np-1);const show=vis.slice(TM.page*TM.size,(TM.page+1)*TM.size),pg=tmPager(vis.length,np);TM.vis=vis.length;
  const ui=u=>users.indexOf(u)%2;
  const body=show.map(r=>{const[tx,col,ring]=TST[r.k];return `<tr><td style="white-space:nowrap"><span class="dot ${ring?'ring':''}" style="background:${col}"></span><span style="color:${col}">${tx}</span></td>
   <td class="vn">${tmEsc(r.n)}${r.isNew?'<span class="tmtag new">mới</span>':''}${r.v.gone?'<span class="tmtag gone">không còn trên Drive</span>':''}${r.dup.length?`<span class="tmtag dup" title="Người không được giao cũng đã duyệt">trùng: ${r.dup.map(u=>tmEsc(tmName(u))).join(', ')}</span>`:''}</td>
@@ -575,6 +585,10 @@ function dsBox(){if(!GIT)return '';const ds=GIT.datasets||[];
  return `<div class="card" style="margin:8px 0"><b>Dataset YOLO để train sau này</b>
   ${list}
   <div class="hint">Dataset nằm trong <code>output/</code> nên <b>không được commit lên git</b> và sẽ không đến máy người kia. Trước khi train, gom dataset của cả hai người về một nơi (ví dụ upload lên Drive), chỉ lấy các frame đã lưu và đừng chép lẫn bản cũ.</div></div>`}
+async function loadYolo(){renderOpt();$('#main').innerHTML='<div style="padding:20px;color:var(--mut)">Đang tải...</div>';await gitCheck(false);
+ const ds=(GIT&&GIT.datasets)||[],n=x=>x.toLocaleString('vi-VN'),img=ds.reduce((a,d)=>a+d.images,0),lab=ds.reduce((a,d)=>a+d.labels,0);
+ $('#main').innerHTML=`<div style="padding:16px 20px;max-width:1100px"><h3 style="margin:0 0 4px">Dataset YOLO để train <button class="mini" onclick="loadYolo()">Làm mới</button></h3>
+  ${ds.length?`<div class="hint" style="margin:0 0 6px"><b style="color:var(--fg)">${n(img)}</b> ảnh · <b style="color:var(--fg)">${n(lab)}</b> file nhãn trong <b style="color:var(--fg)">${ds.length}</b> thư mục dataset của bạn</div>`:''}${dsBox()}</div>`}
 function gitBox(){if(!GIT)return '';let out='';
  if(GIT.git&&GIT.dirty.length){const bad=/^(main|master)$/.test(GIT.branch);
   out=`<div class="card todo" style="margin:8px 0"><b class="wm">Có thay đổi tiến độ chưa commit</b>
@@ -582,7 +596,7 @@ function gitBox(){if(!GIT)return '';let out='';
   ${bad?'<div class="blk">Repo không cho push thẳng lên main: hãy chuyển sang một nhánh khác trước khi commit.</div>':''}
   ${gitCmds().map(cb).join('')}
   <div class="hint">Tool chỉ nhắc, không tự commit hay push. Sau khi push, tạo pull request để <b>merge vào main</b>. Khi đã merge, người kia chạy <code>git pull</code> rồi bấm "Làm mới" ở tab Phân công để thấy tiến độ của bạn.</div></div>`}
- return out+dsBox()}
+ return out}
 function gitPopup(){$('#ovb').innerHTML=`<b>Nhắc: commit tiến độ và merge vào main</b>${gitBox()}<div style="text-align:right;margin-top:10px"><button class="btn" onclick="$('#ov').style.display='none'">Để sau</button></div>`;$('#ov').style.display='flex'}
 async function gitNote(){await gitCheck(false);const b=gitBox();if(b&&$('#ov').style.display=='flex')$('#ovb').insertAdjacentHTML('beforeend',b)}
 
@@ -1015,7 +1029,7 @@ function setSession(has){ST.has_session=has;for(const id of ['tg','tu','tf','td'
  if(!has){$('#stat').innerHTML='';$('#alerts').innerHTML='';$('#who').textContent='Chưa nạp thư mục';$('#who').title='';syncSub()}}
 async function boot(){ST=await api('state');try{CFG=(await api('settings')).settings}catch(e){}setSession(ST.has_session);
  let lt=null;try{lt=localStorage.getItem('lasttab')}catch(e){}      // mở lại đúng tab đang làm, không bắt nạp lại dữ liệu
- tab(ST.has_session?(['grid','unsure','frame','done','dataset','team','settings','help','data'].includes(lt)?lt:'grid'):'data');
+ tab(ST.has_session?(['grid','unsure','frame','done','dataset','team','yolo','settings','help','data'].includes(lt)?lt:'grid'):'data');
  if(!ST.has_session&&ST.resume_note)toast(ST.resume_note);
  await gitCheck(true);exactPrompt()}
 boot();   // mở đầu ở tab Dữ liệu: chọn thư mục dữ liệu trước khi duyệt
