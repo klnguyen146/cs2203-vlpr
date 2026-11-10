@@ -162,7 +162,7 @@ Tên remote và đường dẫn trong ví dụ chỉ là minh họa. Ảnh của
 Giao diện có hai hàng cố định ở trên cùng:
 
 - **Hàng 1:** tên công cụ kèm nhãn `<người duyệt> · <thư mục>`; nhóm **tab duyệt** (Lưới crop, Unsure, Frame, Đã xử lý, Dataset; huy hiệu là số mục còn lại; mờ khi chưa nạp dữ liệu); nhóm **tab thiết lập** nhẹ hơn (Dữ liệu, Phân công, Cấu hình ([mục 11](#11-cấu-hình-duyệt-nhanh)), Hướng dẫn); bên phải là thanh tiến độ crop và frame, rồi nút **Lưu & kiểm tra**.
-- **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Giữ hết trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng`, `Gom N biển đứng yên` và `Gom N biển giả cùng vị trí` (mở Cấu hình).
+- **Hàng 2 (chỉ hiện khi có nội dung):** bên trái là công cụ của màn hình đang mở, chia nhóm có nhãn nhỏ (**Danh sách** Frame/Crop, **Lọc** theo trạng thái, **Sắp xếp**, hiển thị bbox, nút **Chọn cả trang**); bên phải là các **cảnh báo bấm được**: `N unsure chưa xử lý` (mở tab Unsure), `✎ Vẽ lại N biển F` (mở hàng đợi vẽ lại), `Ẩn N frame trùng`, `Gom N biển đứng yên` và `Gom N biển giả cùng vị trí` (mở Cấu hình).
 
 Trong lưới crop, một thanh duy nhất gồm số crop, số trang và phân trang (có thêm một thanh phân trang ở cuối lưới), kèm bảng phím tắt gọn chia nhóm Chốt, Xem, Chọn, Khác. Bấm **Ẩn ×** để ẩn bảng phím tắt (nút **⌨ Phím tắt** hiện lại; lựa chọn được nhớ).
 
@@ -178,7 +178,7 @@ Trong lưới crop, một thanh duy nhất gồm số crop, số trang và phân
 
 ### Lưới crop
 
-Hiện crop chưa duyệt (crop vừa chốt `Y/N/F/U` hoặc vẽ lại xong **rời khỏi lưới ngay**, crop kế dồn vào vị trí đó; trang trống thì tự nạp trang kế; `Z` đưa crop vừa chốt quay lại; xem lại crop đã chốt ở **Đã xử lý → Crop**), xếp **chắc đúng trước** (mặc định, để lướt và chấp nhận hàng loạt nhóm chắc đúng bằng `A`; đổi sang **đáng nghi trước** ở ô Thứ tự trên thanh trên cùng khi muốn soát các ca khó trước). Điểm đáng nghi tính từ các cờ như box ngoài xe, tỷ lệ cạnh lạ, quá nhỏ, trùng nhau, bị cắt ở mép, confidence thấp. Chỉ dùng để sắp thứ tự, không quyết định đúng sai.
+Hiện crop chưa duyệt (crop vừa chốt `Y/N/F/U` hoặc vẽ lại xong **rời khỏi lưới ngay**, crop kế dồn vào vị trí đó; trang trống thì tự nạp trang kế; `Z` đưa crop vừa chốt quay lại; xem lại crop đã chốt ở **Đã xử lý → Crop**), xếp **chắc đúng trước** (mặc định, để lướt rồi chọn cả trang bằng `A` và chấp nhận hàng loạt nhóm chắc đúng; đổi sang **đáng nghi trước** ở ô Thứ tự trên thanh trên cùng khi muốn soát các ca khó trước; **box rộng nhất trước** hoặc **box nhỏ nhất trước** sắp theo bề rộng bbox: với crop confidence thấp, box to thường là mảng xe mờ, trên video thử khoảng 77% crop rộng từ 40 px là biển giả nên các trang đầu gần như toàn biển giả để loại hàng loạt, còn crop nhỏ dưới 20 px khoảng 75% là biển thật). Điểm đáng nghi tính từ các cờ như box ngoài xe, tỷ lệ cạnh lạ, quá nhỏ, trùng nhau, bị cắt ở mép, confidence thấp. Chỉ dùng để sắp thứ tự, không quyết định đúng sai.
 
 - **Crop có thêm nền** quanh bbox (khoảng 25% chiều rộng mỗi bên, 37,5% chiều cao mỗi bên) để dễ nhìn; **khung xanh lá viền trắng là bbox thật** (ô "Hiện khung bbox" để tắt).
 - **`Space`** mở khung xem lớn cho crop đang chọn, có hai chế độ đổi qua lại bằng **`V`** (hoặc `Tab`, hoặc bấm nút trên khung):
@@ -188,7 +188,7 @@ Hiện crop chưa duyệt (crop vừa chốt `Y/N/F/U` hoặc vẽ lại xong **
   Trong khung xem vẫn chấm `Y/N/F/U`, vẽ lại bằng `D`, chuyển crop bằng `←/→`; chế độ đang chọn được giữ khi chuyển crop và khi mở lại. `Space` hoặc `Esc` để đóng.
 - **`V`** xem cả frame của crop đó (chuyển sang giao diện Unsure).
 - **Nhãn đỏ ×N** ở góc ô crop (khi bật **Gom biển giả cùng vị trí**, [mục 11](#11-cấu-hình-duyệt-nhanh)): biển này dẫn đầu một nhóm N biển giống nhau ở cùng vị trí; bấm `N` loại cả nhóm, `Y/F/U` thì các biển còn lại quay về lưới.
-- **`R`** chọn cả hàng (các ô được chọn phủ màu xanh dương kèm chữ ✓ đã chọn; bấm `R` lần nữa để bỏ chọn; `Y/N/F/U` sau đó áp cho mọi ô đã chọn); **`A`** giữ hết crop chưa duyệt trong trang.
+- **`R`** chọn cả hàng (các ô được chọn phủ màu xanh dương kèm chữ ✓ đã chọn; bấm `R` lần nữa để bỏ chọn; `Y/N/F/U` sau đó áp cho mọi ô đã chọn); **`A`** chỉ chọn cả trang (bấm lại để bỏ chọn), không tự chốt; sau đó bạn bấm `Y/N/F/U` để áp cho mọi ô đã chọn. Khi đã có ô được chọn, **bấm vào một ô** để bật/tắt chọn ô đó (cách nhanh: `A`, bấm bỏ chọn vài biển thật, rồi `N`); **Shift+bấm** chọn cả dải từ ô đang trỏ, **Ctrl/Cmd+bấm** bật/tắt từng ô kể cả khi chưa chọn gì.
 - **`D`** **vẽ lại box** cho crop đang chọn (dùng nhất cho crop đã đánh `F`): mở khung phóng frame quanh biển, box cũ là khung vàng nét đứt. Cách chỉnh nhanh nhất là **sửa box có sẵn** thay vì vẽ lại từ đầu (chi tiết ở [mục 11](#11-cấu-hình-duyệt-nhanh)): kéo cạnh/góc, kéo trong box để dời, phím mũi tên, hoặc bấm `S` dùng box gợi ý (cyan). **Enter** để lưu thì biển tự chuyển thành `Y` với box mới và tự sang biển `F` kế tiếp, `Esc` để hủy, `Z` hoàn tác. Box mới được dùng cho crop, nhãn YOLO và `plates_verified`; box gốc của detector lưu ở cột `note` của `review_A.csv`. Lọc crop `F` ở tab **Đã xử lý → Crop → Hiện: Cần sửa (CVAT)**. Ở tab Frame mỗi dòng biển có nút **Vẽ lại** (hoặc phím `D`).
 - **Phân trang** ở trên và dưới lưới (‹ Trước, số trang, Sau ›, ô "Đến trang") và ô **Mỗi trang** (20, 40, 60, 100, 200; mặc định 40, được nhớ). `PgUp/PgDn` vẫn dùng được.
 
@@ -239,7 +239,7 @@ Dù đã tự lưu, nút này **ghi lại, đọc ngược file trên đĩa đ�
 
 | Màn hình | Phím |
 |---|---|
-| Lưới crop | `Y` `N` `F` `U` · `Space` phóng to crop / xem cả frame · `V` xem frame ở màn hình Unsure · `R` chọn hàng · `A` giữ hết trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
+| Lưới crop | `Y` `N` `F` `U` · `Space` phóng to crop / xem cả frame · `V` xem frame ở màn hình Unsure · `R` chọn hàng · `A` chọn cả trang · `Z` hoàn tác · mũi tên · `PgUp/PgDn` |
 | Khung xem (Space) | `Y` `N` `F` `U` · `D` vẽ lại · `←/→` chuyển crop · `V`/`Tab` đổi crop phóng to và cả frame · `0` phóng vào box (chế độ cả frame) · `Space`/`Esc` đóng |
 | Vẽ lại box | Kéo cạnh/góc · mũi tên dời box (`Alt` bước lớn) · `Shift`+mũi tên đổi cỡ · `S` box gợi ý · `O` box cũ · `Z` hoàn tác · `N` loại biển khỏi hàng đợi · `Y` giữ box cũ · `Tab`/`Shift+Tab` biển kế/trước · `Enter` lưu · `Esc` hủy |
 | Unsure | `Y` `N` `F` · `E` mơ hồ · `←/→` · `0` đổi zoom · `Esc` quay lại |
