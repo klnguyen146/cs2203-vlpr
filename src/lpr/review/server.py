@@ -278,6 +278,9 @@ def make_handler(H_):
                     else:
                         folder = body.get("folder", "").strip()
                     res = workspace.from_folder(folder, H_.user, log)
+                    new = team.register([n.rsplit("-", 1)[0] for n in res.get("workspaces") or [res["name"]]])     # video mới thì giao người phụ trách
+                    if new:
+                        log("Video mới, đã giao người phụ trách: " + ", ".join(f"{n} → {o}" for n, o in sorted(new.items())))
                     log("Đang mở...")
                     H_.open(res["path"])
                     return res

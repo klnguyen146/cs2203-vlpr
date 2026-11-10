@@ -50,3 +50,6 @@ src/lpr/review/output/
 
 # tiến độ nạp tay từ file nhóm (không commit)
 team/imported/
+
+# thư mục video Stage 2 (frames, plate_crops...) lỡ đặt trong src/lpr: dữ liệu nặng, để trên Drive
+src/lpr/[0-9]*h*_*/

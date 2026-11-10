@@ -107,6 +107,20 @@ def sync(remote, shared, users, names=None, local=None):
     return {"total": len(r["dirs"]), "new": new}
 
 
+def register(names):
+    """Video vừa nạp mà chưa có trong kế hoạch (thư mục mới trên Drive) được giao ngay cho một người theo băm tên (cố định, đều ~50/50):
+    hai máy tự ra cùng người phụ trách mà không cần phối hợp, khác với chọn ngẫu nhiên mỗi máy một kết quả. Trả về {video: chủ}."""
+    plan = load_plan()
+    new = {}
+    for n in names:
+        if n not in plan["videos"] and NAME_RE.match(n):
+            plan["videos"][n] = {"owner": default_owner(n, plan["users"]), "manual": False, "added": time.time()}
+            new[n] = plan["videos"][n]["owner"]
+    if new:
+        _save_plan(plan)
+    return new
+
+
 def assign(name, owner):
     plan = load_plan()
     if name not in plan["videos"] or owner not in plan["users"]:
