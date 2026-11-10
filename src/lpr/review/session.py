@@ -322,7 +322,10 @@ class Session:
                 if mode == "pending" and st != "pending" or mode == "done" and st == "pending" or status and st != status:
                     continue
                 items.append({**p, "sample_id": sid})
-        items.sort(key=lambda p: (p["score"], -(p["conf"] or 0)), reverse=(order == "desc"))
+        if order in ("wide", "narrow"):     # box rộng trước: biển giả conf thấp thường là mảng xe to, nên các trang đầu gần như toàn biển giả
+            items.sort(key=lambda p: (p["bbox"][2] - p["bbox"][0], p["id"]), reverse=(order == "wide"))
+        else:
+            items.sort(key=lambda p: (p["score"], -(p["conf"] or 0)), reverse=(order == "desc"))
         return {"total": len(items), "items": items[page * size:(page + 1) * size]}
 
     def fix_queue(self):
