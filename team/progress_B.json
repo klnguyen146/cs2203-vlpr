@@ -1,5 +1,5 @@
 {
- "ts": 1794413214.7289898,
+ "ts": 1794422539.844068,
  "user": "B",
  "videos": {
   "12h01_24_9_22_c1f3a13d77": {
@@ -38,13 +38,31 @@
    "ready": 153,
    "unsure": 0
   },
+  "12h_13_9_22_d96cdaa958": {
+   "done": 2786,
+   "fix": 0,
+   "frames": 139,
+   "pending": 0,
+   "plates": 2786,
+   "ready": 139,
+   "unsure": 0
+  },
+  "12h_14_9_22_ff0f4e318a": {
+   "done": 2410,
+   "fix": 0,
+   "frames": 151,
+   "pending": 0,
+   "plates": 2410,
+   "ready": 151,
+   "unsure": 0
+  },
   "12h_14_9_22_ff69bb60e7": {
    "done": 425,
    "fix": 0,
    "frames": 73,
    "pending": 0,
    "plates": 425,
-   "ready": 73,
+   "ready": 59,
    "unsure": 0
   },
   "12h_18_9_22_705d4d2b4d": {
@@ -62,7 +80,7 @@
    "frames": 36,
    "pending": 0,
    "plates": 213,
-   "ready": 36,
+   "ready": 8,
    "unsure": 0
   },
   "12h_5_9_22_9b96b717b8": {
@@ -80,7 +98,7 @@
    "frames": 45,
    "pending": 0,
    "plates": 299,
-   "ready": 41,
+   "ready": 40,
    "unsure": 0
   },
   "12h_8_9_22_7f6e6a334b": {
@@ -98,14 +116,14 @@
    "frames": 61,
    "pending": 0,
    "plates": 371,
-   "ready": 59,
+   "ready": 28,
    "unsure": 0
   },
   "16h30_25_9_22_4036dec6ef": {
-   "done": 215,
+   "done": 533,
    "fix": 0,
    "frames": 80,
-   "pending": 874,
+   "pending": 556,
    "plates": 1089,
    "ready": 0,
    "unsure": 0
@@ -116,7 +134,16 @@
    "frames": 113,
    "pending": 0,
    "plates": 2148,
-   "ready": 113,
+   "ready": 112,
+   "unsure": 0
+  },
+  "16h_15_9_22_c6bc3e4417": {
+   "done": 404,
+   "fix": 0,
+   "frames": 58,
+   "pending": 0,
+   "plates": 404,
+   "ready": 48,
    "unsure": 0
   },
   "16h_5_9_22_a4fe0e422e": {
@@ -125,7 +152,16 @@
    "frames": 41,
    "pending": 0,
    "plates": 205,
-   "ready": 41,
+   "ready": 23,
+   "unsure": 0
+  },
+  "17h16_16_9_22_e422cb8578": {
+   "done": 0,
+   "fix": 0,
+   "frames": 17,
+   "pending": 98,
+   "plates": 98,
+   "ready": 0,
    "unsure": 0
   },
   "18h_14_9_22_5c6b2c6ffa": {
@@ -134,7 +170,7 @@
    "frames": 40,
    "pending": 0,
    "plates": 161,
-   "ready": 40,
+   "ready": 26,
    "unsure": 0
   },
   "29A_424_09_2022_02_17_03_52__193afffa69": {
@@ -143,7 +179,7 @@
    "frames": 31,
    "pending": 0,
    "plates": 114,
-   "ready": 26,
+   "ready": 25,
    "unsure": 0
   },
   "29A_424_09_2022_02_17_03_52__a4047e0423": {
@@ -152,7 +188,7 @@
    "frames": 27,
    "pending": 0,
    "plates": 97,
-   "ready": 20,
+   "ready": 18,
    "unsure": 0
   },
   "7h30_10_9_22_ba06b1b2bb": {
@@ -162,6 +198,15 @@
    "pending": 0,
    "plates": 1039,
    "ready": 97,
+   "unsure": 0
+  },
+  "7h30_15_9_22_558fb45239": {
+   "done": 355,
+   "fix": 0,
+   "frames": 68,
+   "pending": 0,
+   "plates": 355,
+   "ready": 56,
    "unsure": 0
   },
   "7h30_15_9_22_adcfe2938e": {
@@ -179,7 +224,16 @@
    "frames": 25,
    "pending": 0,
    "plates": 98,
-   "ready": 24,
+   "ready": 13,
+   "unsure": 0
+  },
+  "7h30_3_9_22_de08444bd7": {
+   "done": 65,
+   "fix": 0,
+   "frames": 40,
+   "pending": 0,
+   "plates": 65,
+   "ready": 17,
    "unsure": 0
   },
   "7h_36_9_9_22_e03e4ab490": {
@@ -188,7 +242,16 @@
    "frames": 73,
    "pending": 0,
    "plates": 306,
-   "ready": 61,
+   "ready": 32,
+   "unsure": 0
+  },
+  "7h_9_9_22_7be451118b": {
+   "done": 354,
+   "fix": 0,
+   "frames": 42,
+   "pending": 0,
+   "plates": 354,
+   "ready": 35,
    "unsure": 0
   },
   "QS_184_KP__Quye__t_Tha__ng___47474349c0": {
@@ -197,7 +260,7 @@
    "frames": 266,
    "pending": 0,
    "plates": 2982,
-   "ready": 247,
+   "ready": 189,
    "unsure": 0
   },
   "YTSave_to_YouTube_Media_YnJ0_5ef620f586": {
@@ -206,7 +269,7 @@
    "frames": 337,
    "pending": 0,
    "plates": 2099,
-   "ready": 337,
+   "ready": 334,
    "unsure": 0
   }
  }
