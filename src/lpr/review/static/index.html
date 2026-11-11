@@ -602,7 +602,7 @@ function gitCmds(){const nm=(TM.d&&TM.d.plan.names||{})[ST.user]||ST.user;
   `git commit -m "chore(review): update review progress for ${nm}" -m "Update ${GIT.dirty.join(', ')}: per-video counts of confirmed plates and the team plan, written by the review tool after the session. Each reviewer writes only their own progress file, so the other reviewer sees the progress after git pull without merge conflicts."`,
   'git push']}
 function dsBox(){if(!GIT)return '';const ds=GIT.datasets||[];
- const list=ds.length?ds.map(d=>`<div style="margin:6px 0">${cb(d.path.replace(/</g,'&lt;'))}<div class="hint" style="margin:0">${d.images} ảnh · ${d.labels} file nhãn · ${d.yaml?'có data.yaml':'<span class="wm">thiếu data.yaml</span>'}${d.images!=d.labels?' · <span class="wm">số ảnh và nhãn không khớp, bấm Lưu & kiểm tra lại</span>':''}</div></div>`).join('')
+ const list=ds.length?ds.map(d=>`<div style="margin:6px 0"><div class="cb"><code>${d.path.replace(/</g,'&lt;')}</code><button class="mini" data-c="${encodeURIComponent(d.path)}" onclick="copyText(this)">Sao chép</button><button class="mini" title="Mở dataset này trong tab Lọc box" data-p="${encodeURIComponent(d.path)}" onclick="fltFromDataset(decodeURIComponent(this.dataset.p))">Lọc box</button></div><div class="hint" style="margin:0">${d.images} ảnh · ${d.labels} file nhãn · ${d.yaml?'có data.yaml':'<span class="wm">thiếu data.yaml</span>'}${d.images!=d.labels?' · <span class="wm">số ảnh và nhãn không khớp, bấm Lưu & kiểm tra lại</span>':''}</div></div>`).join('')
   :'<div class="hint" style="margin:6px 0">Bạn chưa xuất dataset nào. Bấm <b>Lưu &amp; kiểm tra</b> để tạo thư mục <code>dataset_'+(ST.user||'')+'/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>) từ các frame đã chốt xong.</div>';
  return `<div class="card" style="margin:8px 0"><b>Dataset YOLO để train sau này</b>
   ${list}
@@ -640,6 +640,12 @@ async function fltLoad(fresh){if(!FLT.ds){FLT.d=null;return fltRender()}
   if(FLT.view=='one'&&!FLT.d.items.length&&FLT.d.frames_listed>0&&FLT.i>0){FLT.i=FLT.d.frames_listed-1;return fltLoad()}}   // ngưỡng đổi làm danh sách ngắn lại: lùi về frame cuối
  catch(e){FLT.d=null;FLT.msg=e.error||'Lỗi khi nạp'}
  FLT.busy=false;fltRender()}
+async function fltFromDataset(path){      // lối tắt từ tab YOLO: mở đúng dataset này trong tab Lọc box
+ if(!FLT.init){FLT.init=true;if(CFG.boxfilter)fltFromCfg(CFG.boxfilter)}
+ if(!FLT.list){try{FLT.list=(await api('flt/datasets')).items||[]}catch(e){FLT.list=[]}}
+ const it=FLT.list.find(x=>path==x.ds||path.endsWith('/'+x.ds));
+ if(!it){toast('Không thấy dataset này trong output/ để lọc');return}
+ tab('filter');fltPick(it.ds)}
 function fltPick(v){FLT.ds=v;FLT.ov={};FLT.page=0;FLT.i=0;FLT.d=null;FLT.msg='';fltLoad(true)}
 function fltTh(k,v){FLT[k]=Math.max(0,+v||0);FLT.page=0;FLT.i=0;fltLoad(false)}
 function fltOpen(n){FLT.view='one';FLT.i=n;fltLoad()}
