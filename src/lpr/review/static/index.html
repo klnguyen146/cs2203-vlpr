@@ -56,6 +56,7 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 .pg-info{margin-left:12px;color:var(--mut);font-size:12px}.pg-info input{width:58px;background:#0d0f12;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
 .pg-info select{background:#262a31;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
 #fb{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}#fb .box{background:#1f2328;border:1px solid #444;border-radius:8px;padding:14px 16px;width:min(620px,94vw);max-height:84vh;display:flex;flex-direction:column}
+#dpv{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}#dpv .box{background:#1f2328;border:1px solid #444;border-radius:8px;padding:14px 16px;width:min(900px,96vw);max-height:92vh;display:flex;flex-direction:column;gap:8px}#dpv img{max-width:100%;max-height:68vh;object-fit:contain;align-self:center;border-radius:4px;background:#111}
 #fb .list{overflow:auto;border:1px solid #333;border-radius:4px;margin:8px 0;min-height:180px;flex:1}#fb .it{padding:6px 10px;cursor:pointer;border-bottom:1px solid #2a2e35}#fb .it:hover{background:#2a2f38}
 .pathrow{display:flex;gap:6px;align-items:flex-start}.pathrow input{flex:1}.pathrow button{margin-top:3px;white-space:nowrap}
 .wst{width:100%;border-collapse:collapse;font-size:12px}.wst td,.wst th{padding:5px 8px;border-bottom:1px solid #2c3037;text-align:left}.wst th{color:var(--mut);font-weight:500}.wst tr.cur{background:#14241a}
@@ -164,7 +165,7 @@ header .al.warn{color:#e3b341;border-color:#d2992266;background:#241f12}header .
  </div>
  <div class="hrow sub empty" id="subrow"><span id="opt"></span><span class="sp"></span><span id="alerts"></span></div>
 </header>
-<div id="main"></div><div id="rd"><div class="box" id="rdb"></div></div><div id="fb" onclick="if(event.target==this)closeBrowse()"><div class="box" id="fbb"></div></div><div id="lb" onclick="if(event.target==this)closeRaw()"><div class="box" id="lbb"></div></div><div id="ov" onclick="if(event.target==this)this.style.display='none'"><div class="box" id="ovb"></div></div><div id="toast" style="position:fixed;bottom:8px;left:12px;color:#ffd866"></div>
+<div id="main"></div><div id="rd"><div class="box" id="rdb"></div></div><div id="fb" onclick="if(event.target==this)closeBrowse()"><div class="box" id="fbb"></div></div><div id="dpv" onclick="if(event.target==this)closePrev()"><div class="box" id="dpb"></div></div><div id="lb" onclick="if(event.target==this)closeRaw()"><div class="box" id="lbb"></div></div><div id="ov" onclick="if(event.target==this)this.style.display='none'"><div class="box" id="ovb"></div></div><div id="toast" style="position:fixed;bottom:8px;left:12px;color:#ffd866"></div>
 <script>
 const $=s=>document.querySelector(s), J=r=>r.json();
 const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(r.status>=400&&r.status!=409)throw j;j._code=r.status;return j});
@@ -436,7 +437,15 @@ function drawDrive(){DB.sel=new Set();
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="mini" onclick="closeBrowse()">Hủy</button><button class="mini on" id="dbp" onclick="drivePick()"></button></div>`;drawDriveList();const i=$('#dbq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 function dsBtn(){const n=DB.sel.size;$('#dbp').textContent=n?`Chọn ${n} thư mục đã tick`:'Chọn thư mục này'}
 function drawDriveList(){const sep=DB.remote.endsWith(':')?'':'/',vis=dbVisible();
- $('#dbl').innerHTML=vis.map(([d,i])=>{const f=dbInfo(d),[tx,col]=DBST[f.k];return `<div class="it" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${DB.sel.has(i)?'checked':''} onchange="dsTog(${i},this.checked)"><span style="flex:1" onclick="driveBrowse(decodeURIComponent('${encP(DB.remote+sep+d)}'))">▸ ${d.replace(/</g,'&lt;')}</span><span style="color:${col};white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:5px"></span>${tx}${f.owner?` · <b${f.mine?' style="color:#58a6ff"':''}>${tmEsc(f.owner?((DB.team.plan.names||{})[f.owner]||f.owner):'')}${f.mine?' (bạn)':''}</b>`:''}</span></div>`}).join('')||`<div class="hint" style="padding:10px">${DB.error?'Không liệt kê được: '+DB.error.replace(/</g,'&lt;'):'Không có thư mục con khớp.'}</div>`;dsBtn()}
+ $('#dbl').innerHTML=vis.map(([d,i])=>{const f=dbInfo(d),[tx,col]=DBST[f.k];return `<div class="it" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${DB.sel.has(i)?'checked':''} onchange="dsTog(${i},this.checked)"><span style="flex:1" onclick="driveBrowse(decodeURIComponent('${encP(DB.remote+sep+d)}'))">▸ ${d.replace(/</g,'&lt;')}</span><button class="mini" title="xem thử frame" onclick="dsPreview(${i})">🖼</button><span style="color:${col};white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:5px"></span>${tx}${f.owner?` · <b${f.mine?' style="color:#58a6ff"':''}>${tmEsc(f.owner?((DB.team.plan.names||{})[f.owner]||f.owner):'')}${f.mine?' (bạn)':''}</b>`:''}</span></div>`}).join('')||`<div class="hint" style="padding:10px">${DB.error?'Không liệt kê được: '+DB.error.replace(/</g,'&lt;'):'Không có thư mục con khớp.'}</div>`;dsBtn()}
+let DP={i:-1};
+function closePrev(){$('#dpv').style.display='none'}
+async function dsPreview(i,r){DP.i=i;const d=DB.dirs[i],sep=DB.remote.endsWith(':')?'':'/',rem=DB.remote+sep+d;$('#dpv').style.display='flex';
+ const H=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),head=`<b>${H(d)}</b>`,foot=(ok)=>`<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="mini" onclick="dsPreview(${i},Math.random())">Frame khác</button>${ok?`<button class="mini ${DB.sel.has(i)?'on':''}" onclick="dsTog(${i},!DB.sel.has(i));dsPreview(${i},${r===undefined?'undefined':r})">${DB.sel.has(i)?'✓ Đã tick video này':'Tick chọn video này'}</button>`:''}<button class="mini" onclick="closePrev()">Đóng</button></div>`;
+ $('#dpb').innerHTML=head+'<div class="hint" style="padding:30px;text-align:center">Đang lấy 1 frame từ Drive, chờ vài giây...</div>';
+ try{const x=await api('drive-preview?remote='+encP(rem)+($('#drs').checked?'&shared=1':'')+(r===undefined?'':'&r='+r));
+  $('#dpb').innerHTML=head+`<div class="hint">Frame ${x.index}/${x.count} · ${H(x.name)}</div><img src="${x.image}">`+foot(true)}
+ catch(e){$('#dpb').innerHTML=head+`<div class="hint" style="padding:20px">Không lấy được frame: ${H(e.error||'lỗi')}</div>`+foot(false)}}
 function dsTog(i,on){on?DB.sel.add(i):DB.sel.delete(i);dsBtn()}
 function dsAll(on){dbVisible().forEach(([d,i])=>on?DB.sel.add(i):DB.sel.delete(i));drawDriveList()}
 let DSEL=[];
@@ -1113,6 +1122,7 @@ async function resetSettings(){const r=await api('settings');SC=JSON.parse(JSON.
 const typing=()=>document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()=='s'){e.preventDefault();return saveCheck()}
  if(rdOpen()&&e.key=='Escape'){closeRedraw();return}
+ if(e.key=='Escape'&&$('#dpv').style.display=='flex'){closePrev();return}
  if(e.key=='Escape'&&$('#fb').style.display=='flex'){closeBrowse();return}
  if(e.key=='Escape'&&$('#ov').style.display=='flex'){$('#ov').style.display='none';return}
  if(typing()||e.metaKey||e.ctrlKey||$('#ov').style.display=='flex')return;

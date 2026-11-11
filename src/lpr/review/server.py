@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, urlparse
 from . import settings, team, workspace
 from . import boxfilter
 from .boxfilter import filter_dataset
-from .fetch import FetchError, Job, browse, drive_browse, fetch_folder, fetch_folders, rclone_status
+from .fetch import FetchError, Job, browse, drive_browse, drive_preview, fetch_folder, fetch_folders, rclone_status
 from .lock import LockError, acquire
 from .pick import pick_folder
 from .report import write_unsure_report
@@ -23,7 +23,7 @@ from .session import Session
 
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
-NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/rclone", "/api/workspaces", "/api/job",
+NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/drive-preview", "/api/rclone", "/api/workspaces", "/api/job",
                  "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings", "/api/dataset-filter",
                  "/api/flt/datasets", "/api/flt/frames", "/api/flt/save", "/flt-img", "/flt-thumb")
 
@@ -129,6 +129,13 @@ def make_handler(H_):
             S = self._guard(p)
             if S is None and p not in NO_SESSION_OK:
                 return
+            if p == "/api/drive-preview":       # gọi rclone vài giây: không giữ khóa phiên duyệt
+                try:
+                    return self._send(drive_preview(q.get("remote"), q.get("shared") == "1", float(q.get("r") or 0.5)))
+                except FetchError as e:
+                    return self._send({"error": str(e)}, code=400)
+                except ValueError as e:
+                    return self._send({"error": str(e)}, code=400)
             try:
                 with (S.store.lock if S else nullcontext()):
                     if p in ("/", "/index.html"):
