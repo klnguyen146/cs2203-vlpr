@@ -261,6 +261,8 @@ def import_file(data, me):
 
 def overview(me, mine):
     """Dữ liệu cho tab Phân công: kế hoạch, tiến độ của mình (nếu đã nạp) và của những người đã nạp file."""
-    mine = save_mine(me, {**scan_outputs(me), **(mine or {})})     # output/ trên đĩa là nguồn chính; phiên đang mở ghi đè bản quét
+    saved = saved_mine(me)
+    scan = {k: v for k, v in scan_outputs(me).items() if v.get("done", 0) >= saved.get(k, {}).get("done", 0)}     # output/ trên máy này có thể cũ hơn bản làm trên máy khác (qua git)
+    mine = save_mine(me, {**scan, **(mine or {})})     # phiên đang mở luôn ghi đè
     return {"user": me, "plan": load_plan(), "mine": mine, "others": others(me),
             "export": export_file(me, mine)}

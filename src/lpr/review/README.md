@@ -19,6 +19,7 @@ Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nh
 9. [Xử lý lỗi thường gặp](#9-xử-lý-lỗi-thường-gặp)
 10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
 11. [Cấu hình duyệt nhanh](#11-cấu-hình-duyệt-nhanh)
+12. [Lọc box nhỏ (tab Lọc box)](#12-lọc-box-nhỏ-tab-lọc-box)
 
 ---
 
@@ -233,7 +234,7 @@ Tab **Phân công** chia video cho từng người và hiện tiến độ của
 
 ### Dataset YOLO
 
-Tab **Dataset YOLO** liệt kê các thư mục `dataset_<user>/` bạn đã xuất (một thư mục cho mỗi thư mục dữ liệu đã nạp) kèm số ảnh, số file nhãn, có `data.yaml` hay không, và tổng cộng. Mỗi dòng có nút **Sao chép** đường dẫn. Dataset nằm trong `output/` nên không được commit lên git; trước khi train cần gom dataset của cả hai người về một nơi (xem [mục 6](#6-đầu-ra-và-dataset-yolo)). Danh sách này trước đây nằm trong tab Phân công và hộp nhắc commit.
+Tab **Dataset YOLO** liệt kê các thư mục `dataset_<user>/` bạn đã xuất (một thư mục cho mỗi thư mục dữ liệu đã nạp) kèm số ảnh, số file nhãn, có `data.yaml` hay không, và tổng cộng. Mỗi dòng có nút **Sao chép** đường dẫn. Dataset nằm trong `output/` nên không được commit lên git; trước khi train cần gom dataset của cả hai người về một nơi (xem [mục 6](#6-đầu-ra-và-dataset-yolo)). Danh sách này trước đây nằm trong tab Phân công và hộp nhắc commit. Cuối tab có thẻ **Lọc box nhỏ** (lọc nhanh toàn bộ dataset của bạn theo ngưỡng, ghi sang `dataset_<user>_filtered/`). Muốn xem lại từng frame, đổi tay và chép sang thư mục khác thì dùng tab **Lọc box**, xem [mục 12](#12-lọc-box-nhỏ-tab-lọc-box).
 
 ### Dữ liệu
 
@@ -298,6 +299,7 @@ dataset_A/
 | `fetch` | Lấy `plates.json` hoặc ảnh | `--what meta\|images`, `--from drive\|local`, `--source`, `--dest`, `--shared-with-me`, `--fallback-local` |
 | `merge` | Gộp hai người, kiểm tra, xuất dataset | `--stage2-root`, `--force` |
 | `report` | Ghi `unsure_report` | `--user A` |
+| `filter [đường dẫn...]` | Bỏ box nhỏ hơn ngưỡng khỏi `dataset_<user>/`; ghi sang `dataset_<user>_filtered/` cạnh bản gốc (hoặc `--out <thư mục>` để chép vào `<thư mục>/<video>/dataset_<user>/`), không sửa bản gốc. Không có đường dẫn thì quét mọi thư mục trong `output/`. Frame hết box bị bỏ (trừ khi `--keep-empty`) | `--min-width`, `--min-height`, `--min-area` (pixel ảnh gốc), `--min-conf` (0-1); cần ít nhất một, `--out`, `--keep-empty`, `--dry-run` |
 
 Chọn mẫu ngẫu nhiên, **không dựa vào quality**. Train/val/test chia theo video (băm tên video) để không rò rỉ. `--blind-dir` là tập không thiên lệch, lấy đều theo thời gian từ `<camera>/*.jpg`, gán không có box nháp.
 
@@ -341,6 +343,7 @@ src/lpr/review/
 ├── scoring.py           điểm đáng nghi và cờ tự động
 ├── server.py            HTTP server cục bộ và API
 ├── export.py            xuất dataset YOLO
+├── boxfilter.py         lọc box nhỏ hơn ngưỡng khỏi dataset đã xuất (lệnh filter và tab Lọc box)
 ├── fetch.py             lấy dữ liệu từ Drive (rclone) hoặc thư mục local
 ├── merge.py             gộp hai người, kiểm tra, thống kê
 ├── report.py            báo cáo unsure theo ngày
@@ -360,7 +363,7 @@ src/lpr/review/
 
 ## 11. Cấu hình duyệt nhanh
 
-Tab **Cấu hình** gom các tùy chọn giúp giảm số frame phải xem và thời gian vẽ lại box. Cấu hình lưu theo người duyệt ở `src/lpr/review/output/settings_<user>.json` và áp cho mọi thư mục dữ liệu (riêng lựa chọn ảnh trùng hoàn toàn lưu theo từng thư mục dữ liệu). Các mục: gom frame gần trùng, ảnh trùng hoàn toàn, gom biển đứng yên, gom biển giả cùng vị trí, vẽ lại box. Bấm **Lưu cấu hình** để áp dụng; **Khôi phục mặc định** đặt lại giá trị ban đầu (chưa lưu cho đến khi bấm Lưu). Không tùy chọn nào xóa hay sửa dữ liệu gốc.
+Tab **Cấu hình** gom các tùy chọn giúp giảm số frame phải xem và thời gian vẽ lại box. Cấu hình lưu theo người duyệt ở `src/lpr/review/output/settings_<user>.json` và áp cho mọi thư mục dữ liệu (riêng lựa chọn ảnh trùng hoàn toàn lưu theo từng thư mục dữ liệu). Các mục: gom frame gần trùng, ảnh trùng hoàn toàn, gom biển đứng yên, gom biển giả cùng vị trí, vẽ lại box, bỏ box nhỏ/confidence thấp (xem [mục 12.5](#125-tiêu-chí-mặc-định-trong-tab-cấu-hình)). Bấm **Lưu cấu hình** để áp dụng; **Khôi phục mặc định** đặt lại giá trị ban đầu (chưa lưu cho đến khi bấm Lưu). Không tùy chọn nào xóa hay sửa dữ liệu gốc.
 
 ### Gom frame gần trùng
 
@@ -426,3 +429,70 @@ Phần lớn biển `F` chỉ lệch vài pixel, nên hộp thoại vẽ lại (
 Nút **✎ Vẽ lại N biển F** ở thanh trên mở thẳng cả hàng đợi `F` (mọi frame), không cần mở từng crop. Bấm `D` ở một biển `F` (khi bật "Tự sang biển kế") cũng chạy tiếp hàng đợi từ biển đó.
 
 **Về box gợi ý:** đây là heuristic (ngưỡng Otsu và Canny trong vùng quanh box, chỉ nhận ứng viên có diện tích 0,6 đến 1,4 lần box cũ). Thử trên 389 biển của video mẫu, mỗi box bị làm lệch ngẫu nhiên khoảng 15 đến 20%: tìm được gợi ý cho khoảng một nửa số biển; trong số đó IoU trung bình với box gốc của detector tăng từ 0,73 lên 0,82 (140 tốt hơn, 31 xấu hơn). Đây chỉ là proxy vì box gốc là kết quả detector, không phải nhãn người; **luôn nhìn lại trước khi lưu**. Không có gợi ý thì hộp thoại bắt đầu từ box cũ.
+
+## 12. Lọc box nhỏ (tab Lọc box)
+
+Dùng khi cần bỏ các box quá nhỏ (biển ở xa, khó đọc) hoặc có confidence thấp khỏi dataset đã verify trước khi train. Tab **Lọc box** nạp lại dataset đã xuất, cho xem từng frame với box sẽ bị bỏ, rồi **sao chép** kết quả sang một thư mục mới, sẵn sàng để train YOLO. Box hiển thị trên trang được đọc từ các file nhãn YOLO trong `labels/` của dataset (không lấy từ `review_*.csv`). Dataset gốc không bao giờ bị sửa (Lưu &amp; kiểm tra xuất lại `dataset_<user>/` từ quyết định duyệt, nên lọc tại chỗ sẽ bị ghi đè). Tab chạy độc lập với phiên duyệt: không cần nạp thư mục dữ liệu trước.
+
+### 12.1 Đưa dataset vào
+
+Thêm bộ dữ liệu cần xử lý vào đường dẫn `src/lpr/review/output/` trong repo, theo cấu trúc:
+
+```text
+output/
+└── <tên video>/              thư mục gốc đặt đúng tên video, vd 12h25_9_9_22_5404a2d45a
+    └── dataset_<user>/       vd dataset_B (hoặc tên bất kỳ)
+        ├── images/           ảnh .jpg/.png
+        └── labels/           nhãn YOLO .txt cùng tên ảnh, mỗi dòng: 0 cx cy w h (chuẩn hóa 0 đến 1)
+```
+
+- Dataset do tool xuất (nút **Lưu & kiểm tra**) đã nằm sẵn đúng chỗ.
+- Dataset nhận từ người khác hoặc từ Drive: chép cả thư mục video vào `output/`. Tên thư mục video cũng là tên dùng khi sao chép sang thư mục đích.
+- Tool tìm mọi thư mục có cả `images/` và `labels/`, sâu tối đa 3 cấp dưới `output/` (kể cả bản `_filtered`). Thư mục ở nơi khác thì chép hoặc tạo symlink vào `output/`.
+- `manifest.csv` cạnh `dataset_<user>/` giúp lấy kích thước ảnh nhanh; không có thì tool đọc từ ảnh (chậm hơn). `dataset_index.csv` không bắt buộc.
+- Sau khi chép vào, bấm **Làm mới danh sách**.
+
+### 12.2 Cách làm
+
+1. Mở tab **Lọc box**, chọn dataset trong danh sách (mỗi mục kèm số file nhãn).
+2. Đặt ngưỡng, đơn vị là pixel của **ảnh gốc**: **rộng tối thiểu**, **cao tối thiểu**, **diện tích tối thiểu** (px²), **confidence tối thiểu** (%). Confidence lấy từ `detections.json` của detector Stage 2 nằm cạnh `dataset_<user>/` (cùng thư mục video): mỗi box trong `labels/` được ghép với box detector có IoU cao nhất (từ 0,3; box đã vẽ lại vẫn khớp được). Box không khớp (vẽ tay, hoặc không có `detections.json`) có confidence "?" và **luôn được giữ** khi lọc theo confidence. Box phải đạt mọi ngưỡng đã đặt mới được giữ; ngưỡng bằng 0 là không dùng. Hai biểu đồ cột cho thấy phân bố chiều rộng và confidence của box để chọn ngưỡng (cột đỏ là nhóm nằm hoàn toàn dưới ngưỡng). Tham khảo: `PLATE_MIN_WIDTH` = 12 px, `PLATE_REQUIRED_WIDTH` = 20 px ([`schema.py`](schema.py)).
+3. Xem lại có hai chế độ (nút **Lưới** / **Xem to từng frame**). **Lưới** hiện nhiều frame cùng lúc; **Xem to từng frame** hiện một frame cỡ lớn như tab Frame, kèm danh sách box bên phải (kích thước, confidence, giữ/bỏ và lý do), mỗi box trên ảnh có số thứ tự trùng với dòng `#n` trong danh sách (rê chuột vào một dòng hoặc một box để làm nổi bật cả hai, viền vàng), chuyển frame bằng nút hoặc phím `←` `→`, `Esc` về lưới; bấm "xem to" ở một ô lưới để mở đúng frame đó. Mặc định chỉ hiện frame có box dưới ngưỡng (đổi sang **mọi frame** ở ô Hiện). Khung **đỏ** sẽ bị bỏ, khung **xanh** được giữ; rê chuột vào khung để xem kích thước. Dòng tóm tắt cho biết số frame, số box, số box dưới ngưỡng và số box chọn thủ công.
+4. Muốn khác ngưỡng ở một box cụ thể thì **bấm vào khung** để đổi giữ/bỏ (nét đứt = chọn thủ công, thắng ngưỡng; bấm lại để trả về theo ngưỡng). Chọn thủ công mất khi đổi dataset hoặc bấm **Nạp lại từ đĩa**.
+5. Ở thẻ **Lưu dataset để train YOLO**: bấm **Chọn thư mục…** (hoặc gõ đường dẫn) chọn thư mục đích, rồi **Lưu dataset để train YOLO**. Xong có popup báo vị trí lưu mới, đường dẫn `data.yaml` và lệnh train mẫu (mỗi dòng có nút Sao chép).
+
+### 12.3 Kết quả
+
+Ảnh được **sao chép thật** (không hardlink) kèm nhãn đã lọc vào `<thư mục đích>/<video>/dataset_<user>/` với `images/`, `labels/`, `data.yaml`, `dataset_index.csv` (cột `n_boxes` đã cập nhật), chia theo video giống thư mục kết quả của verify. Ngoài ra tool ghi `<thư mục đích>/data.yaml` liệt kê `images/` của mọi dataset có trong thư mục đích (kể cả các lần lưu trước), nên train một lần bằng `yolo detect train data=<thư mục đích>/data.yaml model=<weights>`. `val` đang trùng `train` để YOLO chạy được; thay bằng tập val thật khi đã chia.
+
+- **Frame hết box** sau khi lọc bị bỏ khỏi dataset mới. Tick **Giữ frame hết box** nếu muốn giữ với file nhãn rỗng (YOLO coi là ảnh nền; không nên nếu biển vẫn còn trong ảnh).
+- **Áp ngưỡng cho tất cả dataset** chép mọi dataset trong `output/` một lần (hỏi xác nhận; bỏ qua chọn thủ công).
+- Thư mục đích trùng thư mục nguồn (kể cả chọn chính `output/`) bị từ chối. Nếu thư mục đích đã có cùng đường dẫn `<video>/dataset_<user>/` thì `images/` và `labels/` ở đó bị thay bằng kết quả mới, nên hãy chọn thư mục đích trống hoặc riêng.
+- Dòng kết quả cho biết số dataset đã chép, box và frame trước/sau.
+
+### 12.4 Dòng lệnh
+
+```bash
+python scripts/review.py filter --min-width 30 --dry-run                 # xem trước trên mọi dataset trong output/
+python scripts/review.py filter --min-width 30 --out /đường/dẫn/mới      # chép sang thư mục đích, chia theo video
+python scripts/review.py filter <dataset_dir> --min-width 30 --min-conf 0.5 --keep-empty
+```
+
+Không có `--out` thì kết quả ghi vào `dataset_<user>_filtered/` cạnh bản gốc.
+
+### 12.5 Tiêu chí mặc định trong tab Cấu hình
+
+Mục **5. Bỏ box nhỏ hoặc confidence thấp khi lọc dataset** của tab **Cấu hình** lưu tiêu chí mặc định theo từng người (`output/settings_<user>.json`, khóa `boxfilter`): rộng, cao, diện tích tối thiểu (pixel ảnh gốc), confidence tối thiểu (%), và có giữ frame hết box hay không. Giá trị 0 là không dùng tiêu chí đó; mặc định rộng tối thiểu 20 px (mức `PLATE_REQUIRED_WIDTH`).
+
+- Tab **Lọc box** lấy các giá trị này làm ngưỡng ban đầu khi mở lần đầu mỗi phiên. Ở tab Lọc box, nút **Lưu ngưỡng vào Cấu hình** ghi ngược các ngưỡng đang đặt về đây.
+- **Xem trước trên dataset của tôi** (không ghi gì) cho biết số box và frame còn lại nếu áp tiêu chí lên mọi dataset `dataset_<user>/` bạn đã xuất. **Mở tab Lọc box với các tiêu chí này** chuyển sang tab Lọc box với đúng các ngưỡng đang nhập (kể cả chưa bấm Lưu cấu hình).
+- Các tiêu chí này **không** thay đổi `dataset_<user>/` khi Lưu & kiểm tra và không sửa dữ liệu gốc; dataset đã lọc chỉ được ghi khi bạn bấm **Lưu dataset để train YOLO** ở tab Lọc box.
+
+### 12.6 Lỗi thường gặp
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| Danh sách trống | Dataset chưa nằm dưới `output/` hoặc thiếu `images/` hoặc `labels/`; kiểm tra rồi bấm Làm mới danh sách |
+| "Thư mục đích trùng thư mục nguồn" | Chọn thư mục đích khác `output/` |
+| "Cần ít nhất một ngưỡng..." | Đặt ít nhất một ngưỡng (rộng, cao, diện tích hoặc confidence) lớn hơn 0, hoặc đổi tay ít nhất một box (không áp dụng khi tick tất cả dataset) |
+| Nạp chậm lần đầu | Dataset không có `manifest.csv` nên tool đọc kích thước từng ảnh; các lần sau dùng bộ nhớ đệm |
+| Số liệu cũ sau khi sửa file ngoài tool | Bấm **Nạp lại từ đĩa** |

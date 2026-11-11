@@ -1,8 +1,9 @@
-"""python -m lpr.review {demo,build,assign,serve,merge,report}"""
+"""python -m lpr.review {demo,build,assign,serve,merge,report,filter}"""
 import argparse
 import json
 from pathlib import Path
 
+from .boxfilter import run as filter_boxes
 from .build import assign, build
 from .fetch import FetchError, fetch, missing_images
 from .demo import make_demo
@@ -50,6 +51,15 @@ def main():
     r = sp.add_parser("report", help="unsure_report")
     r.add_argument("--work", default=str(DEFAULT_WORK), help="thư mục lưu kết quả (mặc định: src/lpr/review/output/review_work)")
     r.add_argument("--user", required=True)
+    x = sp.add_parser("filter", help="bỏ box nhỏ hơn ngưỡng khỏi dataset_<user>/ (ghi sang thư mục *_filtered)")
+    x.add_argument("paths", nargs="*", help="dataset_<user>/ hoặc thư mục chứa nhiều kết quả (mặc định: toàn bộ output/)")
+    x.add_argument("--min-width", type=float, default=0, help="chiều rộng box tối thiểu (pixel ảnh gốc)")
+    x.add_argument("--min-height", type=float, default=0, help="chiều cao box tối thiểu (pixel ảnh gốc)")
+    x.add_argument("--min-area", type=float, default=0, help="diện tích box tối thiểu (pixel²)")
+    x.add_argument("--min-conf", type=float, default=0, help="confidence tối thiểu của detector (0-1); box không rõ confidence (vẽ tay) được giữ")
+    x.add_argument("--out", help="thư mục đích: sao chép dataset đã lọc vào <out>/<video>/dataset_<user>/ (mặc định: thư mục *_filtered cạnh bản gốc)")
+    x.add_argument("--keep-empty", action="store_true", help="giữ frame không còn box nào (nhãn rỗng); mặc định bỏ frame đó")
+    x.add_argument("--dry-run", action="store_true", help="chỉ thống kê, không ghi file")
     args = ap.parse_args()
 
     if args.cmd == "demo":
@@ -80,6 +90,20 @@ def main():
         except FetchError as e:
             raise SystemExit(f"Lấy dữ liệu thất bại: {e}")
         print(f"Xong (nguồn dùng: {res['used']})" + (f", còn thiếu {res['still_missing']} ảnh" if res["still_missing"] is not None else ""))
+    elif args.cmd == "filter":
+        if not (args.min_width or args.min_height or args.min_area or args.min_conf):
+            raise SystemExit("Cần ít nhất một ngưỡng: --min-width, --min-height, --min-area hoặc --min-conf.")
+        res = filter_boxes(args.paths or None, min_w=args.min_width, min_h=args.min_height, min_area=args.min_area, min_conf=args.min_conf,
+                           keep_empty=args.keep_empty, dry_run=args.dry_run, dest=args.out)
+        for r in res:
+            print(f"{Path(r['dataset']).parent.name}/{Path(r['dataset']).name}: box {r['boxes_in']} -> {r['boxes_out']} "
+                  f"(bỏ {r['boxes_removed']}), frame {r['frames_in']} -> {r['frames_out']} (bỏ {r['frames_dropped']})")
+        if not res:
+            print("Không thấy dataset_<user>/ nào.")
+        else:
+            tot = {k: sum(r[k] for r in res) for k in ("boxes_in", "boxes_out", "frames_in", "frames_out")}
+            print(f"Tổng {len(res)} dataset: box {tot['boxes_in']} -> {tot['boxes_out']}, frame {tot['frames_in']} -> {tot['frames_out']}"
+                  + (" (dry-run, chưa ghi)" if args.dry_run else ""))
     elif args.cmd == "report":
         print(write_unsure_report(args.work, args.user))
 
