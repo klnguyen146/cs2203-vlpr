@@ -228,8 +228,9 @@ def make_handler(H_):
                 cfg = settings.save(H_.user, body.get("settings"))
                 if H_.S:
                     with H_.S.store.lock:
-                        H_.S.set_settings(cfg)
-                        return self._send({"settings": cfg, "hidden": len(H_.S.hidden())})
+                        sm = H_.S.set_settings(cfg)
+                        return self._send({"settings": cfg, "hidden": len(H_.S.hidden()), "small_marked": sm["marked"],
+                                           "small_reviewed": sm["reviewed"], "small_restored": sm["restored"]})
                 return self._send({"settings": cfg, "hidden": 0})
             if p == "/api/flt/save":     # sao chép dataset đã lọc sang thư mục người dùng chọn, giữ cấu trúc <video>/dataset_<user>/
                 try:

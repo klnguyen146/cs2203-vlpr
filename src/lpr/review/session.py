@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 
 from . import dedupe, fpgroup, refine, settings, still
+from .boxfilter import keep_box
 from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, manual_id, plate_id, read_csv, vehicle_id)
 from .export import exclude_from_test, export_dataset, frame_outcome, yolo_lines
 from .scoring import plate_flags, uncovered_vehicles
@@ -45,6 +46,7 @@ class Session:
         self._flags, self._img = {}, {}
         self.settings, self._hidden_base, self._exact, self._still = settings.load(user), None, None, None
         self._fpg = self._fpg_by_lead = None
+        self.sync_small()
 
     # ---- gom frame trùng ----
     def _eligible(self):
@@ -107,6 +109,49 @@ class Session:
             self.sync_still()
         if self.settings["fpg"]["on"]:
             self.sync_fpg()
+        return self.sync_small()
+
+    # ---- biển dưới ngưỡng (mục 5 của cấu hình): tự loại để không phải duyệt ----
+    def small_why(self, p, bbox, redrawn):
+        """Lý do box dưới ngưỡng boxfilter ('' nếu đạt hoặc không bật). Box vẽ lại không xét confidence (đó là box của người duyệt)."""
+        cfg = self.settings["boxfilter"]
+        if not cfg["auto"]:
+            return ""
+        w, h = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        small = not keep_box(w, h, cfg["min_w"], cfg["min_h"], cfg["min_area"])
+        low = bool(cfg["min_conf"]) and not redrawn and p.get("conf") is not None and p["conf"] * 100 < cfg["min_conf"]
+        return "size+conf" if small and low else "size" if small else "conf" if low else ""
+
+    def sync_small(self):
+        """Áp ngưỡng lên mọi biển của detector, kể cả biển đã duyệt: dưới ngưỡng -> false_positive với reason `small:<lý do>` (kèm
+        `|was:<trạng thái cũ>` nếu đã có quyết định); biển tự loại mà nay đạt ngưỡng hoặc đã tắt -> trả lại quyết định cũ (hoặc chưa duyệt).
+        Không đụng biển vẽ tay, frame đang ẩn, frame không thiên lệch. Trả về số biển đã loại, đã loại trong số đã duyệt, đã trả lại."""
+        hid, ch, marked, reviewed, restored = self.hidden(), [], 0, 0, 0
+        for sid in self.samples():
+            if self.blind(sid) or sid in hid:
+                continue
+            for i, p in enumerate(self.det[sid]["plates"]):
+                pid = plate_id(sid, i)
+                row = self.store.get("plate", pid)
+                red = bool(row and row["source"] == "redrawn" and row["x1"] != "")
+                bbox = [float(row[k]) for k in ("x1", "y1", "x2", "y2")] if red else p["bbox"]
+                why, st = self.small_why(p, bbox, red), self.store.status("plate", pid)
+                if row and row["reason"].startswith("small:"):
+                    if st == "false_positive" and not why:
+                        was = row["reason"].partition("|was:")[2]
+                        ch.append(("plate", pid, {"status": was, "reason": ""} if was else None))
+                        restored += 1
+                    elif st == "false_positive" and why != row["reason"][6:].partition("|was:")[0]:
+                        ch.append(("plate", pid, {"reason": "small:" + why + row["reason"].partition("|was:")[1] + row["reason"].partition("|was:")[2]}))
+                elif why and st != "false_positive":
+                    was = "" if st == "pending" else "|was:" + st
+                    keep_flag = {"resolved_from_unsure": row["resolved_from_unsure"]} if row else {}     # tự loại không tính là đã giải quyết biển chưa chắc
+                    ch.append(("plate", pid, {"sample_id": sid, "status": "false_positive", "reason": "small:" + why + was, **keep_flag}))
+                    marked += 1
+                    reviewed += bool(was)
+        if ch:
+            self.store.apply(ch, "small_sync")
+        return {"marked": marked, "reviewed": reviewed, "restored": restored}
 
     def dedupe_preview(self, dcfg):
         """Số frame giữ/ẩn nếu áp cấu hình gom `dcfg` (không áp dụng thật), kèm theo từng video."""
@@ -249,7 +294,7 @@ class Session:
                     bbox, redrawn = [float(row[k]) for k in ("x1", "y1", "x2", "y2")], True
                 out.append({"id": pid, "bbox": bbox, "orig_bbox": p["bbox"], "redrawn": redrawn, "conf": p.get("conf"),
                             "n_chars": p.get("n_chars"), "track_id": p.get("track_id"),
-                            "status": self.store.status("plate", pid), "score": score, "flags": fl, "source": "auto",
+                            "status": self.store.status("plate", pid), "why": (row or {}).get("reason", ""), "score": score, "flags": fl, "source": "auto",
                             "still": self.still_map().get(pid, ""), "fpg": self._fpg_wait(pid),
                             "fpg_n": len((self._fpg_by_lead or {}).get(pid, [])) if self.fpg_map() else 0})
         for r in self.store.by_sample(sid, "plate"):
@@ -367,7 +412,8 @@ class Session:
     # ---- hành động ----
     def set_plates(self, ids, status):
         assert status in PLATE_STATUSES, status
-        ch = [("plate", i, {"sample_id": self._sid_of(i), "status": status}) for i in ids]
+        ch = [("plate", i, {"sample_id": self._sid_of(i), "status": status, **({"reason": ""} if (self.store.get("plate", i) or {}).get("reason", "").startswith("small:") else {})})
+              for i in ids]       # quyết định của người duyệt thay lý do tự loại
         if status in PROPAGATE:
             for i in ids:
                 row = self.store.get("plate", i)

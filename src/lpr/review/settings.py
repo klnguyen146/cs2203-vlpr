@@ -10,7 +10,7 @@ DEFAULTS = {
     "dedupe": {"mode": "off", "per_track": 1, "min_gap": 10, "min_quality": 50, "phash_dist": 10, "gap_n": 5},
     "still": {"on": False, "window": 30, "iou": 85, "sim": 90},
     "fpg": {"on": False, "iou": 85, "sim": 95, "max_conf": 50},
-    "boxfilter": {"min_w": 20, "min_h": 0, "min_area": 0, "min_conf": 0, "keep_empty": False},
+    "boxfilter": {"min_w": 20, "min_h": 0, "min_area": 0, "min_conf": 0, "keep_empty": False, "auto": False},
     "redraw": {"handles": True, "suggest": True, "auto_next": True, "step": 1, "big_step": 5},
 }
 RANGES = {("dedupe", "per_track"): (1, 10), ("dedupe", "min_gap"): (0, 500), ("dedupe", "min_quality"): (0, 100), ("dedupe", "phash_dist"): (0, 128),
