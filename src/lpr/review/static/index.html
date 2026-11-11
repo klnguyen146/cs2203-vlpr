@@ -56,6 +56,7 @@ kbd{background:#262a31;border:1px solid #3a3f48;border-bottom-width:2px;border-r
 .pg-info{margin-left:12px;color:var(--mut);font-size:12px}.pg-info input{width:58px;background:#0d0f12;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
 .pg-info select{background:#262a31;color:var(--fg);border:1px solid #3a3f48;border-radius:4px;padding:3px 6px;margin:0 4px}
 #fb{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:9}#fb .box{background:#1f2328;border:1px solid #444;border-radius:8px;padding:14px 16px;width:min(620px,94vw);max-height:84vh;display:flex;flex-direction:column}
+#dpv{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:10}#dpv .box{background:#1f2328;border:1px solid #444;border-radius:8px;padding:14px 16px;width:min(900px,96vw);max-height:92vh;display:flex;flex-direction:column;gap:8px}#dpv img{max-width:100%;max-height:68vh;object-fit:contain;align-self:center;border-radius:4px;background:#111}
 #fb .list{overflow:auto;border:1px solid #333;border-radius:4px;margin:8px 0;min-height:180px;flex:1}#fb .it{padding:6px 10px;cursor:pointer;border-bottom:1px solid #2a2e35}#fb .it:hover{background:#2a2f38}
 .pathrow{display:flex;gap:6px;align-items:flex-start}.pathrow input{flex:1}.pathrow button{margin-top:3px;white-space:nowrap}
 .wst{width:100%;border-collapse:collapse;font-size:12px}.wst td,.wst th{padding:5px 8px;border-bottom:1px solid #2c3037;text-align:left}.wst th{color:var(--mut);font-weight:500}.wst tr.cur{background:#14241a}
@@ -164,7 +165,7 @@ header .al.warn{color:#e3b341;border-color:#d2992266;background:#241f12}header .
  </div>
  <div class="hrow sub empty" id="subrow"><span id="opt"></span><span class="sp"></span><span id="alerts"></span></div>
 </header>
-<div id="main"></div><div id="rd"><div class="box" id="rdb"></div></div><div id="fb" onclick="if(event.target==this)closeBrowse()"><div class="box" id="fbb"></div></div><div id="lb" onclick="if(event.target==this)closeRaw()"><div class="box" id="lbb"></div></div><div id="ov" onclick="if(event.target==this)this.style.display='none'"><div class="box" id="ovb"></div></div><div id="toast" style="position:fixed;bottom:8px;left:12px;color:#ffd866"></div>
+<div id="main"></div><div id="rd"><div class="box" id="rdb"></div></div><div id="fb" onclick="if(event.target==this)closeBrowse()"><div class="box" id="fbb"></div></div><div id="dpv" onclick="if(event.target==this)closePrev()"><div class="box" id="dpb"></div></div><div id="lb" onclick="if(event.target==this)closeRaw()"><div class="box" id="lbb"></div></div><div id="ov" onclick="if(event.target==this)this.style.display='none'"><div class="box" id="ovb"></div></div><div id="toast" style="position:fixed;bottom:8px;left:12px;color:#ffd866"></div>
 <script>
 const $=s=>document.querySelector(s), J=r=>r.json();
 const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)}).then(async r=>{const j=await r.json();if(r.status>=400&&r.status!=409)throw j;j._code=r.status;return j});
@@ -223,7 +224,7 @@ function drawGrid(){const np=G.total?Math.max(1,Math.ceil(G.total/SIZE)):1,pend=
   <span class="gk"><i>Ảnh</i>có thêm nền quanh bbox, khung xanh lá là bbox thật</span>
   <button class="gx" onclick="toggleKeys()">Ẩn ×</button></div>`:'';
  $('#main').innerHTML=`<div class="gbar"><span class="gp"><b>${G.total}</b> crop · trang ${G.page+1}/${np}</span><span class="sp"></span>${pager()}${GK?'':'<button class="mini" onclick="toggleKeys()">⌨ Phím tắt</button>'}</div>${keys}<div id="grid">`+
- G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="cellClick(event,${i})" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}">${p.fpg_n?`<b class="gn" title="Bấm N: loại luôn ${p.fpg_n} biển giống và cùng vị trí ở frame khác">×${p.fpg_n+1}</b>`:''}<div class="tag"><b class="stp st-${p.status}">${PSH[p.status]||p.status}</b>${p.score} · ${p.flags.join(', ')||'không cờ'}</div></div>`).join('')+`</div><div class="bpager">${pager()}</div>`}
+ G.items.map((p,i)=>`<div class="cell s-${p.status} ${i==G.focus?'focus':''} ${G.sel.has(i)?'sel':''}" onclick="cellClick(event,${i})" ondblclick="openDetail('${p.id}')"><img loading="lazy" src="/crop/${p.id}.jpg?box=${G.box?1:0}&v=${p.rv||0}">${p.fpg_n?`<b class="gn" title="Bấm N: loại luôn ${p.fpg_n} biển giống và cùng vị trí ở frame khác">×${p.fpg_n+1}</b>`:''}<div class="tag"><b class="stp st-${p.status}">${PSH[p.status]||p.status}</b>${pwh(p.bbox)}px${WHY(p.why||'')[0]?` · <span title="Lý do: ${WHY(p.why)[0]}">${WHY(p.why)[1]}</span>`:''} · ${p.score} · ${p.flags.join(', ')||'không cờ'}</div></div>`).join('')+`</div><div class="bpager">${pager()}</div>`}
 function dropGraded(idxs){const s=new Set(idxs);G.items=G.items.filter((_,i)=>!s.has(i));G.sel.clear();G.total=Math.max(0,G.total-s.size);G.focus=Math.min(G.focus,Math.max(0,G.items.length-1))}   // lưới chưa duyệt: crop đã chốt rời khỏi lưới
 async function gridAfterDrop(){if(!G.items.length&&G.total>0){G.page=Math.min(G.page,Math.max(0,Math.ceil(G.total/SIZE)-1));await loadGrid()}else drawGrid();refresh()}
 async function gradeGrid(st){const ids=G.sel.size?[...G.sel].map(i=>G.items[i].id):G.items[G.focus]&&[G.items[G.focus].id];if(!ids)return;
@@ -269,7 +270,7 @@ async function showUnsure(){const d=await api('plate/'+U.q[U.i]);U.d=d;
   x.drawImage(UV.img,sx,sy,sw,sh,sx,sy,sw,sh);f.vehicles.forEach(v=>box(x,v.bbox,'#4c6ef5',1.5,k,true));f.plates.forEach(q=>q.id!=p.id&&box(x,q.bbox,'#888',1,k));box(x,b,'#ffd43b',3,k)};
  UV.load('/img/'+f.sample_id,()=>{UV.c.width=UV.c.clientWidth;UV.c.height=UV.c.clientHeight;UV.zoomTo(p.bbox);UV.paint()});
  const th=l=>l.map(i=>`<img src="/crop/${i}.jpg" onclick="U.q.splice(U.i+1,0,'${i}');U.i++;showUnsure()">`).join('')||'<span class="hint">không có</span>';
- $('.side').innerHTML=`<b>${p.id}</b><div>trạng thái: ${p.status} · ${U.i+1}/${U.q.length}</div><div>conf ${p.conf??'-'} · rộng ${Math.round(p.bbox[2]-p.bbox[0])}px · ký tự S3: ${p.n_chars??'-'}</div><div>cờ: ${p.flags.join(', ')||'-'}</div>
+ $('.side').innerHTML=`<b>${p.id}</b><div>trạng thái: ${p.status} · ${U.i+1}/${U.q.length}</div><div>conf ${p.conf??'-'} · kích thước ${pwh(p.bbox)}px · ký tự S3: ${p.n_chars??'-'}</div><div>cờ: ${p.flags.join(', ')||'-'}</div>
  <h4>Cùng frame</h4>${th(d.same_frame)}<h4>Cùng track, frame khác</h4>${th(d.same_track)}
  <div class="hint">Y giữ · N loại · F sửa (CVAT) · E ambiguous (loại khỏi test) · ←/→ chuyển · 0 fit/zoom · Z hoàn tác · Esc ${U.back?'quay lại':''}<br>Cuộn để zoom, kéo để di chuyển.</div>`}
 async function gradeUnsure(st){const id=U.q[U.i];await api('plate',{ids:[id],status:st});
@@ -293,6 +294,8 @@ async function loadDone(){F.ctx='done';renderOpt();const all=(await api('frames'
   return `<div class="cell" style="border-color:${t};cursor:pointer" onclick="openDone(${i})"><img loading="lazy" src="/thumb/${f.sample_id}.jpg"><div class="tag" style="font-size:11px"><b style="color:${t}">${FST[f.status]}${f.auto?' (tự động)':''}</b> · ${f.sample_id.split('_').pop()} · giữ ${c.keep||0} · loại ${c.false_positive||0} · sửa ${c.needs_fix||0}${f.reason?' · '+f.reason:''}</div></div>`}).join('')+`</div>`:'<div style="padding:24px;color:var(--mut)">Chưa có frame nào ở mục này. Frame sẽ xuất hiện ở đây sau khi bạn duyệt, đánh dấu cần sửa hoặc loại ở tab Frame.</div>')}
 function openDone(i){F.ctx='done';F.list=D.items;F.i=i;T='frame';renderOpt();showFrame()}
 const warnV=()=>F.v.vehicles.filter(h=>h.warn);
+const WHY=r=>r.startsWith('small:')?['nhỏ/conf thấp (tự loại theo ngưỡng)','ngưỡng']:r.startsWith('same_pos:')?['theo biển cùng vị trí','cùng vị trí']:r.startsWith('fp_pos:')?['theo biển giả cùng vị trí','biển giả']:['',''];
+const pwh=b=>`${Math.round(b[2]-b[0])}×${Math.round(b[3]-b[1])}`;      // kích thước biển (px ảnh gốc)
 function badge(x,t,px,py,col,k){const fs=13/k;x.font=`bold ${fs}px system-ui`;const w=x.measureText(t).width+6/k;x.fillStyle=col;x.fillRect(px,py-fs-2/k,w,fs+3/k);x.fillStyle='#000';x.fillText(t,px+3/k,py-2/k)}
 async function showFrame(){const sid=F.list[F.i].sample_id;F.v=await api('frame/'+sid);F.selP=F.selV=F.hover=null;F.selS=null;F.draw=false;
  $('#main').innerHTML=`<div id="detail"><div style="flex:1;min-width:0"></div><div class="side" style="width:360px"></div></div>`;
@@ -302,7 +305,7 @@ async function showFrame(){const sid=F.list[F.i].sample_id;F.v=await api('frame/
    x.globalAlpha=need||done||h.id==F.selV||h.id==F.hover?1:.35;
    box(x,h.bbox,need?'#ff922b':done?'#868e96':'#868e96',need?4:1.5,k,!!done);x.globalAlpha=1;
    if(h.warn){const L=LET[warnV().indexOf(h)];badge(x,need?'Xe '+L+' ?':'Xe '+L+' ✓',h.bbox[0],h.bbox[1],need?'#ff922b':'#adb5bd',k)}});
-  v.plates.forEach((p,i)=>{const hot=p.id==F.selP||p.id==F.hover;box(x,p.bbox,COL[p.status]||'#fff',hot?4:2,k);badge(x,String(i+1),p.bbox[0],p.bbox[1],COL[p.status]||'#fff',k)});
+  v.plates.forEach((p,i)=>{const hot=p.id==F.selP||p.id==F.hover;box(x,p.bbox,COL[p.status]||'#fff',hot?4:2,k);badge(x,`${i+1} · ${pwh(p.bbox)}`,p.bbox[0],p.bbox[1],COL[p.status]||'#fff',k)});
   v.suggestions.forEach(b=>box(x,b,'#e599f7',2,k,true));
   [F.selV,F.hover].forEach(id=>{const h=id&&v.vehicles.find(h=>h.id==id);h&&box(x,h.bbox,'#fff',3,k,true)});
   if(FV.dr)box(x,FV.dr,'#fff',2,k,true)};
@@ -344,7 +347,7 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
  if(needV.length)todo.push(`<div>☐ <b>${needV.length}</b> xe chưa thấy biển (khung cam): chọn lý do hoặc vẽ biển</div>`);
  const ready=!todo.length;
  const row=(p,i)=>`<div class="row ${p.id==F.selP?'sel':''}" onmouseenter="hov('${p.id}')" onmouseleave="hov(null)" onclick="selP('${p.id}')">
-  <span class="bd" style="background:${COL[p.status]}">${i+1}</span><span style="flex:1">${PST[p.status]}${p.source!='auto'?' · vẽ tay':''}</span>
+  <span class="bd" style="background:${COL[p.status]}">${i+1}</span><span style="flex:1">${PST[p.status]}${p.source!='auto'?' · vẽ tay':''} · ${pwh(p.bbox)}px</span>
   ${['keep','false_positive','needs_fix','unsure'].map((s,j)=>`<button class="mini ${p.status==s?'on':''}" title="${PST[s]}" onclick="event.stopPropagation();setPlate('${p.id}','${s}')">${'YNFU'[j]}</button>`).join('')}
   <button class="mini" title="Vẽ lại box (D)" onclick="event.stopPropagation();redrawPlate('${p.id}')">Vẽ lại</button>${p.source!='auto'?`<button class="mini" onclick="event.stopPropagation();delPlate('${p.id}')">Xóa</button>`:''}</div>`;
  const vrow=h=>{const L=LET[wv.indexOf(h)];return `<div class="row ${h.id==F.selV?'sel':''}" onmouseenter="hov('${h.id}')" onmouseleave="hov(null)" onclick="selV('${h.id}')">
@@ -436,7 +439,15 @@ function drawDrive(){DB.sel=new Set();
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="mini" onclick="closeBrowse()">Hủy</button><button class="mini on" id="dbp" onclick="drivePick()"></button></div>`;drawDriveList();const i=$('#dbq');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 function dsBtn(){const n=DB.sel.size;$('#dbp').textContent=n?`Chọn ${n} thư mục đã tick`:'Chọn thư mục này'}
 function drawDriveList(){const sep=DB.remote.endsWith(':')?'':'/',vis=dbVisible();
- $('#dbl').innerHTML=vis.map(([d,i])=>{const f=dbInfo(d),[tx,col]=DBST[f.k];return `<div class="it" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${DB.sel.has(i)?'checked':''} onchange="dsTog(${i},this.checked)"><span style="flex:1" onclick="driveBrowse(decodeURIComponent('${encP(DB.remote+sep+d)}'))">▸ ${d.replace(/</g,'&lt;')}</span><span style="color:${col};white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:5px"></span>${tx}${f.owner?` · <b${f.mine?' style="color:#58a6ff"':''}>${tmEsc(f.owner?((DB.team.plan.names||{})[f.owner]||f.owner):'')}${f.mine?' (bạn)':''}</b>`:''}</span></div>`}).join('')||`<div class="hint" style="padding:10px">${DB.error?'Không liệt kê được: '+DB.error.replace(/</g,'&lt;'):'Không có thư mục con khớp.'}</div>`;dsBtn()}
+ $('#dbl').innerHTML=vis.map(([d,i])=>{const f=dbInfo(d),[tx,col]=DBST[f.k];return `<div class="it" style="display:flex;gap:8px;align-items:center"><input type="checkbox" ${DB.sel.has(i)?'checked':''} onchange="dsTog(${i},this.checked)"><span style="flex:1" onclick="driveBrowse(decodeURIComponent('${encP(DB.remote+sep+d)}'))">▸ ${d.replace(/</g,'&lt;')}</span><button class="mini" title="xem thử frame" onclick="dsPreview(${i})">🖼</button><span style="color:${col};white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${col};margin-right:5px"></span>${tx}${f.owner?` · <b${f.mine?' style="color:#58a6ff"':''}>${tmEsc(f.owner?((DB.team.plan.names||{})[f.owner]||f.owner):'')}${f.mine?' (bạn)':''}</b>`:''}</span></div>`}).join('')||`<div class="hint" style="padding:10px">${DB.error?'Không liệt kê được: '+DB.error.replace(/</g,'&lt;'):'Không có thư mục con khớp.'}</div>`;dsBtn()}
+let DP={i:-1};
+function closePrev(){$('#dpv').style.display='none'}
+async function dsPreview(i,r){DP.i=i;const d=DB.dirs[i],sep=DB.remote.endsWith(':')?'':'/',rem=DB.remote+sep+d;$('#dpv').style.display='flex';
+ const H=v=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),head=`<b>${H(d)}</b>`,foot=(ok)=>`<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button class="mini" onclick="dsPreview(${i},Math.random())">Frame khác</button>${ok?`<button class="mini ${DB.sel.has(i)?'on':''}" onclick="dsTog(${i},!DB.sel.has(i));dsPreview(${i},${r===undefined?'undefined':r})">${DB.sel.has(i)?'✓ Đã tick video này':'Tick chọn video này'}</button>`:''}<button class="mini" onclick="closePrev()">Đóng</button></div>`;
+ $('#dpb').innerHTML=head+'<div class="hint" style="padding:30px;text-align:center">Đang lấy 1 frame từ Drive, chờ vài giây...</div>';
+ try{const x=await api('drive-preview?remote='+encP(rem)+($('#drs').checked?'&shared=1':'')+(r===undefined?'':'&r='+r));
+  $('#dpb').innerHTML=head+`<div class="hint">Frame ${x.index}/${x.count} · ${H(x.name)}</div><img src="${x.image}">`+foot(true)}
+ catch(e){$('#dpb').innerHTML=head+`<div class="hint" style="padding:20px">Không lấy được frame: ${H(e.error||'lỗi')}</div>`+foot(false)}}
 function dsTog(i,on){on?DB.sel.add(i):DB.sel.delete(i);dsBtn()}
 function dsAll(on){dbVisible().forEach(([d,i])=>on?DB.sel.add(i):DB.sel.delete(i));drawDriveList()}
 let DSEL=[];
@@ -877,7 +888,7 @@ let LM='crop',LV=null,LTOK=0;      // LM: 'crop' = đúng vùng bbox phóng to |
 function closeRaw(){$('#lb').style.display='none';LV=null;LTOK++}
 function setLM(m){LM=m;showRaw()}
 function showRaw(){const p=G.items[G.focus];if(!p){return}
- const head=`<div style="color:#ddd;margin-bottom:6px"><b>${p.id.split('_').slice(-2).join('_')}</b> · ${PST[p.status]} · conf ${p.conf??'-'} · ${p.flags.join(', ')||'không có cờ'}</div>
+ const head=`<div style="color:#ddd;margin-bottom:6px"><b>${p.id.split('_').slice(-2).join('_')}</b> · ${PST[p.status]} · ${pwh(p.bbox)}px · conf ${p.conf??'-'} · ${p.flags.join(', ')||'không có cờ'}</div>
   <div style="margin-bottom:8px"><span class="seg"><button class="mini ${LM=='crop'?'on':''}" onclick="setLM('crop')">Crop phóng to</button><button class="mini ${LM=='frame'?'on':''}" onclick="setLM('frame')">Cả frame</button></span> <span class="hint">V đổi chế độ</span></div>`;
  const keys='Y giữ · N loại · F cần sửa · U chưa chắc · D vẽ lại box · ←/→ chuyển crop · V đổi chế độ · Space hoặc Esc đóng';
  LTOK++;LV=null;
@@ -1079,6 +1090,7 @@ function renderSettings(h){if(h!==undefined)SCH=h;const d=SC.dedupe,r=SC.redraw,
  <div class="card"><h4>5. Bỏ box nhỏ hoặc confidence thấp khi lọc dataset</h4>
   <div class="hint" style="line-height:1.55">Tiêu chí mặc định cho tab <b>Lọc box</b> và nút xem trước dưới đây: box nhỏ hơn ngưỡng (pixel ảnh gốc) hoặc có confidence của detector thấp hơn ngưỡng sẽ bị bỏ khi bạn lưu dataset mới. Đặt <b>0</b> để không dùng tiêu chí đó. <b>Không</b> sửa dữ liệu gốc và không đổi dataset <code>dataset_${ST.user||''}/</code> khi Lưu &amp; kiểm tra; kết quả chỉ ghi vào thư mục đích bạn chọn ở tab Lọc box. Box không rõ confidence (vẽ tay) luôn được giữ khi lọc theo confidence.</div>
   <div class="scf">${f('Rộng tối thiểu (px)','Biển rộng dưới mức này bị bỏ. Tham khảo: 12 px là mức tối thiểu detector gán, 20 px là mức bắt buộc có nhãn.',scn('boxfilter','min_w',0,2000))}${f('Cao tối thiểu (px)','0 = không dùng.',scn('boxfilter','min_h',0,2000))}${f('Diện tích tối thiểu (px²)','Rộng × cao. 0 = không dùng.',scn('boxfilter','min_area',0,4000000))}${f('Confidence tối thiểu (%)','Confidence của detector Stage 2 (0 đến 100). 0 = không dùng.',scn('boxfilter','min_conf',0,100))}</div>
+  <label class="scchk"><input type="checkbox" ${SC.boxfilter.auto?'checked':''} onchange="SC.boxfilter.auto=this.checked"><span><b>Tự loại biển dưới ngưỡng khi nạp dữ liệu (giảm việc duyệt)</b><span class="hint">Bật rồi bấm Lưu: biển chưa duyệt có box nhỏ hơn ngưỡng hoặc confidence thấp hơn ngưỡng được đánh dấu Loại (N, lý do <code>small</code>) và biến mất khỏi hàng đợi; áp dụng cả với dữ liệu nạp sau này. Áp cả lên biển <b>đã duyệt</b> (quyết định cũ được nhớ lại, không mất). Sửa ngưỡng hoặc tắt rồi Lưu thì biển nay đạt ngưỡng lấy lại đúng quyết định cũ. Frame đang ẩn và box vẽ tay không bị đụng.</span></span></label>
   <label class="scchk"><input type="checkbox" ${SC.boxfilter.keep_empty?'checked':''} onchange="SC.boxfilter.keep_empty=this.checked"><span><b>Giữ frame hết box (nhãn rỗng)</b><span class="hint">Mặc định frame không còn box nào bị bỏ khỏi dataset mới.</span></span></label>
   <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" onclick="bfPreview()">Xem trước trên dataset của tôi</button><button class="mini" onclick="bfOpen()">Mở tab Lọc box với các tiêu chí này</button><span id="bfn" class="hint"></span></div></div>
 
@@ -1105,7 +1117,7 @@ async function dedupePreview(){const el=$('#dpv');el.innerHTML='<div class="hint
  el.innerHTML=`<div class="card ok" style="margin-top:10px"><b>Giữ ${r.kept}/${r.total} frame, ẩn ${r.hidden}</b> (${r.total?Math.round(100*r.hidden/r.total):0}%). Chưa áp dụng cho đến khi bấm Lưu cấu hình.</div>
   <table class="wst"><tr><th>Video</th><th>Frame</th><th>Ẩn</th></tr>${r.videos.map(v=>`<tr><td class="vn">${v.video.replace(/</g,'&lt;')}</td><td>${v.total}</td><td>${v.hidden}</td></tr>`).join('')}</table>`}
 async function saveSettings(){const r=await api('settings',{settings:SC});if(r.error){toast(r.error);return}
- CFG=r.settings;SC=JSON.parse(JSON.stringify(r.settings));toast(r.hidden?`Đã lưu. Đang ẩn ${r.hidden} frame trùng.`:'Đã lưu cấu hình');renderSettings(r.hidden);refresh()}
+ CFG=r.settings;SC=JSON.parse(JSON.stringify(r.settings));toast([r.hidden?`Đang ẩn ${r.hidden} frame trùng`:'',r.small_marked?`đã tự loại ${r.small_marked} biển dưới ngưỡng${r.small_reviewed?` (${r.small_reviewed} biển đã duyệt)`:''}`:'',r.small_restored?`trả lại ${r.small_restored} biển vào hàng đợi`:''].filter(Boolean).join(', ')||'Đã lưu cấu hình');renderSettings(r.hidden);refresh()}
 async function resetSettings(){const r=await api('settings');SC=JSON.parse(JSON.stringify(r.defaults));renderSettings(r.hidden);toast('Đã đặt về mặc định, bấm Lưu cấu hình để áp dụng')}
 
 
@@ -1113,6 +1125,7 @@ async function resetSettings(){const r=await api('settings');SC=JSON.parse(JSON.
 const typing=()=>document.activeElement&&['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
 document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()=='s'){e.preventDefault();return saveCheck()}
  if(rdOpen()&&e.key=='Escape'){closeRedraw();return}
+ if(e.key=='Escape'&&$('#dpv').style.display=='flex'){closePrev();return}
  if(e.key=='Escape'&&$('#fb').style.display=='flex'){closeBrowse();return}
  if(e.key=='Escape'&&$('#ov').style.display=='flex'){$('#ov').style.display='none';return}
  if(typing()||e.metaKey||e.ctrlKey||$('#ov').style.display=='flex')return;

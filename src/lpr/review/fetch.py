@@ -3,9 +3,12 @@
 Hai giai đoạn: `meta` (chỉ plates.json + done.json, nhẹ, trước khi build) và `images` (chỉ ảnh frame còn thiếu theo manifest).
 Đường dẫn trong dest giữ nguyên cấu trúc <video>/<signature>/... của thư mục gốc Stage 2.
 """
+import base64
+import hashlib
 import re
 import shutil
 import subprocess
+import tempfile
 import threading
 from pathlib import Path
 
@@ -88,6 +91,55 @@ def drive_browse(remote, shared):
     err = "" if r.returncode == 0 else (r.stderr.strip().splitlines() or ["rclone lỗi"])[-1]
     dirs = sorted((d.rstrip("/") for d in r.stdout.splitlines() if d.strip()), key=str.lower)
     return {"remote": f"{name}:{path}", "parent": parent, "dirs": dirs, "error": err}
+
+
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
+PREVIEW_DIR = Path(tempfile.gettempdir()) / "lpr_drive_preview"
+
+
+def _lsf(exe, remote, shared, dirs):
+    cmd = [exe, "lsf", remote, "--dirs-only" if dirs else "--files-only", "--max-depth", "1"] + (["--drive-shared-with-me"] if shared else [])
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise FetchError((r.stderr.strip().splitlines() or ["rclone lỗi"])[-1])
+    return sorted((x.rstrip("/") for x in r.stdout.splitlines() if x.strip()), key=str.lower)
+
+
+def drive_preview(remote, shared, frac=0.5):
+    """Lấy một frame của video trên Drive để xem thử (chỉ tải đúng 1 ảnh, lưu cache). remote là thư mục video, signature hoặc
+    thư mục `frames`; frac in [0,1) chọn vị trí frame trong danh sách (mặc định giữa video). Trả về dict có ảnh dạng data URL."""
+    remote = (remote or "").strip()
+    if not REMOTE_RE.match(remote) or ".." in remote.split(":", 1)[1].split("/"):
+        raise FetchError("Đường dẫn Drive không hợp lệ.")
+    exe = shutil.which("rclone")
+    if not exe:
+        raise FetchError("Chưa cài rclone.")
+    cur = remote.rstrip("/")
+    try:
+        for _ in range(4):      # <video>/<signature>/frames
+            if cur.rsplit("/", 1)[-1].split(":")[-1] == "frames":
+                break
+            dirs = [d for d in _lsf(exe, cur, shared, True) if d != "plate_crops"]
+            if not dirs:
+                break
+            cur += ("" if cur.endswith(":") else "/") + ("frames" if "frames" in dirs else dirs[0])
+        files = [f for f in _lsf(exe, cur, shared, False) if f.lower().endswith(IMG_EXT)]
+        if not files:
+            raise FetchError("Không thấy frame nào trong thư mục này.")
+        idx = min(len(files) - 1, int(max(0.0, min(0.999, frac)) * len(files)))
+        PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+        cache = PREVIEW_DIR / (hashlib.sha1(f"{cur}/{files[idx]}".encode()).hexdigest() + Path(files[idx]).suffix.lower())
+        if not cache.exists():
+            r = subprocess.run([exe, "copyto", f"{cur}/{files[idx]}", str(cache)] + (["--drive-shared-with-me"] if shared else []),
+                               capture_output=True, text=True, timeout=180)
+            if r.returncode != 0:
+                cache.unlink(missing_ok=True)
+                raise FetchError((r.stderr.strip().splitlines() or ["rclone lỗi"])[-1])
+    except (OSError, subprocess.SubprocessError) as e:
+        raise FetchError(str(e))
+    mime = "image/png" if cache.suffix == ".png" else "image/webp" if cache.suffix == ".webp" else "image/jpeg"
+    return {"name": files[idx], "index": idx + 1, "count": len(files), "folder": cur,
+            "image": f"data:{mime};base64," + base64.b64encode(cache.read_bytes()).decode()}
 
 
 def _rclone(args, log):

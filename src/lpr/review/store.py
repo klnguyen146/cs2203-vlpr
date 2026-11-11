@@ -45,7 +45,7 @@ class ReviewStore:
                     full.update(old)
                 full.update(row)
                 full.update(kind=kind, id=id_, reviewer=self.user, ts=now(), rule_version=RULE_VERSION)
-                if old and old["status"] == "unsure" and full["status"] != "unsure":
+                if old and old["status"] == "unsure" and full["status"] != "unsure" and "resolved_from_unsure" not in row:
                     full["resolved_from_unsure"] = "true"
                 self.rows[(kind, id_)] = full
             self.undo_stack.append(prev)
