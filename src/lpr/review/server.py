@@ -12,17 +12,20 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from . import settings, team, workspace
+from . import boxfilter
+from .boxfilter import filter_dataset
 from .fetch import FetchError, Job, browse, drive_browse, fetch_folder, fetch_folders, rclone_status
 from .lock import LockError, acquire
 from .pick import pick_folder
 from .report import write_unsure_report
-from .schema import DEFAULT_WORK, RULE_VERSION
+from .schema import DEFAULT_WORK, OUTPUT_DIR, RULE_VERSION
 from .session import Session
 
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
 NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/rclone", "/api/workspaces", "/api/job",
-                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings")
+                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings", "/api/dataset-filter",
+                 "/api/flt/datasets", "/api/flt/frames", "/api/flt/save", "/flt-img", "/flt-thumb")
 
 
 class Holder:
@@ -96,6 +99,27 @@ def make_handler(H_):
                 self._send({"error": "no_session", "message": "Chưa nạp thư mục dữ liệu nào."}, code=409)
             return S
 
+        def _flt_get(self, p, q):
+            """Trang Lọc box: liệt kê dataset trong output/, xem frame kèm box, phục vụ ảnh; không cần phiên duyệt."""
+            if p == "/api/flt/datasets":
+                root = OUTPUT_DIR.resolve()
+                return self._send({"items": [{"ds": str(d.relative_to(root)), "labels": sum(1 for _ in (d / "labels").glob("*.txt"))}
+                                             for d in boxfilter.list_datasets(root)]})
+            try:
+                ds = boxfilter.resolve(q.get("ds", ""))
+                if p == "/api/flt/frames":
+                    th = {k: max(0.0, float(q.get(k) or 0)) for k in ("min_w", "min_h", "min_area", "min_conf")}
+                    return self._send(boxfilter.frames_page(ds, th, q.get("only", "small"), max(0, int(q.get("page") or 0)),
+                                                            min(100, max(1, int(q.get("size") or 24))), q.get("fresh") == "1"))
+                f = next((f for f in boxfilter.load_dataset(ds) if f["sid"] == q.get("sid")), None)    # tra theo sample_id, không nhận đường dẫn từ client
+                if f is None:
+                    return self._send({"error": "not found"}, code=404)
+                if p == "/flt-thumb":
+                    return self._send(boxfilter.thumb_bytes(f["img"]), "image/jpeg")
+                return self._send(f["img"].read_bytes(), mimetypes.guess_type(f["img"].name)[0] or "image/jpeg")
+            except (ValueError, TypeError) as e:
+                return self._send({"error": str(e)}, code=400)
+
         def do_GET(self):
             if not self._local_only():
                 return
@@ -141,6 +165,8 @@ def make_handler(H_):
                         return self._send(team.git_state(H_.user))
                     if p == "/api/team":
                         return self._send(team.overview(H_.user, team.progress_of(S) if S else None))
+                    if p.startswith("/api/flt/") or p in ("/flt-img", "/flt-thumb"):
+                        return self._flt_get(p, q)
                     if p == "/api/drive-browse":
                         return self._send(drive_browse(q.get("remote"), q.get("shared") == "1"))
                     if p == "/api/rclone":
@@ -198,6 +224,44 @@ def make_handler(H_):
                         H_.S.set_settings(cfg)
                         return self._send({"settings": cfg, "hidden": len(H_.S.hidden())})
                 return self._send({"settings": cfg, "hidden": 0})
+            if p == "/api/flt/save":     # sao chép dataset đã lọc sang thư mục người dùng chọn, giữ cấu trúc <video>/dataset_<user>/
+                try:
+                    th = {k: max(0.0, float(body.get(k) or 0)) for k in ("min_w", "min_h", "min_area", "min_conf")}
+                    dest = str(body.get("dest") or "").strip()
+                    if not dest:
+                        return self._send({"error": "Chưa chọn thư mục đích."}, code=400)
+                    if Path(dest).expanduser().is_file():
+                        return self._send({"error": "Thư mục đích là một file."}, code=400)
+                    if body.get("all"):
+                        dss, ov = boxfilter.list_datasets(), {}      # chỉnh tay chỉ có nghĩa với một dataset
+                    else:
+                        dss = [boxfilter.resolve(body.get("ds", ""))]
+                        ov = {str(k): {str(i): v for i, v in d.items() if v in ("keep", "drop")}
+                              for k, d in (body.get("overrides") or {}).items() if isinstance(d, dict)}
+                    if not any(th.values()) and not any(ov.values()):
+                        return self._send({"error": "Cần ít nhất một ngưỡng lớn hơn 0 hoặc một box chọn thủ công."}, code=400)
+                    results = []
+                    for d in dss:
+                        r = filter_dataset(d, keep_empty=bool(body.get("keep_empty")), out=boxfilter.dest_for(d, dest), overrides=ov, **th)
+                        results.append(r)
+                    train = boxfilter.write_train_yaml(dest)
+                    return self._send({"results": results, "dest": str(Path(dest).expanduser().resolve()), "yaml": train["yaml"],
+                                       "yaml_datasets": train["datasets"]})
+                except (ValueError, TypeError, OSError) as e:
+                    return self._send({"error": str(e)}, code=400)
+            if p == "/api/dataset-filter":      # chỉ nhận dataset của người này đã liệt kê, không nhận đường dẫn tùy ý từ client
+                mine = {d["path"] for d in team.datasets(H_.user)}
+                paths = [body["path"]] if body.get("path") else sorted(mine)
+                if any(x not in mine for x in paths):
+                    return self._send({"error": "Không phải dataset của bạn."}, code=400)
+                try:
+                    th = {k: max(0.0, float(body.get(k) or 0)) for k in ("min_w", "min_h", "min_area", "min_conf")}
+                except (TypeError, ValueError):
+                    return self._send({"error": "Ngưỡng phải là số."}, code=400)
+                if not any(th.values()):
+                    return self._send({"error": "Cần ít nhất một ngưỡng lớn hơn 0."}, code=400)
+                return self._send({"results": [filter_dataset(x, keep_empty=bool(body.get("keep_empty")), dry_run=bool(body.get("dry_run")), **th)
+                                               for x in paths]})
             if p.startswith("/api/team/"):
                 try:
                     if p == "/api/team/sync":
