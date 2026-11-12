@@ -1,5 +1,5 @@
 {
- "ts": 1794422539.844068,
+ "ts": 1794473514.9983928,
  "user": "B",
  "videos": {
   "12h01_24_9_22_c1f3a13d77": {
@@ -65,6 +65,15 @@
    "ready": 59,
    "unsure": 0
   },
+  "12h_15_9_22_bf9887af7b": {
+   "done": 3010,
+   "fix": 0,
+   "frames": 146,
+   "pending": 0,
+   "plates": 3010,
+   "ready": 146,
+   "unsure": 0
+  },
   "12h_18_9_22_705d4d2b4d": {
    "done": 147,
    "fix": 0,
@@ -74,6 +83,15 @@
    "ready": 33,
    "unsure": 0
   },
+  "12h_21_9_22_72de1e7a9c": {
+   "done": 1285,
+   "fix": 0,
+   "frames": 108,
+   "pending": 0,
+   "plates": 1285,
+   "ready": 108,
+   "unsure": 0
+  },
   "12h_23_9_22_3262daec45": {
    "done": 213,
    "fix": 0,
@@ -81,6 +99,33 @@
    "pending": 0,
    "plates": 213,
    "ready": 8,
+   "unsure": 0
+  },
+  "12h_23_9_22_83ee63c464": {
+   "done": 2173,
+   "fix": 0,
+   "frames": 136,
+   "pending": 0,
+   "plates": 2173,
+   "ready": 85,
+   "unsure": 0
+  },
+  "12h_28_9_22_375a5af9c4": {
+   "done": 700,
+   "fix": 0,
+   "frames": 58,
+   "pending": 0,
+   "plates": 700,
+   "ready": 56,
+   "unsure": 0
+  },
+  "12h_29_9_22_3ce79ed6f8": {
+   "done": 407,
+   "fix": 0,
+   "frames": 38,
+   "pending": 1,
+   "plates": 408,
+   "ready": 36,
    "unsure": 0
   },
   "12h_5_9_22_9b96b717b8": {
@@ -101,13 +146,13 @@
    "ready": 40,
    "unsure": 0
   },
-  "12h_8_9_22_7f6e6a334b": {
-   "done": 0,
+  "16h15_15_9_22_1__66d68afea0": {
+   "done": 2215,
    "fix": 0,
-   "frames": 68,
-   "pending": 319,
-   "plates": 319,
-   "ready": 0,
+   "frames": 139,
+   "pending": 0,
+   "plates": 2215,
+   "ready": 139,
    "unsure": 0
   },
   "16h30_15_9_22_0906fc6c4d": {
@@ -146,6 +191,15 @@
    "ready": 48,
    "unsure": 0
   },
+  "16h_25_9_22_1__e2166b0827": {
+   "done": 2806,
+   "fix": 0,
+   "frames": 149,
+   "pending": 0,
+   "plates": 2806,
+   "ready": 149,
+   "unsure": 0
+  },
   "16h_5_9_22_a4fe0e422e": {
    "done": 205,
    "fix": 0,
@@ -155,13 +209,13 @@
    "ready": 23,
    "unsure": 0
   },
-  "17h16_16_9_22_e422cb8578": {
-   "done": 0,
+  "17h30_15_9_22_00519b2b78": {
+   "done": 1459,
    "fix": 0,
-   "frames": 17,
-   "pending": 98,
-   "plates": 98,
-   "ready": 0,
+   "frames": 128,
+   "pending": 0,
+   "plates": 1459,
+   "ready": 124,
    "unsure": 0
   },
   "18h_14_9_22_5c6b2c6ffa": {
@@ -216,6 +270,15 @@
    "pending": 0,
    "plates": 1767,
    "ready": 125,
+   "unsure": 0
+  },
+  "7h30_2_9_22_41fd27eddd": {
+   "done": 50,
+   "fix": 0,
+   "frames": 20,
+   "pending": 0,
+   "plates": 50,
+   "ready": 11,
    "unsure": 0
   },
   "7h30_3_9_22_c49b4cc1b3": {

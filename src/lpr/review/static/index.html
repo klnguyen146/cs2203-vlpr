@@ -189,7 +189,7 @@ async function refresh(){if(!ST.has_session)return;const c=await api('config');i
  +(c.still?`<button class="al" onclick="tab('settings')" title="Biển đứng yên chờ biển dẫn đầu rồi nhận cùng quyết định. Bấm để mở Cấu hình">Gom ${c.still} biển đứng yên</button>`:'')
  +(c.fpg?`<button class="al" onclick="tab('settings')" title="Biển giống nhau ở cùng vị trí chờ biển dẫn đầu; chỉ khi bạn bấm N cho biển dẫn đầu thì chúng bị loại cùng. Bấm để mở Cấu hình">Gom ${c.fpg} biển giả cùng vị trí</button>`:'');syncSub()}
 function tab(t){T=t;try{localStorage.setItem('lasttab',t)}catch(e){}if(t=='grid'){G.mode='pending';G.status=''}renderOpt();({grid:loadGrid,unsure:loadUnsure,frame:loadFrames,done:loadDone,dataset:loadDataset,team:loadTeam,yolo:loadYolo,filter:loadFilter,settings:loadSettings,help:loadHelp,data:loadData})[t]();refresh()}
-function renderOpt(){const t=T,act=(t=='frame'&&F.ctx=='done')||(t=='grid'&&G.mode=='done')?'done':(t=='frame'&&F.ctx=='ds')?'dataset':t;
+function renderOpt(){const t=T,act=(t=='frame'&&F.ctx=='done')||(t=='grid'&&G.mode=='done')?'done':(t=='frame'&&F.ctx=='ds')?(F.back||'dataset'):t;
  for(const [k,n] of [['g','grid'],['u','unsure'],['f','frame'],['d','done'],['q','dataset'],['t','team'],['y','yolo'],['l','filter'],['c','settings'],['h','help'],['x','data']])$('#t'+k).classList.toggle('on',n==act);
  const grp=(label,html)=>`<span class="grp">${label?`<span class="gl">${label}</span>`:''}${html}</span>`;
  const ord=`<select onchange="G.order=this.value;G.page=0;loadGrid()"><option value="desc" ${G.order=='desc'?'selected':''}>Đáng nghi trước</option><option value="asc" ${G.order=='asc'?'selected':''}>Chắc đúng trước</option><option value="wide" ${G.order=='wide'?'selected':''}>Box rộng nhất trước</option><option value="narrow" ${G.order=='narrow'?'selected':''}>Box nhỏ nhất trước</option></select>`;
@@ -336,7 +336,7 @@ async function leaveFrame(st){F.list[F.i].status=st;
  F.i=Math.min(F.i,F.list.length-1);showFrame()}
 async function frameMark(st){let why='';if(st=='rejected'){why=prompt('Lý do loại frame (nhòe toàn bộ, trùng, không phù hợp...)');if(!why)return}
  await api('frame',{sample_id:F.v.sample_id,status:st,reason:why});
- if(st==''){if(F.ctx=='done')return tab('done');if(F.ctx=='ds')return tab('dataset');F.list[F.i].status='';return reloadFrame()}   // bỏ đánh dấu: quay lại hàng đợi
+ if(st==''){if(F.ctx=='done')return tab('done');if(F.ctx=='ds')return tab(F.back||'dataset');F.list[F.i].status='';return reloadFrame()}   // bỏ đánh dấu: quay lại hàng đợi
  leaveFrame(st)}
 function nav(d){F.i=Math.max(0,Math.min(F.list.length-1,F.i+d));showFrame()}
 function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.vehicles.length-wv.length;
@@ -353,7 +353,7 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
  const vrow=h=>{const L=LET[wv.indexOf(h)];return `<div class="row ${h.id==F.selV?'sel':''}" onmouseenter="hov('${h.id}')" onmouseleave="hov(null)" onclick="selV('${h.id}')">
   <span class="bd" style="background:${h.reason?'#adb5bd':'#ff922b'}">Xe ${L}</span><span style="flex:1">${h.reason?'✓ '+VRS[h.reason]:'Chưa thấy biển trên xe này'}</span>
   <div style="width:100%;display:flex;gap:4px;flex-wrap:wrap">${Object.entries(VRS).map(([r,t])=>`<button class="mini ${h.reason==r?'on':''}" onclick="event.stopPropagation();setVeh('${h.id}','${r}')">${t}</button>`).join('')}<button class="mini" onclick="event.stopPropagation();drawFor('${h.id}')">Vẽ biển (M)</button></div></div>`};
- $('.side').innerHTML=`${F.ctx=='done'?'<div style="margin-bottom:4px"><button class="mini" onclick="tab(\'done\')">← Về danh sách đã xử lý</button></div>':F.ctx=='ds'?'<div style="margin-bottom:4px"><button class="mini" onclick="tab(\'dataset\')">← Về trang Dataset</button></div>':''}<div style="display:flex;align-items:center;gap:6px"><button class="mini" onclick="nav(-1)">◀</button><b>${F.ctx=='done'?'Đã xử lý':F.ctx=='ds'?'Frame':'Chưa xử lý'} ${F.i+1} / ${F.list.length}</b><button class="mini" onclick="nav(1)">▶</button>
+ $('.side').innerHTML=`${F.ctx=='done'?'<div style="margin-bottom:4px"><button class="mini" onclick="tab(\'done\')">← Về danh sách đã xử lý</button></div>':F.ctx=='ds'?'<div style="margin-bottom:4px"><button class="mini" onclick="tab(F.back||\'dataset\')">'+(F.back=='filter'?'← Về trang Lọc box':'← Về trang Dataset')+'</button></div>':''}<div style="display:flex;align-items:center;gap:6px"><button class="mini" onclick="nav(-1)">◀</button><b>${F.ctx=='done'?'Đã xử lý':F.ctx=='ds'?'Frame':'Chưa xử lý'} ${F.i+1} / ${F.list.length}</b><button class="mini" onclick="nav(1)">▶</button>
    <span style="margin-left:auto" class="bd">${FST[v.frame_status]}${v.frame_auto?' (tự động)':''}</span></div>
   <div class="hint" style="margin:2px 0 0">${v.sample_id} · camera ${v.camera} · ${v.role=='calibration'?'tập hiệu chuẩn':v.role=='cross'?'kiểm tra chéo':'phần của bạn'}</div>
   ${v.blind?'<div class="card todo">Frame <b>gán độc lập</b>: không có box nháp để tránh bị dẫn dắt. Hãy tự vẽ khung quanh mọi biển bạn thấy (nút <b>Vẽ biển</b> hoặc phím M).<br><button class="mini" onclick="toggleDraw()" style="margin-top:4px">'+(F.draw?'Đang vẽ (bấm để tắt)':'Vẽ biển (M)')+'</button></div>':''}
@@ -560,17 +560,22 @@ function tmPager(total,n){if(!total)return '';const cur=TM.page+1;let out='';
 function tmGo(p){const n=Math.max(1,Math.ceil(TM.vis/TM.size));p=Math.max(1,Math.min(n,p|0));if(p-1==TM.page)return;TM.page=p-1;tmList();$('#tmtab').scrollIntoView({block:'start'})}
 function tmSize(n){const first=TM.page*TM.size;TM.size=n;try{localStorage.setItem('tmsize',n)}catch(e){}TM.page=Math.floor(first/n);tmList()}
 function tmList(){const d=TM.d,pl=d.plan,users=pl.users,me=d.user,rows=TM.rows,q=TM.q.toLowerCase();
- const F={mine:r=>r.v.owner==me,todo:r=>r.v.owner==me&&r.k!='done',other:r=>r.v.owner!=me,all:()=>true,new:r=>r.isNew,dup:r=>r.dup.length};
- const others=users.filter(u=>u!=me),oname=others.length==1?`Của ${(pl.names||{})[others[0]]||others[0]}`:'Của người khác',lab=[['mine','Của tôi'],['todo','Của tôi, chưa xong'],['other',oname],['all','Tất cả'],...users.map(u=>['done:'+u,'Xong: '+((pl.names||{})[u]||u)]),['new','Mới thêm'],['dup','Trùng']];
+ const F={rv:r=>r.v.review&&!r.v.drop,dr:r=>!!r.v.drop,nm:r=>!r.v.review&&!r.v.drop,mine:r=>r.v.owner==me,todo:r=>r.v.owner==me&&r.k!='done',other:r=>r.v.owner!=me,all:()=>true,new:r=>r.isNew,dup:r=>r.dup.length};
+ const others=users.filter(u=>u!=me),oname=others.length==1?`Của ${(pl.names||{})[others[0]]||others[0]}`:'Của người khác',lab=[['mine','Của tôi'],['todo','Của tôi, chưa xong'],['other',oname],['all','Tất cả'],...users.map(u=>['done:'+u,'Xong: '+((pl.names||{})[u]||u)]),['new','Mới thêm'],['dup','Trùng'],['rv','Đã chọn duyệt'],['nm','Chưa đánh dấu'],['dr','Loại bỏ']];
  const FN=k=>k.startsWith('done:')?r=>tmDone(tmProg(k.slice(5))[r.n]):F[k];   // done:<người>: video người đó đã chấm xong, kể cả video không được giao cho họ
  $('#tmseg').innerHTML=lab.filter(([k])=>!(k=='new'&&!rows.some(F.new))&&!(k=='dup'&&!rows.some(F.dup))).map(([k,l])=>`<button class="${TM.f==k?'on':''}" onclick="TM.f='${k}';TM.page=0;tmList()">${tmEsc(l)}<i>${rows.filter(FN(k)).length}</i></button>`).join('');
- const vis=rows.filter(r=>FN(TM.f)(r)&&r.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(vis.length/TM.size));TM.page=Math.min(TM.page,np-1);const show=vis.slice(TM.page*TM.size,(TM.page+1)*TM.size),pg=tmPager(vis.length,np);TM.vis=vis.length;
+ const vis=rows.filter(r=>FN(TM.f)(r)&&r.n.toLowerCase().includes(q)),np=Math.max(1,Math.ceil(vis.length/TM.size));TM.page=Math.min(TM.page,np-1);const show=vis.slice(TM.page*TM.size,(TM.page+1)*TM.size),pg=tmPager(vis.length,np);TM.vis=vis.length;TM.shown=show.map(r=>encodeURIComponent(r.n));
  const ui=u=>users.indexOf(u)%2;
  const body=show.map(r=>{const[tx,col,ring]=TST[r.k];return `<tr><td style="white-space:nowrap"><span class="dot ${ring?'ring':''}" style="background:${col}"></span><span style="color:${col}">${tx}</span></td>
   <td class="vn">${tmEsc(r.n)}${r.isNew?'<span class="tmtag new">mới</span>':''}${r.v.gone?'<span class="tmtag gone">không còn trên Drive</span>':''}${r.dup.length?`<span class="tmtag dup" title="Người không được giao cũng đã duyệt">trùng: ${r.dup.map(u=>tmEsc(tmName(u))).join(', ')}</span>`:''}</td>
   <td><select class="own own${ui(r.v.owner)}" onchange="tmAssign('${encodeURIComponent(r.n)}',this.value)">${users.map(u=>`<option value="${tmEsc(u)}" ${u==r.v.owner?'selected':''}>${tmEsc(tmName(u))}</option>`).join('')}</select>${r.v.manual?' <span class="hint" title="Đã đổi tay" style="margin:0">✎</span>':''}</td>
+  <td class="c"><input type="checkbox" title="Đủ điều kiện duyệt làm dataset" ${r.v.review&&!r.v.drop?'checked':''} onchange="tmMark(['${encodeURIComponent(r.n)}'],'review',this.checked)"></td>
+  <td class="c"><input type="checkbox" title="Loại bỏ video này" ${r.v.drop?'checked':''} onchange="tmMark(['${encodeURIComponent(r.n)}'],'drop',this.checked)"></td>
   ${users.map(u=>`<td>${tmCell(tmProg(u)[r.n],u==r.v.owner)}</td>`).join('')}</tr>`}).join('');
- $('#tmtab').innerHTML=`${pg}<table class="tmt"><tr><th>Trạng thái</th><th>Video</th><th>Phụ trách</th>${users.map(u=>`<th>Tiến độ ${tmEsc(tmName(u))}</th>`).join('')}</tr>${body||`<tr><td colspan="${3+users.length}" class="hint" style="padding:16px">Không có video khớp bộ lọc.</td></tr>`}</table>`}
+ $('#tmtab').innerHTML=`${tmMarkNote(rows)}${pg}<table class="tmt"><tr><th>Trạng thái</th><th>Video</th><th>Phụ trách</th><th title="Tick = đủ điều kiện duyệt làm dataset. Bấm để chọn/bỏ chọn cả trang đang hiện">Duyệt<br><input type="checkbox" onchange="tmMark(TM.shown,'review',this.checked)"></th><th title="Loại bỏ video khỏi quy trình. Bấm để chọn/bỏ chọn cả trang đang hiện">Loại bỏ<br><input type="checkbox" onchange="tmMark(TM.shown,'drop',this.checked)"></th>${users.map(u=>`<th>Tiến độ ${tmEsc(tmName(u))}</th>`).join('')}</tr>${body||`<tr><td colspan="${5+users.length}" class="hint" style="padding:16px">Không có video khớp bộ lọc.</td></tr>`}</table>`}
+function tmMarkNote(rows){const n=f=>rows.filter(f).length;
+ return `<div class="hint" style="margin:8px 0"><b style="color:var(--fg)">Duyệt:</b> video được <b>tick</b> là <b>đủ điều kiện để duyệt làm dataset</b> (đã kiểm tra, dùng được). <b style="color:var(--fg)">Loại bỏ:</b> video không dùng (ảnh hỏng, trùng, không có biển…); tick bên này sẽ tự bỏ tick Duyệt. Hai cờ lưu trong <code>team/plan.json</code>, commit để người kia thấy. Hiện có <b class="okm">${n(r=>r.v.review&&!r.v.drop)}</b> đã chọn duyệt · <b class="wm">${n(r=>r.v.drop)}</b> loại bỏ · ${n(r=>!r.v.review&&!r.v.drop)} chưa đánh dấu. Dùng bộ lọc <i>Đã chọn duyệt / Chưa đánh dấu / Loại bỏ</i> ở trên để xem từng nhóm.</div>`}
+async function tmMark(names,field,value){try{await api('team/mark',{names:names.map(decodeURIComponent),field,value});TM.d=await api('team');renderTeam()}catch(e){toast(e.error||'Không lưu được')}}
 async function tmSync(mode){const local=mode=='local',b=$('#tmmsg');b.innerHTML=`<span class="hint">Đang đọc danh sách ${local?'trong thư mục local':'trên Drive'}...</span>`;
  const body={remote:$('#tmr').value.trim(),shared:$('#tms').checked,users:$('#tmu').value.split(',').map(s=>s.trim()).filter(Boolean)};
  if(local){body.mode='local';body.folder=$('#tmf').value.trim();if(!body.folder){b.innerHTML='<span class="blk">Chọn thư mục Stage 2 trước</span>';return}}
@@ -602,15 +607,48 @@ function gitCmds(){const nm=(TM.d&&TM.d.plan.names||{})[ST.user]||ST.user;
   `git commit -m "chore(review): update review progress for ${nm}" -m "Update ${GIT.dirty.join(', ')}: per-video counts of confirmed plates and the team plan, written by the review tool after the session. Each reviewer writes only their own progress file, so the other reviewer sees the progress after git pull without merge conflicts."`,
   'git push']}
 function dsBox(){if(!GIT)return '';const ds=GIT.datasets||[];
- const list=ds.length?ds.map(d=>`<div style="margin:6px 0"><div class="cb"><code>${d.path.replace(/</g,'&lt;')}</code><button class="mini" data-c="${encodeURIComponent(d.path)}" onclick="copyText(this)">Sao chép</button><button class="mini" title="Mở dataset này trong tab Lọc box" data-p="${encodeURIComponent(d.path)}" onclick="fltFromDataset(decodeURIComponent(this.dataset.p))">Lọc box</button></div><div class="hint" style="margin:0">${d.images} ảnh · ${d.labels} file nhãn · ${d.yaml?'có data.yaml':'<span class="wm">thiếu data.yaml</span>'}${d.images!=d.labels?' · <span class="wm">số ảnh và nhãn không khớp, bấm Lưu & kiểm tra lại</span>':''}</div></div>`).join('')
+ const list=ds.length?ds.map(d=>`<div style="margin:6px 0;${d.included?'':'opacity:.55'}"><div class="cb"><label title="Dataset này sẽ được lấy để train / lọc box"><input type="checkbox" ${d.included?'checked':''} onchange="ysMark('${d.workspace.replace(/'/g,"\'")}',this.checked)"> Lấy</label><code>${d.path.replace(/</g,'&lt;')}</code><button class="mini" data-c="${encodeURIComponent(d.path)}" onclick="copyText(this)">Sao chép</button><button class="mini" title="Xem từng frame của dataset này" ${d.images?'':'disabled'} onclick="ysView('${d.rel.replace(/'/g,"\'")}')">Xem frame</button><button class="mini" title="Mở dataset này trong tab Lọc box" data-p="${encodeURIComponent(d.path)}" onclick="fltFromDataset(decodeURIComponent(this.dataset.p))">Lọc box</button></div><div class="hint" style="margin:0">${d.included?'<b class="okm">sẽ lấy</b>':'<b class="wm">sẽ bỏ</b>'} · ${d.images} ảnh · ${d.labels} file nhãn · ${d.boxes} box · ${d.yaml?'có data.yaml':'<span class="wm">thiếu data.yaml</span>'}${d.images!=d.labels?' · <span class="wm">số ảnh và nhãn không khớp, bấm Lưu & kiểm tra lại</span>':''}</div></div>`).join('')
   :'<div class="hint" style="margin:6px 0">Bạn chưa xuất dataset nào. Bấm <b>Lưu &amp; kiểm tra</b> để tạo thư mục <code>dataset_'+(ST.user||'')+'/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>) từ các frame đã chốt xong.</div>';
  return `<div class="card" style="margin:8px 0"><b>Dataset YOLO để train sau này</b>
+  ${ds.length?`<div style="margin:4px 0"><button class="mini" onclick="ysMark(null,true)">Lấy tất cả</button> <button class="mini" onclick="ysMark(null,false)">Bỏ tất cả</button></div>`:''}
   ${list}
   <div class="hint">Dataset nằm trong <code>output/</code> nên <b>không được commit lên git</b> và sẽ không đến máy người kia. Trước khi train, gom dataset của cả hai người về một nơi (ví dụ upload lên Drive), chỉ lấy các frame đã lưu và đừng chép lẫn bản cũ.</div></div>`}
-async function loadYolo(){renderOpt();$('#main').innerHTML='<div style="padding:20px;color:var(--mut)">Đang tải...</div>';await gitCheck(false);
- const ds=(GIT&&GIT.datasets)||[],n=x=>x.toLocaleString('vi-VN'),img=ds.reduce((a,d)=>a+d.images,0),lab=ds.reduce((a,d)=>a+d.labels,0);
+function ysSum(ds){const t=(l,k)=>l.reduce((a,d)=>a+d[k],0),y=ds.filter(d=>d.included),x=ds.filter(d=>!d.included);
+ return {y,x,yi:t(y,'images'),yb:t(y,'boxes'),xi:t(x,'images'),xb:t(x,'boxes'),ti:t(ds,'images'),tb:t(ds,'boxes')}}
+function renderYolo(){const ds=(GIT&&GIT.datasets)||[],n=x=>x.toLocaleString('vi-VN'),m=ysSum(ds);
  $('#main').innerHTML=`<div style="padding:16px 20px;max-width:1100px"><h3 style="margin:0 0 4px">Dataset YOLO để train <button class="mini" onclick="loadYolo()">Làm mới</button></h3>
-  ${ds.length?`<div class="hint" style="margin:0 0 6px"><b style="color:var(--fg)">${n(img)}</b> ảnh · <b style="color:var(--fg)">${n(lab)}</b> file nhãn trong <b style="color:var(--fg)">${ds.length}</b> thư mục dataset của bạn</div>`:''}${dsBox()}${ds.length?flBox():''}</div>`}
+  ${ds.length?`<div class="hint" style="margin:0 0 4px"><b style="color:var(--fg)">${n(m.ti)}</b> frame (ảnh) · <b style="color:var(--fg)">${n(m.tb)}</b> box trong <b style="color:var(--fg)">${ds.length}</b> thư mục dataset của bạn</div>
+  <div class="hint" style="margin:0 0 6px">Theo đánh dấu: <b class="okm">sẽ lấy ${n(m.yi)} frame</b> · ${n(m.yb)} box (${m.y.length} dataset) &nbsp;|&nbsp; <b class="wm">sẽ bỏ ${n(m.xi)} frame</b> · ${n(m.xb)} box (${m.x.length} dataset)</div>`:''}${ysHelp()}${dsBox()}${ds.length?flBox():''}</div>`}
+const ysHelp=()=>`<details class="card" style="margin:8px 0" ${localStorage.getItem('ysHelpClosed')?'':'open'} ontoggle="try{this.open?localStorage.removeItem('ysHelpClosed'):localStorage.setItem('ysHelpClosed','1')}catch(e){}"><summary><b>Chú thích các tính năng trên trang này</b></summary>
+ <ul class="chk" style="margin:6px 0 0 18px;line-height:1.6">
+  <li><b>Dataset YOLO</b> là thư mục <code>output/&lt;video&gt;/dataset_${ST.user||'&lt;user&gt;'}/</code> gồm <code>images/</code> (ảnh frame), <code>labels/</code> (một file <code>.txt</code> cùng tên ảnh, mỗi dòng một biển: <code>0 cx cy w h</code> chuẩn hóa 0–1) và <code>data.yaml</code>. Mỗi video đã nạp có một dataset riêng, được tạo/cập nhật mỗi lần bấm <b>Lưu &amp; kiểm tra</b>.</li>
+  <li><b>Số liệu:</b> <i>ảnh</i> = số frame trong dataset, <i>file nhãn</i> = số file <code>.txt</code> (phải bằng số ảnh), <i>box</i> = tổng số biển được gán nhãn. Dòng <b>thiếu data.yaml</b> hoặc <b>ảnh ≠ nhãn</b> nghĩa là dataset lỗi hoặc cũ: bấm Lưu &amp; kiểm tra lại.</li>
+  <li><b>Ô tick Lấy / Lấy tất cả / Bỏ tất cả:</b> đánh dấu dataset nào sẽ đưa vào train. <b>Mặc định không tick</b>: chỉ dataset bạn tự tick mới được lấy. Dataset chưa tick bị làm mờ và ghi <b class="wm">sẽ bỏ</b>. Dòng <i>Theo đánh dấu</i> ở đầu trang cộng số frame và box <b class="okm">sẽ lấy</b> / <b class="wm">sẽ bỏ</b>. Đánh dấu chỉ là lựa chọn của bạn, không xoá file nào; lưu ở <code>output/dataset_marks_${ST.user||'&lt;user&gt;'}.json</code> (không commit lên git).</li>
+  <li><b>Xem frame:</b> mở từng frame của dataset kèm khung box xanh đánh số và danh sách box (kích thước, confidence của detector). Phím <kbd>←</kbd> <kbd>→</kbd> đổi frame, <kbd>Esc</kbd> về danh sách. Chỉ xem, không sửa.</li>
+  <li><b>Sao chép:</b> chép đường dẫn thư mục dataset vào clipboard (dùng cho lệnh train hoặc upload).</li>
+  <li><b>Lọc box:</b> mở dataset đó ở tab Lọc box để bỏ box nhỏ hoặc confidence thấp, chọn tay từng box, và <b>✎ Sửa biển</b> (mở frame ở tab Frame để đổi Y/N/F/U hoặc vẽ lại, rồi Lưu &amp; kiểm tra để xuất lại). Khung <i>Lọc box nhỏ</i> bên dưới chạy nhanh theo ngưỡng cho mọi dataset đã tick <b>Lấy</b>; kết quả ghi sang <code>dataset_${ST.user||'&lt;user&gt;'}_filtered/</code>, bản gốc không bị sửa.</li>
+  <li><b>Làm mới:</b> đọc lại danh sách và số liệu từ đĩa (sau khi Lưu hoặc chép dataset mới vào <code>output/</code>).</li>
+ </ul></details>`;
+async function loadYolo(){renderOpt();YV=null;$('#main').innerHTML='<div style="padding:20px;color:var(--mut)">Đang tải...</div>';await gitCheck(false);renderYolo()}
+async function ysMark(ws,inc){try{const r=await api('dataset-mark',{include:inc,workspaces:ws==null?undefined:[ws]});GIT.datasets=r.datasets;renderYolo()}catch(e){alert(e.error||'Không lưu được đánh dấu')}}
+/* xem từng frame của một dataset (dùng chung API của tab Lọc box, không đụng ngưỡng) */
+let YV=null;
+async function ysView(rel){YV={rel,i:0,d:null,msg:''};ysLoad()}
+async function ysLoad(){if(!YV)return;ysRender();
+ try{YV.d=await api(`flt/frames?ds=${encodeURIComponent(YV.rel)}&min_w=0&min_h=0&min_area=0&min_conf=0&only=all&page=${YV.i}&size=1`);YV.msg=''}catch(e){YV.d=null;YV.msg=e.error||'Lỗi khi nạp frame'}ysRender()}
+function ysStep(k){if(!YV||!YV.d)return;YV.i=Math.min(YV.d.frames_total-1,Math.max(0,YV.i+k));ysLoad()}
+function ysRender(){if(!YV)return;const d=YV.d,n=x=>x.toLocaleString('vi-VN'),ds=((GIT&&GIT.datasets)||[]).find(x=>x.rel==YV.rel);
+ const head=`<div class="fbar"><button class="mini" onclick="loadYolo()">← Về danh sách dataset</button><code>${YV.rel.replace(/</g,'&lt;')}</code>${ds?(ds.included?'<b class="okm">sẽ lấy</b>':'<b class="wm">sẽ bỏ</b>'):''}</div>`;
+ if(!d)return $('#main').innerHTML=`<div class="flt">${head}<div class="hint">${YV.msg||'Đang tải...'}</div></div>`;
+ const f=d.items[0],t=d.frames_total;
+ if(!f)return $('#main').innerHTML=`<div class="flt">${head}<div class="hint">Dataset không có frame nào.</div></div>`;
+ const img=`/flt-img?ds=${encodeURIComponent(YV.rel)}&sid=${f.sid}`;
+ const ov=f.boxes.map((b,i)=>`<div class="fb" data-i="${i}" style="cursor:default;left:${b.x1*100}%;top:${b.y1*100}%;width:${(b.x2-b.x1)*100}%;height:${(b.y2-b.y1)*100}%" title="${b.w}×${b.h}px${b.conf==null?'':' · conf '+b.conf}"><span class="fn">${i+1}</span></div>`).join('');
+ $('#main').innerHTML=`<div class="flt">${head}<div class="fbar"><button class="mini" ${YV.i<=0?'disabled':''} onclick="ysStep(-1)">‹ Trước</button><b>Frame ${n(YV.i+1)}/${n(t)}</b><button class="mini" ${YV.i+1>=t?'disabled':''} onclick="ysStep(1)">Sau ›</button><span class="hint">${f.sid.replace(/</g,'&lt;')} · ${f.w}×${f.h} · ${f.boxes.length} box · phím ${K_('←')}${K_('→')} đổi frame, ${K_('Esc')} về danh sách · <a href="${img}" target="_blank">ảnh gốc</a></span></div>
+  <div class="fone"><div class="fi fbig"><img src="${img}">${ov}</div>
+  <div class="fside"><b>Box trong frame (${f.boxes.length})</b>${f.boxes.map((b,i)=>`<div class="fr k" data-i="${i}" onmouseenter="fltHi(${i},1)" onmouseleave="fltHi(${i},0)"><b>#${i+1}</b> ${b.w}×${b.h}px${b.conf==null?'':' · conf '+b.conf}</div>`).join('')||'<div class="hint">Frame không có box.</div>'}</div></div></div>`}
+document.addEventListener('keydown',e=>{if(T!='yolo'||!YV||['INPUT','SELECT','TEXTAREA'].includes((e.target||{}).tagName))return;
+ if(e.key=='ArrowLeft'){e.preventDefault();ysStep(-1)}else if(e.key=='ArrowRight'){e.preventDefault();ysStep(1)}else if(e.key=='Escape'){loadYolo()}});
 let FL={w:30,h:0,a:0,empty:false,res:null,busy:false};
 function flBox(){const r=FL.res,n=x=>x.toLocaleString('vi-VN');
  let out='';if(r){const t=k=>r.results.reduce((a,x)=>a+x[k],0);
@@ -619,7 +657,7 @@ function flBox(){const r=FL.res,n=x=>x.toLocaleString('vi-VN');
   +(r.dry?'':'<div class="hint">Đã ghi vào thư mục <code>dataset_'+(ST.user||'')+'_filtered/</code> cạnh mỗi dataset gốc; bản gốc không bị sửa.</div>')}
  const inp=(k,l)=>`<label>${l} <input type="number" min="0" value="${FL[k]}" onchange="FL.${k}=+this.value||0"></label>`;
  return `<div class="card" style="margin:8px 0"><b>Lọc box nhỏ</b>
-  <div class="hint" style="margin:2px 0 6px">Bỏ box nhỏ hơn ngưỡng (pixel ảnh gốc) khỏi mọi dataset ở trên. Kết quả ghi sang thư mục <code>_filtered</code>, không sửa bản gốc (Lưu &amp; kiểm tra sẽ xuất lại bản gốc nên không lọc tại chỗ).</div>
+  <div class="hint" style="margin:2px 0 6px">Bỏ box nhỏ hơn ngưỡng (pixel ảnh gốc) khỏi các dataset đã đánh dấu <b>Lấy</b> ở trên. Kết quả ghi sang thư mục <code>_filtered</code>, không sửa bản gốc (Lưu &amp; kiểm tra sẽ xuất lại bản gốc nên không lọc tại chỗ).</div>
   <div class="wsrow">${inp('w','Rộng tối thiểu')}${inp('h','Cao tối thiểu')}${inp('a','Diện tích tối thiểu')}<label><input type="checkbox" ${FL.empty?'checked':''} onchange="FL.empty=this.checked"> Giữ frame hết box (nhãn rỗng)</label></div>
   <div><button class="mini" ${FL.busy?'disabled':''} onclick="flRun(true)">Xem trước</button> <button class="mini" ${FL.busy?'disabled':''} onclick="flRun(false)">Lọc và ghi</button></div>${out}</div>`}
 async function flRun(dry){if(!(FL.w||FL.h||FL.a)){alert('Cần ít nhất một ngưỡng lớn hơn 0.');return}
@@ -633,6 +671,7 @@ async function loadFilter(){renderOpt();if(!FLT.init){FLT.init=true;if(CFG.boxfi
  $('#main').innerHTML='<div style="padding:20px;color:var(--mut)">Đang tải...</div>';
  try{if(!FLT.list)FLT.list=(await api('flt/datasets')).items||[]}catch(e){FLT.list=[];FLT.msg=e.error||'Không đọc được output/'}
  if(FLT.ds&&!FLT.list.some(x=>x.ds==FLT.ds)){FLT.ds='';FLT.d=null}
+ if(FLT.ds)return fltLoad(true);
  fltRender()}
 async function fltLoad(fresh){if(!FLT.ds){FLT.d=null;return fltRender()}
  FLT.busy=true;fltRender();
@@ -643,11 +682,19 @@ async function fltLoad(fresh){if(!FLT.ds){FLT.d=null;return fltRender()}
 async function fltFromDataset(path){      // lối tắt từ tab YOLO: mở đúng dataset này trong tab Lọc box
  if(!FLT.init){FLT.init=true;if(CFG.boxfilter)fltFromCfg(CFG.boxfilter)}
  if(!FLT.list){try{FLT.list=(await api('flt/datasets')).items||[]}catch(e){FLT.list=[]}}
- const it=FLT.list.find(x=>path==x.ds||path.endsWith('/'+x.ds));
+ const nz=p=>p.replace(/\\/g,'/'),np=nz(path);      // Windows trả đường dẫn có \, so khớp theo / cho cả hai hệ
+ const it=FLT.list.find(x=>np==nz(x.ds)||np.endsWith('/'+nz(x.ds)));
  if(!it){toast('Không thấy dataset này trong output/ để lọc');return}
  tab('filter');fltPick(it.ds)}
 function fltPick(v){FLT.ds=v;FLT.ov={};FLT.page=0;FLT.i=0;FLT.d=null;FLT.msg='';fltLoad(true)}
 function fltTh(k,v){FLT[k]=Math.max(0,+v||0);FLT.page=0;FLT.i=0;fltLoad(false)}
+const fltTaken=()=>{const l=FLT.list||[];return `${l.filter(x=>x.included!==false).length}/${l.length} dataset`};
+const fltCur=()=>(FLT.list||[]).find(x=>x.ds==FLT.ds);
+async function fltMark(inc){const x=fltCur();if(!x||!x.markable)return;
+ try{await api('dataset-mark',{include:inc,workspaces:[x.ds.split(/[\\/]/)[0]]});x.included=inc;fltRender()}catch(e){alert(e.error||'Không lưu được đánh dấu')}}
+const fltEditable=()=>{const x=fltCur();return !!(x&&x.markable&&ST.workspace&&x.ds.split(/[\\/]/)[0]==ST.workspace)};
+function fltEdit(sid){      // mở frame trong tab Frame để sửa biển (Y/N/F/U, Vẽ lại); Lưu & kiểm tra xong thì quay lại đây, dataset được nạp lại
+ F.list=[{sample_id:sid,status:''}];F.i=0;F.ctx='ds';F.back='filter';T='frame';renderOpt();showFrame()}
 function fltOpen(n){FLT.view='one';FLT.i=n;fltLoad()}
 function fltGrid(){FLT.view='grid';FLT.page=Math.floor(FLT.i/FLT.size);fltLoad()}
 function fltStep(d){const t=FLT.d?FLT.d.frames_listed:0,n=FLT.i+d;if(n<0||n>=t)return;FLT.i=n;fltLoad()}
@@ -665,12 +712,12 @@ const fltWhy={size:'nhỏ',conf:'conf thấp','size+conf':'nhỏ + conf thấp'}
 function fltOne(d,dis){const f=d.items[0],t=d.frames_listed,n=x=>x.toLocaleString('vi-VN');
  if(!f)return '<div class="fbar">'+fltSeg()+'</div><div class="hint">Không có frame nào để hiện (đổi ô Hiện sang "mọi frame" hoặc nới ngưỡng).</div>';
  const img=`/flt-img?ds=${encodeURIComponent(FLT.ds)}&sid=${f.sid}`;
- return `<div class="fbar">${fltSeg()}<button class="mini" ${FLT.i<=0?'disabled':''} onclick="fltStep(-1)">‹ Trước</button><b>Frame ${n(FLT.i+1)}/${n(t)}</b><button class="mini" ${FLT.i+1>=t?'disabled':''} onclick="fltStep(1)">Sau ›</button><span class="hint">${f.sid.replace(/</g,'&lt;')} · ${f.w}×${f.h} · phím ${K_('←')}${K_('→')} đổi frame, ${K_('Esc')} về lưới</span></div>
+ return `<div class="fbar">${fltSeg()}<button class="mini" ${FLT.i<=0?'disabled':''} onclick="fltStep(-1)">‹ Trước</button><b>Frame ${n(FLT.i+1)}/${n(t)}</b><button class="mini" ${FLT.i+1>=t?'disabled':''} onclick="fltStep(1)">Sau ›</button><button class="mini" ${fltEditable()?'':'disabled'} title="${fltEditable()?'Mở frame này ở tab Frame để sửa biển (Y/N/F/U, Vẽ lại). Sửa xong bấm Lưu &amp; kiểm tra để xuất lại dataset.':'Chỉ sửa được dataset thuộc thư mục kết quả đang mở (xem tab Dữ liệu)'}" onclick="fltEdit('${f.sid}')">✎ Sửa biển (tab Frame)</button><span class="hint">${f.sid.replace(/</g,'&lt;')} · ${f.w}×${f.h} · phím ${K_('←')}${K_('→')} đổi frame, ${K_('Esc')} về lưới</span></div>
  <div class="fone"><div class="fi fbig"><img src="${img}">${fltOv(f,true)}</div>
   <div class="fside"><b>Box trong frame (${f.boxes.length})</b>${f.boxes.map((b,i)=>{const o=(FLT.ov[f.sid]||{})[i],k=fltEff(f.sid,i,b.drop);
    return `<div class="fr ${k?'k':'d'}" data-i="${i}" onmouseenter="fltHi(${i},1)" onmouseleave="fltHi(${i},0)" onclick="fltTog(null,'${f.sid}',${i},${b.drop})"><b>#${i+1}</b> ${b.w}×${b.h}px · conf ${b.conf==null?'?':b.conf}<br><span>${k?'Giữ':'Bỏ'}${o?' (chọn tay)':b.drop?' · '+fltWhy[b.why]:''}</span></div>`}).join('')||'<div class="hint">Frame không có box.</div>'}</div></div>`}
 function fltRender(){const d=FLT.d,n=x=>x.toLocaleString('vi-VN'),dis=FLT.busy?'disabled':'';
- const opts='<option value="">— chọn thư mục dataset trong output/ —</option>'+(FLT.list||[]).map(x=>`<option value="${x.ds.replace(/"/g,'&quot;')}" ${x.ds==FLT.ds?'selected':''}>${x.ds.replace(/</g,'&lt;')} (${x.labels} nhãn)</option>`).join('');
+ const opts='<option value="">— chọn thư mục dataset trong output/ —</option>'+(FLT.list||[]).map(x=>`<option value="${x.ds.replace(/"/g,'&quot;')}" ${x.ds==FLT.ds?'selected':''}>${x.ds.replace(/</g,'&lt;')} (${x.labels} nhãn)${x.markable&&x.included===false?' · chưa tick Lấy':''}</option>`).join('');
  let body='';
  if(d){const we=[10,20,30,40,60,100],ce=[.3,.5,.7,.9],cc=FLT.c/100;
   const pages=Math.max(1,Math.ceil(d.frames_listed/FLT.size));
@@ -683,12 +730,12 @@ function fltRender(){const d=FLT.d,n=x=>x.toLocaleString('vi-VN'),dis=FLT.busy?'
    ${f.sid.replace(/</g,'&lt;')} · ${f.w}×${f.h} · <a href="#" onclick="fltOpen(${FLT.page*FLT.size+k});return false">xem to</a> · <a href="/flt-img?ds=${encodeURIComponent(FLT.ds)}&sid=${f.sid}" target="_blank">ảnh gốc</a></div>`).join('')||'<div class="hint">Không có frame nào có box dưới ngưỡng.</div>'}</div>`;
   body+=`<div class="card" style="margin:10px 0"><b>Lưu dataset để train YOLO</b>
    <div class="fbar">Thư mục đích <input type="text" id="fltdest" size="48" value="${FLT.dest.replace(/"/g,'&quot;')}" placeholder="/đường/dẫn/thư mục mới" onchange="FLT.dest=this.value"><button class="mini" onclick="openBrowse('fltdest',()=>{FLT.dest=$('#fltdest').value})">Chọn thư mục…</button></div>
-   <div class="fbar"><label><input type="checkbox" ${FLT.all?'checked':''} onchange="FLT.all=this.checked"> Áp ngưỡng cho tất cả dataset trong <code>output/</code> (bỏ qua chọn thủ công)</label>
+   <div class="fbar"><label><input type="checkbox" ${FLT.all?'checked':''} onchange="FLT.all=this.checked"> Áp ngưỡng cho tất cả dataset đã đánh dấu <b>Lấy</b> trong <code>output/</code> (${fltTaken()}; bỏ qua chọn thủ công)</label>
    <label><input type="checkbox" ${FLT.empty?'checked':''} onchange="FLT.empty=this.checked"> Giữ frame hết box (nhãn rỗng)</label>
    <button class="mini on" ${dis} onclick="fltSave()">Lưu dataset để train YOLO</button></div>
    <div class="hint">Ảnh được <b>sao chép</b> kèm nhãn đã lọc vào <code>&lt;thư mục đích&gt;/&lt;video&gt;/dataset_&lt;user&gt;/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>, <code>dataset_index.csv</code>), chia theo video giống thư mục kết quả. Ngoài ra <code>&lt;thư mục đích&gt;/data.yaml</code> trỏ tới mọi video trong đó để train một lần. Bỏ mọi box dưới ngưỡng (rộng, cao, diện tích, confidence) và box bạn đã đổi sang Bỏ, giữ box bạn đã đổi sang Giữ. Bản gốc không bị sửa; chọn thư mục đích khác <code>output/</code>.</div></div>`}
  $('#main').innerHTML=`<div class="flt"><h3 style="margin:0 0 4px">Lọc box khỏi dataset <button class="mini" onclick="FLT.list=null;loadFilter()">Làm mới danh sách</button></h3>
-  <div class="hint" style="margin:0 0 6px">Nạp một dataset bất kỳ trong <code>output/</code>, xem lại các box đã verify, bỏ những box nhỏ hoặc có confidence thấp rồi lưu thành dataset mới để train YOLO. Khung <span style="color:#e5534b">đỏ</span> sẽ bị bỏ, <span style="color:#3fb950">xanh</span> được giữ; bấm vào khung để đổi (nét đứt = chọn thủ công).</div>
+  <div class="hint" style="margin:0 0 6px">Nạp một dataset bất kỳ trong <code>output/</code>, xem lại các box đã verify, bỏ những box nhỏ hoặc có confidence thấp rồi lưu thành dataset mới để train YOLO. Khung <span style="color:#e5534b">đỏ</span> sẽ bị bỏ, <span style="color:#3fb950">xanh</span> được giữ; bấm vào khung để đổi (nét đứt = chọn thủ công). Ô <b>Lấy</b> đánh dấu dataset có được tính khi lưu hàng loạt; nút <b>✎ Sửa biển</b> (xem to từng frame) mở frame ở tab Frame để sửa nhãn.</div>
   <details class="card" style="margin:8px 0" ${FLT.list&&FLT.list.length?'':'open'}><summary><b>Cách đưa thư mục vào để duyệt lại</b></summary>
    <div class="hint" style="margin:6px 0"><b>Thêm bộ dữ liệu cần xử lý vào đường dẫn <code>src/lpr/review/output/</code> trong repo.</b> Trang chỉ đọc các thư mục nằm trong <code>output/</code> (<code>src/lpr/review/output/</code>). Mỗi dataset là một thư mục con có <code>images/</code> và <code>labels/</code> (nhãn YOLO, một file <code>.txt</code> cùng tên ảnh). Đặt theo cấu trúc dưới đây, rồi bấm <b>Làm mới danh sách</b>:</div>
    <pre style="margin:4px 0;line-height:1.5">output/
@@ -701,7 +748,7 @@ function fltRender(){const d=FLT.d,n=x=>x.toLocaleString('vi-VN'),dis=FLT.busy?'
    • Có <code>manifest.csv</code> nằm cạnh <code>dataset_&lt;user&gt;/</code> thì kích thước ảnh lấy từ đó (nhanh); không có thì tool tự đọc từ ảnh. <code>dataset_index.csv</code> không bắt buộc.<br>
    • Chỉ tìm sâu tối đa 3 cấp dưới <code>output/</code>. Thư mục ở nơi khác thì chép hoặc tạo liên kết (symlink) vào <code>output/</code> trước.<br>
    • Chọn thư mục đích khác <code>output/</code> khi lưu; bản gốc không bị sửa.</div></details>
-  <div class="fbar"><select onchange="fltPick(this.value)">${opts}</select><button class="mini" ${FLT.ds?'':'disabled'} onclick="FLT.ov={};fltLoad(true)">Nạp lại từ đĩa</button></div>
+  <div class="fbar"><select onchange="fltPick(this.value)">${opts}</select>${(c=>c&&c.markable?`<label title="Dataset này sẽ được lấy khi lưu (và khi chọn 'tất cả')"><input type="checkbox" ${c.included!==false?'checked':''} onchange="fltMark(this.checked)"> Lấy</label>`:'')(fltCur())}<button class="mini" ${FLT.ds?'':'disabled'} onclick="FLT.ov={};fltLoad(true)">Nạp lại từ đĩa</button></div>
   <div class="fbar"><label>Rộng tối thiểu <input type="number" min="0" value="${FLT.w}" onchange="fltTh('w',this.value)"></label><label>Cao tối thiểu <input type="number" min="0" value="${FLT.h}" onchange="fltTh('h',this.value)"></label><label>Diện tích tối thiểu <input type="number" min="0" value="${FLT.a}" onchange="fltTh('a',this.value)"></label>
    <label title="Confidence của detector Stage 2, 0-100%. Box không rõ confidence (vẽ tay) không bị bỏ vì conf">Confidence tối thiểu (%) <input type="number" min="0" max="100" value="${FLT.c}" onchange="fltTh('c',this.value)"></label>
    <button class="mini" onclick="fltSaveCfg()" title="Lưu các ngưỡng đang đặt làm mặc định trong tab Cấu hình">Lưu ngưỡng vào Cấu hình</button><label>Hiện <select onchange="FLT.only=this.value;FLT.page=0;FLT.i=0;fltLoad()"><option value="small" ${FLT.only=='small'?'selected':''}>chỉ frame có box bị bỏ</option><option value="all" ${FLT.only=='all'?'selected':''}>mọi frame</option></select></label>${FLT.busy?'<span class="hint">Đang xử lý...</span>':''}</div>
@@ -709,7 +756,7 @@ function fltRender(){const d=FLT.d,n=x=>x.toLocaleString('vi-VN'),dis=FLT.busy?'
 async function fltSave(){FLT.dest=($('#fltdest')||{value:FLT.dest}).value.trim();
  if(!FLT.dest){alert('Chọn thư mục đích trước.');return}
  if(!fltAny()&&(FLT.all||!fltNov())){alert('Cần ít nhất một ngưỡng lớn hơn 0'+(FLT.all?'.':' hoặc một box chọn thủ công.'));return}
- if(FLT.all&&!confirm(`Sao chép mọi dataset trong output/ (đã lọc theo ngưỡng, bỏ qua chọn thủ công) vào:\n${FLT.dest}?`))return;
+ if(FLT.all&&!confirm(`Sao chép mọi dataset đã đánh dấu Lấy trong output/ (${fltTaken()}; đã lọc theo ngưỡng, bỏ qua chọn thủ công) vào:\n${FLT.dest}?`))return;
  FLT.busy=true;fltRender();
  try{const r=await api('flt/save',{ds:FLT.ds,all:FLT.all,min_w:FLT.w,min_h:FLT.h,min_area:FLT.a,min_conf:FLT.c/100,keep_empty:FLT.empty,dest:FLT.dest,overrides:FLT.ov});
   FLT.msg='';fltPopup(r)}
@@ -736,7 +783,7 @@ async function gitNote(){await gitCheck(false);const b=gitBox();if(b&&$('#ov').s
 /* ---- trang hướng dẫn cho người mới ---- */
 const K_=(...a)=>a.map(x=>`<kbd>${x}</kbd>`).join('');
 function loadHelp(){renderOpt();
- const go=(t,l)=>(t=='team'||t=='data'||t=='filter'||ST.has_session)?`<button class="mini" onclick="tab('${t}')">${l}</button>`:'';
+ const go=(t,l)=>(t=='team'||t=='data'||t=='filter'||t=='yolo'||ST.has_session)?`<button class="mini" onclick="tab('${t}')">${l}</button>`:'';
  const S=(n,title,act,body,opt)=>`<div class="hs"><div class="hn ${opt?'opt':''}">${n}</div><div class="hb"><div class="t">${title}${opt?'<span class="tag2">nên làm</span>':''}${act||''}</div>${body}</div></div>`;
  $('#main').innerHTML=`<div class="hlp"><h2>Hướng dẫn sử dụng</h2>
  <div class="hint" style="margin:0;max-width:820px">Công cụ giúp Khoa và Linh kiểm tra biển số mà Stage 2 đã tự phát hiện, tìm biển bị bỏ sót, rồi xuất bộ dữ liệu YOLO (ảnh và nhãn) để huấn luyện sau. Bạn chỉ cần chốt từng crop là đúng hay sai, không phải gõ nhãn.</div>
@@ -751,6 +798,7 @@ function loadHelp(){renderOpt();
   ${S(7,'Lưu và xuất dataset','','<p>Bấm <b>Lưu &amp; kiểm tra</b> hoặc '+K_('Ctrl')+K_('S')+'. Tool kiểm tra dữ liệu trên đĩa, đếm ảnh Y/N và xuất bộ YOLO vào <code>dataset_&lt;người duyệt&gt;/</code> (<code>images/</code>, <code>labels/</code>, <code>data.yaml</code>). Tab <b>Dataset</b> cho biết frame nào đã vào dataset, cần lưu lại hoặc chưa đủ điều kiện.</p>')}
   ${S(8,'Commit tiến độ cho người kia','','<p>Sau khi lưu, tool ghi tiến độ vào <code>team/</code> và hiện popup nhắc commit. Làm theo lệnh trong popup (<code>git add</code>, <code>git commit</code>, <code>git push</code>), rồi tạo pull request để <b>merge vào main</b>. Khi đã merge, người kia chạy <code>git pull</code> và bấm <b>Làm mới</b> ở tab Phân công. Tool chỉ nhắc, không tự commit hay push.</p>')}
   ${S(9,'Lọc box nhỏ khỏi dataset',go('filter','Mở Lọc box'),'<p>Muốn bỏ box quá nhỏ trước khi train: thêm bộ dữ liệu vào <code>src/lpr/review/output/&lt;tên video&gt;/dataset_&lt;user&gt;/</code> (có <code>images/</code> và <code>labels/</code>), mở tab <b>Lọc box</b>, chọn dataset và đặt ngưỡng rộng/cao/diện tích (pixel). Khung đỏ sẽ bị bỏ, xanh được giữ; bấm vào khung để đổi tay. Chọn thư mục đích rồi bấm <b>Sao chép &amp; lưu</b>: dataset mới được chép vào <code>&lt;đích&gt;/&lt;video&gt;/dataset_&lt;user&gt;/</code>, bản gốc không bị sửa. Chi tiết ở README mục 12.</p>')}
+  ${S(10,'Dataset YOLO: xem, lấy/bỏ, sửa biển',go('yolo','Mở Dataset YOLO'),'<p>Tab <b>Dataset YOLO</b> liệt kê các dataset đã xuất, kèm số ảnh, nhãn và box. Tick <b>Lấy</b> cho dataset sẽ dùng để train (dòng đầu trang cộng số frame sẽ lấy / sẽ bỏ), bấm <b>Xem frame</b> để xem ảnh kèm box. Cần sửa nhãn thì vào <b>Lọc box</b>, mở frame ở chế độ xem to và bấm <b>✎ Sửa biển</b> (chỉ với thư mục kết quả đang mở), sửa xong bấm <b>Lưu &amp; kiểm tra</b>. Chi tiết ở README mục 13.</p>')}
  </div>
  <div class="hlpR">
   <div class="hbox"><h4>Bốn nhãn</h4><div class="lab"><span>${K_('Y')}</span><span><b>Giữ</b>: đúng là biển số, khung đúng.</span><span>${K_('N')}</span><span><b>Loại</b>: không phải biển số.</span><span>${K_('F')}</span><span><b>Cần sửa</b>: đúng biển nhưng khung sai. Bấm ${K_('D')}vẽ lại để thành Y.</span><span>${K_('U')}</span><span><b>Chưa chắc</b>: quyết sau ở tab Unsure (${K_('E')}nếu mơ hồ).</span></div></div>
@@ -886,7 +934,7 @@ function renderDataset(){const d=DS.d,k=DS.k;if(!d)return;
   <div style="margin-top:8px"><button class="mini on" onclick="saveCheck().then(loadDataset)">Lưu &amp; cập nhật dataset</button> <button class="mini" onclick="loadDataset()">Kiểm tra lại</button></div></div>
   <div style="margin:10px 0 4px">${seg}</div><div class="hint" style="margin-bottom:6px">${info}</div>${body}</div>`}
 function openFromDs(i){const list=dsList(DS.k);
- F.list=list.map(x=>({sample_id:x.sample_id,status:''}));F.i=i;F.ctx='ds';T='frame';renderOpt();showFrame()}
+ F.list=list.map(x=>({sample_id:x.sample_id,status:''}));F.i=i;F.ctx='ds';F.back=null;T='frame';renderOpt();showFrame()}
 
 /* ---- Space: xem crop phóng to, hoặc cả frame với bbox của crop (V đổi qua lại) ---- */
 const rawOpen=()=>$('#lb').style.display=='flex';

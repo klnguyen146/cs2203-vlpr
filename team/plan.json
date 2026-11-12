@@ -5,7 +5,7 @@
  },
  "remote": "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates",
  "shared": true,
- "ts": 1794405481.616679,
+ "ts": 1794472145.991216,
  "users": [
   "A",
   "B"
@@ -79,9 +79,11 @@
   },
   "12h01_24_9_22_c1f3a13d77": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h01_28_9_22_f7d6c15dc6": {
    "added": 1794154294.682604,
@@ -91,9 +93,11 @@
   },
   "12h25_9_9_22_5404a2d45a": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h25_9_9_22_ec52644183": {
    "added": 1794333789.822496,
@@ -115,9 +119,11 @@
   },
   "12h_10_9_22_b2a8ef02ff": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_11_9_22_ca036ad015": {
    "added": 1794154294.682604,
@@ -127,9 +133,11 @@
   },
   "12h_11_9_22_d5b5bf2dd5": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_11_9_22_df2bfd692d": {
    "added": 1794154294.682604,
@@ -145,9 +153,11 @@
   },
   "12h_12_9_22_d79395f3a8": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_12_9_22_fde2f0c010": {
    "added": 1794154294.682604,
@@ -163,15 +173,19 @@
   },
   "12h_13_9_22_d96cdaa958": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_13_9_22_e77cf3ae9d": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_14_9_22_51052633f2": {
    "added": 1794154294.682604,
@@ -181,15 +195,19 @@
   },
   "12h_14_9_22_ff0f4e318a": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_14_9_22_ff69bb60e7": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_15_9_22_7609bd5cfe": {
    "added": 1794154294.682604,
@@ -205,15 +223,19 @@
   },
   "12h_15_9_22_bf9887af7b": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_16_9_22_06b7ca2f9d": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_16_9_22_3cffda6e68": {
    "added": 1794154294.682604,
@@ -223,9 +245,11 @@
   },
   "12h_16_9_22_e966c81301": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_17_9_22_5e3694e484": {
    "added": 1794154294.682604,
@@ -241,9 +265,11 @@
   },
   "12h_17_9_22_e5a550905c": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_18_9_22_5ab49d9442": {
    "added": 1794154294.682604,
@@ -253,9 +279,11 @@
   },
   "12h_18_9_22_705d4d2b4d": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_18_9_22_9cf33e205b": {
    "added": 1794154294.682604,
@@ -295,9 +323,11 @@
   },
   "12h_20_9_22_031d2b03da": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_20_9_22_44c16861ec": {
    "added": 1794154294.682604,
@@ -307,9 +337,11 @@
   },
   "12h_21_9_22_72de1e7a9c": {
    "added": 1794333789.822496,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_21_9_22_bcdbb42e44": {
    "added": 1794154294.682604,
@@ -319,39 +351,51 @@
   },
   "12h_21_9_22_f66186204f": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_22_9_22_a43ded78d3": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_23_9_22_3262daec45": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_23_9_22_83ee63c464": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_24_9_22_1d84eb6020": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_24_9_22_279e1a72e4": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_26_9_22_0e72271267": {
    "added": 1794154294.682604,
@@ -373,21 +417,27 @@
   },
   "12h_27_9_22_911ec81edf": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_27_9_22_e5ca8c56bd": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "12h_28_9_22_375a5af9c4": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_28_9_22_bd36fa6eeb": {
    "added": 1794154294.682604,
@@ -397,9 +447,11 @@
   },
   "12h_29_9_22_3ce79ed6f8": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_29_9_22_c404b56c5c": {
    "added": 1794154294.682604,
@@ -487,9 +539,11 @@
   },
   "12h_5_9_22_9b96b717b8": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_5_9_22_9f5537f710": {
    "added": 1794154294.682604,
@@ -535,9 +589,11 @@
   },
   "12h_7_9_22_cb56b58f20": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "12h_8_9_22_17a2556345": {
    "added": 1794154294.682604,
@@ -601,9 +657,11 @@
   },
   "16h15_15_9_22_1__66d68afea0": {
    "added": 1794333789.822496,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h15_15_9_22_2820c5bd1e": {
    "added": 1794333789.822496,
@@ -811,9 +869,11 @@
   },
   "16h30_15_9_22_0906fc6c4d": {
    "added": 1794333761.452171,
+   "drop": false,
    "gone": false,
    "manual": true,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h30_15_9_22_4c506f24fb": {
    "added": 1794333789.822496,
@@ -943,9 +1003,11 @@
   },
   "16h30_7_9_22_26ba155f24": {
    "added": 1794333761.4521759,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h30_7_9_22_2dce66f26c": {
    "added": 1794333789.822496,
@@ -1033,9 +1095,11 @@
   },
   "16h_15_9_22_c6bc3e4417": {
    "added": 1794333789.822496,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h_15_9_22_f8e2dbe76d": {
    "added": 1794333789.822496,
@@ -1051,9 +1115,11 @@
   },
   "16h_25_9_22_1__e2166b0827": {
    "added": 1794333789.822496,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h_25_9_22_1e651e1e40": {
    "added": 1794333789.822496,
@@ -1183,9 +1249,11 @@
   },
   "16h_5_9_22_a4fe0e422e": {
    "added": 1794333761.4521768,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "16h_5_9_22_c20c9d88f5": {
    "added": 1794333789.822496,
@@ -1297,9 +1365,11 @@
   },
   "17h30_15_9_22_00519b2b78": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "17h30_16_9_22_434c1e4b07": {
    "added": 1794154294.682604,
@@ -1555,9 +1625,11 @@
   },
   "18h_14_9_22_5c6b2c6ffa": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "18h_14_9_22_dd336782e3": {
    "added": 1794154294.682604,
@@ -1885,15 +1957,19 @@
   },
   "29A_424_09_2022_02_17_03_52__193afffa69": {
    "added": 1794405481.616364,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "29A_424_09_2022_02_17_03_52__a4047e0423": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "29A_424_09_2022_02_17_03_52__a90185a22d": {
    "added": 1794154294.682604,
@@ -1939,9 +2015,11 @@
   },
   "7h30_10_9_22_ba06b1b2bb": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_10_9_22_ffbaef7a06": {
    "added": 1794154294.682604,
@@ -2029,9 +2107,11 @@
   },
   "7h30_15_9_22_558fb45239": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_15_9_22_a4e5ab0d17": {
    "added": 1794154294.682604,
@@ -2041,9 +2121,11 @@
   },
   "7h30_15_9_22_adcfe2938e": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_16_9_22_238f074512": {
    "added": 1794405481.616364,
@@ -2263,9 +2345,11 @@
   },
   "7h30_2_9_22_41fd27eddd": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_2_9_22_49ca9ca1aa": {
    "added": 1794154294.682604,
@@ -2305,15 +2389,19 @@
   },
   "7h30_3_9_22_c49b4cc1b3": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_3_9_22_de08444bd7": {
    "added": 1794405481.616364,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h30_4_9_22_3375b900cf": {
    "added": 1794405481.616364,
@@ -2467,15 +2555,19 @@
   },
   "7h_36_9_9_22_e03e4ab490": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "7h_9_9_22_7be451118b": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "ACC_Export_2022_04_19_09_24__6d03212036": {
    "added": 1794154294.682604,
@@ -2485,9 +2577,11 @@
   },
   "ACC_Export_2022_04_19_09_24__c9fdf231c4": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_03_01__e96b2d787f": {
    "added": 1794154294.682604,
@@ -2497,15 +2591,19 @@
   },
   "ACC_Export_2022_10_18_10_17__3903ab0e5b": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_19__e8e29747d6": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_22__41a7817952": {
    "added": 1794154294.682604,
@@ -2515,45 +2613,59 @@
   },
   "ACC_Export_2022_10_18_10_22__ae5e12530b": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_33__36983095ae": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_33__60ec7f7158": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_35__0a1f860aaa": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_39__7265aad8ea": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_42__42fbc904ba": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_42__70499337c8": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_48__8edc5ddda5": {
    "added": 1794154294.682604,
@@ -2563,9 +2675,11 @@
   },
   "ACC_Export_2022_10_18_10_52__a79636a297": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_15__a51bac175d": {
    "added": 1794154294.682604,
@@ -2575,21 +2689,27 @@
   },
   "ACC_Export_2022_10_19_03_17__546ae9e96f": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_21__74beb4d358": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_21__eb54864c65": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_23__74aa07870f": {
    "added": 1794154294.682604,
@@ -2605,15 +2725,19 @@
   },
   "ACC_Export_2022_10_19_03_24__298c7cffa0": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_26__cd5bbb1a19": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_28__5e89eb2f54": {
    "added": 1794154294.682604,
@@ -2623,15 +2747,19 @@
   },
   "ACC_Export_2022_10_19_03_28__ca93bbad43": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_29__1a774805f7": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_29__ee066aa465": {
    "added": 1794154294.682604,
@@ -2641,15 +2769,19 @@
   },
   "ACC_Export_2022_10_19_03_30__2a1564de53": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_32__1d63395f72": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_32__4f3be94107": {
    "added": 1794405481.616364,
@@ -2665,21 +2797,27 @@
   },
   "ACC_Export_2022_10_19_03_34__591882b4c4": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_37__9a28653dff": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_37__f2d954272d": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_38__58df1cdb4b": {
    "added": 1794154294.682604,
@@ -2689,27 +2827,35 @@
   },
   "ACC_Export_2022_10_19_03_39__0b411ffc36": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_42__71668435b4": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_44__8a529ae1e7": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_06_13__3df474f6cc": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_19_06_15__f68fe0df9b": {
    "added": 1794154294.682604,
@@ -2731,21 +2877,27 @@
   },
   "ACC_Export_2022_10_20_07_38__4afd9a808b": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_45__bf18faaf8a": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_45__f2f6dcb180": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_47__5d86d5ad8c": {
    "added": 1794154294.682604,
@@ -2755,15 +2907,19 @@
   },
   "ACC_Export_2022_10_20_07_47__ea117138e1": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_48__35ed336209": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_48__7e20157a22": {
    "added": 1794405481.616364,
@@ -2779,9 +2935,11 @@
   },
   "ACC_Export_2022_10_20_07_49__c3ff28b7db": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_50__5b2aae9ffe": {
    "added": 1794154294.682604,
@@ -2809,9 +2967,11 @@
   },
   "ACC_Export_2022_10_20_07_53__563678609c": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_53__c9abd9347a": {
    "added": 1794154294.682604,
@@ -2821,9 +2981,11 @@
   },
   "ACC_Export_2022_10_20_07_54__91ab7e73bf": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_54__cff2587436": {
    "added": 1794154294.682604,
@@ -2833,9 +2995,11 @@
   },
   "ACC_Export_2022_10_20_07_56__9be5d11ab3": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_58__05fda54347": {
    "added": 1794333789.822496,
@@ -2863,15 +3027,19 @@
   },
   "ACC_Export_2022_10_20_08_04__3cf540aa25": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_05__4eb2a5d4b7": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_06__09ffeb9655": {
    "added": 1794333789.822496,
@@ -2881,15 +3049,19 @@
   },
   "ACC_Export_2022_10_20_08_09__892c12dca7": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_10__c05213f13b": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_11__f0b14f6ecb": {
    "added": 1794333789.822496,
@@ -2905,9 +3077,11 @@
   },
   "ACC_Export_2022_10_20_08_14__e39b712b9a": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_16__a1b25f1d2c": {
    "added": 1794333789.822496,
@@ -2923,15 +3097,19 @@
   },
   "ACC_Export_2022_10_20_08_20__0ef3245ff2": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_21__550f0fe210": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_21__6665538873": {
    "added": 1794405481.616364,
@@ -2941,21 +3119,27 @@
   },
   "ACC_Export_2022_10_20_08_21__6bd007ece7": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_23__0a6404d493": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_24__3b3b1dc341": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_26__3f46b7a270": {
    "added": 1794333789.822496,
@@ -2977,9 +3161,11 @@
   },
   "ACC_Export_2022_10_20_08_28__bb68b5d480": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_29__e01a80bca3": {
    "added": 1794333789.822496,
@@ -2989,21 +3175,27 @@
   },
   "ACC_Export_2022_10_20_08_30__7340cbbfcd": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_31__48be551739": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_32__3d9561ea77": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_33__180c8c38ce": {
    "added": 1794333789.822496,
@@ -3013,9 +3205,11 @@
   },
   "ACC_Export_2022_10_20_08_33__5ef4adeae0": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": false
   },
   "Bi_nh_Thua__n__17_01_2021__2_250c1dd8e0": {
    "added": 1794154294.682604,
@@ -3073,9 +3267,11 @@
   },
   "QS_184_KP__Quye__t_Tha__ng___47474349c0": {
    "added": 1794154294.682604,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "QS_Cho___No_ng_sa_n_Thu___u__c90813989c": {
    "added": 1794154294.682604,
@@ -3085,9 +3281,11 @@
   },
   "YTSave_to_YouTube_Media_YnJ0_5ef620f586": {
    "added": 1794405481.616364,
+   "drop": false,
    "gone": false,
    "manual": false,
-   "owner": "B"
+   "owner": "B",
+   "review": true
   },
   "_N_QN_2021_10_23_14_10_51_86_659c8dad86": {
    "added": 1794154294.682604,
