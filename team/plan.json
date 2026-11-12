@@ -5,7 +5,7 @@
  },
  "remote": "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates",
  "shared": true,
- "ts": 1794472145.991216,
+ "ts": 1794510158.197536,
  "users": [
   "A",
   "B"
@@ -2571,9 +2571,11 @@
   },
   "ACC_Export_2022_04_19_09_24__6d03212036": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_04_19_09_24__c9fdf231c4": {
    "added": 1794405481.616364,
@@ -2585,9 +2587,11 @@
   },
   "ACC_Export_2022_10_18_03_01__e96b2d787f": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_17__3903ab0e5b": {
    "added": 1794154294.682604,
@@ -2607,9 +2611,11 @@
   },
   "ACC_Export_2022_10_18_10_22__41a7817952": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_22__ae5e12530b": {
    "added": 1794405481.616364,
@@ -2669,9 +2675,11 @@
   },
   "ACC_Export_2022_10_18_10_48__8edc5ddda5": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_18_10_52__a79636a297": {
    "added": 1794154294.682604,
@@ -2683,9 +2691,11 @@
   },
   "ACC_Export_2022_10_19_03_15__a51bac175d": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_17__546ae9e96f": {
    "added": 1794154294.682604,
@@ -2713,15 +2723,19 @@
   },
   "ACC_Export_2022_10_19_03_23__74aa07870f": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_23__bf96d18009": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_24__298c7cffa0": {
    "added": 1794154294.682604,
@@ -2741,9 +2755,11 @@
   },
   "ACC_Export_2022_10_19_03_28__5e89eb2f54": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_28__ca93bbad43": {
    "added": 1794405481.616364,
@@ -2763,9 +2779,11 @@
   },
   "ACC_Export_2022_10_19_03_29__ee066aa465": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_30__2a1564de53": {
    "added": 1794154294.682604,
@@ -2785,15 +2803,19 @@
   },
   "ACC_Export_2022_10_19_03_32__4f3be94107": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_33__d8374fcb7e": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_34__591882b4c4": {
    "added": 1794154294.682604,
@@ -2821,9 +2843,11 @@
   },
   "ACC_Export_2022_10_19_03_38__58df1cdb4b": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_03_39__0b411ffc36": {
    "added": 1794154294.682604,
@@ -2859,21 +2883,27 @@
   },
   "ACC_Export_2022_10_19_06_15__f68fe0df9b": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_06_17__13b048f93e": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_19_06_18__78aef42b47": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_38__4afd9a808b": {
    "added": 1794154294.682604,
@@ -2901,9 +2931,11 @@
   },
   "ACC_Export_2022_10_20_07_47__5d86d5ad8c": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_47__ea117138e1": {
    "added": 1794154294.682604,
@@ -2923,15 +2955,19 @@
   },
   "ACC_Export_2022_10_20_07_48__7e20157a22": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_49__b8a790abac": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_49__c3ff28b7db": {
    "added": 1794154294.682604,
@@ -2943,27 +2979,35 @@
   },
   "ACC_Export_2022_10_20_07_50__5b2aae9ffe": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_51__90f758d386": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_52__fd74300236": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_53__437d9a04ea": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_53__563678609c": {
    "added": 1794154294.682604,
@@ -2975,9 +3019,11 @@
   },
   "ACC_Export_2022_10_20_07_53__c9abd9347a": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_54__91ab7e73bf": {
    "added": 1794154294.682604,
@@ -2989,9 +3035,11 @@
   },
   "ACC_Export_2022_10_20_07_54__cff2587436": {
    "added": 1794154294.682604,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_56__9be5d11ab3": {
    "added": 1794333789.822496,
@@ -3003,27 +3051,35 @@
   },
   "ACC_Export_2022_10_20_07_58__05fda54347": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_07_59__8027d37562": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_01__a7df62ecaa": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_03__356af780d7": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_04__3cf540aa25": {
    "added": 1794333789.822496,
@@ -3043,9 +3099,11 @@
   },
   "ACC_Export_2022_10_20_08_06__09ffeb9655": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_09__892c12dca7": {
    "added": 1794333789.822496,
@@ -3065,15 +3123,19 @@
   },
   "ACC_Export_2022_10_20_08_11__f0b14f6ecb": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_12__f986dd564d": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_14__e39b712b9a": {
    "added": 1794333789.822496,
@@ -3085,15 +3147,19 @@
   },
   "ACC_Export_2022_10_20_08_16__a1b25f1d2c": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_17__ce646f1fde": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_20__0ef3245ff2": {
    "added": 1794333789.822496,
@@ -3113,9 +3179,11 @@
   },
   "ACC_Export_2022_10_20_08_21__6665538873": {
    "added": 1794405481.616364,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_21__6bd007ece7": {
    "added": 1794333789.822496,
@@ -3143,21 +3211,27 @@
   },
   "ACC_Export_2022_10_20_08_26__3f46b7a270": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_26__762d24ce8c": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_27__eeffb58520": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_28__bb68b5d480": {
    "added": 1794333789.822496,
@@ -3169,9 +3243,11 @@
   },
   "ACC_Export_2022_10_20_08_29__e01a80bca3": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_30__7340cbbfcd": {
    "added": 1794333789.822496,
@@ -3199,9 +3275,11 @@
   },
   "ACC_Export_2022_10_20_08_33__180c8c38ce": {
    "added": 1794333789.822496,
+   "drop": true,
    "gone": false,
    "manual": false,
-   "owner": "A"
+   "owner": "A",
+   "review": false
   },
   "ACC_Export_2022_10_20_08_33__5ef4adeae0": {
    "added": 1794333789.822496,

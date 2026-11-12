@@ -1,5 +1,5 @@
 {
- "ts": 1794473514.9983928,
+ "ts": 1794497114.819511,
  "user": "B",
  "videos": {
   "12h01_24_9_22_c1f3a13d77": {
@@ -62,7 +62,7 @@
    "frames": 73,
    "pending": 0,
    "plates": 425,
-   "ready": 59,
+   "ready": 57,
    "unsure": 0
   },
   "12h_15_9_22_bf9887af7b": {
@@ -98,7 +98,7 @@
    "frames": 36,
    "pending": 0,
    "plates": 213,
-   "ready": 8,
+   "ready": 6,
    "unsure": 0
   },
   "12h_23_9_22_83ee63c464": {
@@ -120,12 +120,12 @@
    "unsure": 0
   },
   "12h_29_9_22_3ce79ed6f8": {
-   "done": 407,
+   "done": 408,
    "fix": 0,
    "frames": 38,
-   "pending": 1,
+   "pending": 0,
    "plates": 408,
-   "ready": 36,
+   "ready": 7,
    "unsure": 0
   },
   "12h_5_9_22_9b96b717b8": {
@@ -161,7 +161,7 @@
    "frames": 61,
    "pending": 0,
    "plates": 371,
-   "ready": 28,
+   "ready": 21,
    "unsure": 0
   },
   "16h30_25_9_22_4036dec6ef": {
@@ -206,7 +206,7 @@
    "frames": 41,
    "pending": 0,
    "plates": 205,
-   "ready": 23,
+   "ready": 11,
    "unsure": 0
   },
   "17h30_15_9_22_00519b2b78": {
@@ -233,7 +233,7 @@
    "frames": 31,
    "pending": 0,
    "plates": 114,
-   "ready": 25,
+   "ready": 21,
    "unsure": 0
   },
   "29A_424_09_2022_02_17_03_52__a4047e0423": {
@@ -242,7 +242,7 @@
    "frames": 27,
    "pending": 0,
    "plates": 97,
-   "ready": 18,
+   "ready": 17,
    "unsure": 0
   },
   "7h30_10_9_22_ba06b1b2bb": {
@@ -260,7 +260,7 @@
    "frames": 68,
    "pending": 0,
    "plates": 355,
-   "ready": 56,
+   "ready": 51,
    "unsure": 0
   },
   "7h30_15_9_22_adcfe2938e": {
@@ -305,7 +305,7 @@
    "frames": 73,
    "pending": 0,
    "plates": 306,
-   "ready": 32,
+   "ready": 26,
    "unsure": 0
   },
   "7h_9_9_22_7be451118b": {
@@ -314,7 +314,7 @@
    "frames": 42,
    "pending": 0,
    "plates": 354,
-   "ready": 35,
+   "ready": 36,
    "unsure": 0
   },
   "QS_184_KP__Quye__t_Tha__ng___47474349c0": {
@@ -323,7 +323,7 @@
    "frames": 266,
    "pending": 0,
    "plates": 2982,
-   "ready": 189,
+   "ready": 175,
    "unsure": 0
   },
   "YTSave_to_YouTube_Media_YnJ0_5ef620f586": {
