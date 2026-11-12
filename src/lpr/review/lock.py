@@ -10,6 +10,17 @@ class LockError(Exception):
 
 
 def _alive(pid):
+    if os.name == "nt":     # Windows: os.kill(pid, 0) không dùng được (báo lỗi, hoặc gửi Ctrl+C), nên hỏi thẳng hệ điều hành
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        h = k32.OpenProcess(0x1000, False, int(pid))      # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return k32.GetLastError() == 5      # access denied: tiến trình còn sống nhưng không mở được
+        try:
+            code = ctypes.c_ulong()
+            return bool(k32.GetExitCodeProcess(h, ctypes.byref(code))) and code.value == 259      # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(h)
     try:
         os.kill(pid, 0)
     except ProcessLookupError:

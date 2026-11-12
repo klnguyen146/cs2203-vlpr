@@ -20,6 +20,7 @@ Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nh
 10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
 11. [Cấu hình duyệt nhanh](#11-cấu-hình-duyệt-nhanh)
 12. [Lọc box nhỏ (tab Lọc box)](#12-lọc-box-nhỏ-tab-lọc-box)
+13. [Dataset YOLO: xem, lấy/bỏ, sửa biển (tab Dataset YOLO)](#13-dataset-yolo-xem-lấybỏ-sửa-biển-tab-dataset-yolo)
 
 ---
 
@@ -498,3 +499,15 @@ Tùy chọn **Tự loại biển dưới ngưỡng khi nạp dữ liệu** (khó
 | "Cần ít nhất một ngưỡng..." | Đặt ít nhất một ngưỡng (rộng, cao, diện tích hoặc confidence) lớn hơn 0, hoặc đổi tay ít nhất một box (không áp dụng khi tick tất cả dataset) |
 | Nạp chậm lần đầu | Dataset không có `manifest.csv` nên tool đọc kích thước từng ảnh; các lần sau dùng bộ nhớ đệm |
 | Số liệu cũ sau khi sửa file ngoài tool | Bấm **Nạp lại từ đĩa** |
+
+---
+
+## 13. Dataset YOLO: xem, lấy/bỏ, sửa biển (tab Dataset YOLO)
+
+Tab liệt kê các dataset `output/<video>/dataset_<user>/` đã xuất (mỗi lần **Lưu & kiểm tra** ghi đè bản của video đang mở).
+
+- **Số liệu mỗi dataset:** ảnh (frame), file nhãn (phải bằng số ảnh), box (tổng biển), có `data.yaml` hay chưa. Cảnh báo "ảnh ≠ nhãn" hoặc "thiếu data.yaml" nghĩa là dataset cũ hoặc lỗi: lưu lại.
+- **Lấy / bỏ:** ô tick **Lấy** (mặc định không tick: chỉ dataset bạn tick mới được lấy), nút **Lấy tất cả / Bỏ tất cả**. Đầu trang cộng số frame và box *sẽ lấy* / *sẽ bỏ* theo đánh dấu. Đánh dấu không xoá file, lưu ở `output/dataset_marks_<user>.json` (không commit). Khung **Lọc box nhỏ** của tab này, và tùy chọn "áp cho tất cả dataset" của tab Lọc box, chỉ chạy trên dataset đã tick Lấy. Chỉ dataset do chính bạn xuất mới đánh dấu được; dataset nhận từ nơi khác luôn được lấy.
+- **Xem frame:** xem từng frame kèm khung box đánh số và danh sách box (kích thước, confidence); phím `←` `→` đổi frame, `Esc` về danh sách. Chỉ xem.
+- **Lọc box:** mở dataset ở tab Lọc box ([mục 12](#12-lọc-box-nhỏ-tab-lọc-box)). Ở chế độ xem to có nút **✎ Sửa biển** mở frame ở tab Frame (Y/N/F/U, Vẽ lại); chỉ bật khi dataset thuộc thư mục kết quả đang mở. Sửa xong bấm **Lưu & kiểm tra** để xuất lại, rồi quay lại Lọc box (dataset tự nạp lại từ đĩa).
+- Dataset nằm trong `output/` nên không commit lên git; trước khi train, gom dataset của hai người về một nơi.

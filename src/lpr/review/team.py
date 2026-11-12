@@ -129,6 +129,27 @@ def assign(name, owner):
     _save_plan(plan)
 
 
+MARKS = ("review", "drop")      # review: đủ điều kiện duyệt làm dataset; drop: loại bỏ khỏi quy trình. Loại trừ nhau.
+
+
+def mark(names, field, value):
+    """Đặt cờ review/drop cho nhiều video trong kế hoạch (plan.json, được commit nên người kia thấy sau git pull). Bật cờ này thì tắt cờ kia."""
+    if field not in MARKS or not isinstance(names, list):
+        raise ValueError("Cờ không hợp lệ.")
+    plan = load_plan()
+    bad = [n for n in names if n not in plan["videos"]]
+    if bad:
+        raise ValueError(f"Video không có trong kế hoạch: {bad[0]}")
+    other = MARKS[1 - MARKS.index(field)]
+    for n in names:
+        v = plan["videos"][n]
+        if value:
+            v[field], v[other] = True, False
+        else:
+            v[field] = False
+    _save_plan(plan)
+
+
 def saved_mine(user):
     """Tiến độ đã lưu của chính mình qua mọi thư mục dữ liệu đã nạp trước đây."""
     x = _read(TEAM_DIR / f"progress_{user}.json", {})
@@ -185,16 +206,54 @@ def scan_outputs(user):
     return out
 
 
+def _marks_path(user):
+    return OUTPUT_DIR / f"dataset_marks_{user}.json"
+
+
+def _taken(user):
+    """Tên thư mục kết quả người dùng đã tick "Lấy"; mặc định không dataset nào được lấy (file cũ dạng "excluded" bị bỏ qua)."""
+    x = _read(_marks_path(user), {})
+    return set(x.get("included") or []) if isinstance(x, dict) else set()
+
+
+def set_marks(user, include, names=None):
+    """Tick/bỏ tick "Lấy" cho names (tên thư mục kết quả; None = tất cả dataset hiện có). Lưu ở output/, không commit."""
+    known = {d["workspace"] for d in datasets(user)}
+    names = known if names is None else set(names) & known
+    inc = _taken(user) & known
+    inc = inc | names if include else inc - names
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    _marks_path(user).write_text(json.dumps({"included": sorted(inc)}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+
+
+def is_markable(user, ds):
+    """Chỉ dataset do chính người này xuất (output/<kết quả>/dataset_<user>) mới đánh dấu lấy/bỏ được."""
+    ds = Path(ds)
+    return ds.name == f"dataset_{user}" and ds.parent.parent.resolve() == OUTPUT_DIR.resolve()
+
+
+def is_included(user, ds):
+    """Dataset của chính mình chỉ được lấy khi đã tick; dataset không đánh dấu được (nhận từ nơi khác, bản _filtered) luôn được lấy."""
+    return not is_markable(user, ds) or Path(ds).parent.name in _taken(user)
+
+
 def datasets(user):
-    """Các thư mục dataset YOLO đã xuất của người dùng (dataset_<người>/ trong mỗi thư mục kết quả)."""
-    out = []
+    """Các thư mục dataset YOLO đã xuất của người dùng (dataset_<người>/ trong mỗi thư mục kết quả), kèm số box và cờ lấy/bỏ."""
+    out, taken = [], _taken(user)
     if OUTPUT_DIR.exists():
         for w in sorted(OUTPUT_DIR.iterdir()):
             d = w / f"dataset_{user}"
             if d.is_dir():
                 n_img = sum(1 for p in (d / "images").glob("*") if p.is_file()) if (d / "images").exists() else 0
-                n_lab = sum(1 for _ in (d / "labels").glob("*.txt")) if (d / "labels").exists() else 0
-                out.append({"path": str(d), "workspace": w.name, "images": n_img, "labels": n_lab, "yaml": (d / "data.yaml").exists()})
+                labs = list((d / "labels").glob("*.txt")) if (d / "labels").exists() else []
+                n_box = 0
+                for p in labs:
+                    try:
+                        n_box += sum(1 for ln in p.read_text(encoding="utf-8").splitlines() if ln.strip())
+                    except OSError:
+                        pass
+                out.append({"path": str(d), "workspace": w.name, "rel": f"{w.name}/{d.name}", "images": n_img, "labels": len(labs), "boxes": n_box,
+                            "yaml": (d / "data.yaml").exists(), "included": w.name in taken})
     return out
 
 

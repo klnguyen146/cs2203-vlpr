@@ -24,7 +24,7 @@ from .session import Session
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
 NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/drive-preview", "/api/rclone", "/api/workspaces", "/api/job",
-                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings", "/api/dataset-filter",
+                 "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings", "/api/dataset-filter", "/api/dataset-mark",
                  "/api/flt/datasets", "/api/flt/frames", "/api/flt/save", "/flt-img", "/flt-thumb")
 
 
@@ -103,7 +103,8 @@ def make_handler(H_):
             """Trang Lọc box: liệt kê dataset trong output/, xem frame kèm box, phục vụ ảnh; không cần phiên duyệt."""
             if p == "/api/flt/datasets":
                 root = OUTPUT_DIR.resolve()
-                return self._send({"items": [{"ds": str(d.relative_to(root)), "labels": sum(1 for _ in (d / "labels").glob("*.txt"))}
+                return self._send({"items": [{"ds": d.relative_to(root).as_posix(), "labels": sum(1 for _ in (d / "labels").glob("*.txt")),
+                                              "markable": team.is_markable(H_.user, d), "included": team.is_included(H_.user, d)}
                                              for d in boxfilter.list_datasets(root)]})
             try:
                 ds = boxfilter.resolve(q.get("ds", ""))
@@ -241,7 +242,7 @@ def make_handler(H_):
                     if Path(dest).expanduser().is_file():
                         return self._send({"error": "Thư mục đích là một file."}, code=400)
                     if body.get("all"):
-                        dss, ov = boxfilter.list_datasets(), {}      # chỉnh tay chỉ có nghĩa với một dataset
+                        dss, ov = [d for d in boxfilter.list_datasets() if team.is_included(H_.user, d)], {}      # chỉ dataset đã đánh dấu Lấy; chỉnh tay chỉ có nghĩa với một dataset
                     else:
                         dss = [boxfilter.resolve(body.get("ds", ""))]
                         ov = {str(k): {str(i): v for i, v in d.items() if v in ("keep", "drop")}
@@ -257,9 +258,18 @@ def make_handler(H_):
                                        "yaml_datasets": train["datasets"]})
                 except (ValueError, TypeError, OSError) as e:
                     return self._send({"error": str(e)}, code=400)
+            if p == "/api/dataset-mark":      # đánh dấu dataset sẽ lấy / bỏ: {include: bool, workspaces: [tên] hoặc bỏ trống = tất cả}
+                ws = body.get("workspaces")
+                if ws is not None and not (isinstance(ws, list) and all(isinstance(x, str) for x in ws)):
+                    return self._send({"error": "workspaces phải là danh sách tên."}, code=400)
+                team.set_marks(H_.user, bool(body.get("include")), ws)
+                return self._send({"datasets": team.datasets(H_.user)})
             if p == "/api/dataset-filter":      # chỉ nhận dataset của người này đã liệt kê, không nhận đường dẫn tùy ý từ client
-                mine = {d["path"] for d in team.datasets(H_.user)}
-                paths = [body["path"]] if body.get("path") else sorted(mine)
+                dss = team.datasets(H_.user)
+                mine = {d["path"] for d in dss}
+                paths = [body["path"]] if body.get("path") else sorted(d["path"] for d in dss if d["included"])      # không chỉ định: chỉ dataset đã đánh dấu "lấy"
+                if not paths:
+                    return self._send({"error": "Chưa tick Lấy dataset nào."}, code=400)
                 if any(x not in mine for x in paths):
                     return self._send({"error": "Không phải dataset của bạn."}, code=400)
                 try:
@@ -277,6 +287,9 @@ def make_handler(H_):
                                         body.get("folder") if body.get("mode") == "local" else None)
                     elif p == "/api/team/assign":
                         team.assign(body.get("name", ""), body.get("owner", ""))
+                        res = {"ok": True}
+                    elif p == "/api/team/mark":
+                        team.mark(body.get("names"), body.get("field", ""), bool(body.get("value")))
                         res = {"ok": True}
                     elif p == "/api/team/import":
                         res = team.import_file(body.get("data"), H_.user)
