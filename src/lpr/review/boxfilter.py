@@ -279,3 +279,85 @@ def write_train_yaml(dest):
     # val trùng train để YOLO chạy được; thay bằng tập val thật khi đã chia
     (dest / "data.yaml").write_text("\n".join(lines), encoding="utf-8")
     return {"yaml": str(dest / "data.yaml"), "datasets": len(dirs)}
+
+
+def overwrite_dataset(ds, **kw):
+    """Lọc và thay thẳng thư mục dataset trong output/: ghi ra thư mục tạm cạnh nó rồi đổi chỗ, nên lỗi giữa chừng không làm hỏng bản cũ."""
+    ds = Path(ds)
+    tmp = ds.with_name(ds.name + ".tmp")
+    if tmp.exists():
+        shutil.rmtree(tmp)
+    stats = filter_dataset(ds, out=tmp, **kw)
+    shutil.rmtree(ds)
+    tmp.rename(ds)
+    _CACHE.pop(str(ds), None)      # frame/box đã nạp của dataset này không còn đúng
+    stats["out"] = str(ds)
+    return stats
+
+
+def edit_frame(ds, sid, boxes):
+    """Ghi lại nhãn một frame trong dataset (boxes: [[x1,y1,x2,y2]] pixel ảnh gốc). Nhãn cũ được giữ một lần ở <ds>/labels_orig/."""
+    ds = Path(ds)
+    f = next((f for f in load_dataset(ds, fresh=True) if f["sid"] == sid), None)
+    if f is None:
+        raise ValueError("Không thấy frame trong dataset.")
+    w, h = f["w"], f["h"]
+    lines = []
+    for b in boxes:
+        x1, y1, x2, y2 = (float(v) for v in b)
+        x1, x2 = sorted((min(max(x1, 0), w), min(max(x2, 0), w)))
+        y1, y2 = sorted((min(max(y1, 0), h), min(max(y2, 0), h)))
+        if x2 - x1 < 2 or y2 - y1 < 2:
+            raise ValueError("Có box nhỏ hơn 2 px.")
+        lines.append(f"0 {(x1 + x2) / 2 / w:.6f} {(y1 + y2) / 2 / h:.6f} {(x2 - x1) / w:.6f} {(y2 - y1) / h:.6f}")
+    lab = ds / "labels" / f"{sid}.txt"
+    bak = ds / "labels_orig" / f"{sid}.txt"
+    if not bak.exists():
+        bak.parent.mkdir(exist_ok=True)
+        shutil.copy2(lab, bak)
+    lab.write_text("".join(ln + "\n" for ln in lines), encoding="utf-8")
+    rows = read_csv(ds / "dataset_index.csv")
+    for r in rows:
+        if r["sample_id"] == sid:
+            r["n_boxes"] = len(lines)
+    write_csv(ds / "dataset_index.csv", rows, INDEX_COLUMNS)
+    _CACHE.pop(str(ds), None)
+    return {"sid": sid, "boxes": len(lines)}
+
+
+DUP_IOU = 0.999      # "trùng 100%": hai box trong cùng frame chồng khít nhau (sai khác chỉ do làm tròn nhãn)
+
+
+def dedupe_dataset(ds):
+    """Bỏ box trùng 100% trong từng frame, ghi đè labels/ tại chỗ (nhãn cũ giữ một lần ở labels_orig/). Giữ box có confidence cao hơn, hoặc box đứng trước."""
+    ds = Path(ds)
+    stats = {"dataset": str(ds), "frames": 0, "frames_changed": 0, "boxes_in": 0, "boxes_removed": 0}
+    rows = read_csv(ds / "dataset_index.csv")
+    by = {r["sample_id"]: r for r in rows}
+    for f in load_dataset(ds, fresh=True):
+        stats["frames"] += 1
+        stats["boxes_in"] += len(f["lines"])
+        px = [(b[0] * f["w"] - b[2] * f["w"] / 2, b[1] * f["h"] - b[3] * f["h"] / 2,
+               b[0] * f["w"] + b[2] * f["w"] / 2, b[1] * f["h"] + b[3] * f["h"] / 2) for b in f["boxes"]]
+        order = sorted(range(len(px)), key=lambda i: -(f["conf"][i] if f["conf"][i] is not None else -1))      # box có conf cao được xét trước
+        kept = []
+        for i in order:
+            if not any(iou(px[i], px[j]) >= DUP_IOU for j in kept):
+                kept.append(i)
+        if len(kept) == len(px):
+            continue
+        kept.sort()
+        lab = ds / "labels" / f"{f['sid']}.txt"
+        bak = ds / "labels_orig" / f"{f['sid']}.txt"
+        if not bak.exists():
+            bak.parent.mkdir(exist_ok=True)
+            shutil.copy2(lab, bak)
+        lab.write_text("".join(f["lines"][i] + "\n" for i in kept), encoding="utf-8")
+        if f["sid"] in by:
+            by[f["sid"]]["n_boxes"] = len(kept)
+        stats["frames_changed"] += 1
+        stats["boxes_removed"] += len(px) - len(kept)
+    if stats["frames_changed"]:
+        write_csv(ds / "dataset_index.csv", rows, INDEX_COLUMNS)
+    _CACHE.pop(str(ds), None)
+    return stats
