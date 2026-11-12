@@ -210,20 +210,37 @@ def _marks_path(user):
     return OUTPUT_DIR / f"dataset_marks_{user}.json"
 
 
-def _taken(user):
-    """Tên thư mục kết quả người dùng đã tick "Lấy"; mặc định không dataset nào được lấy (file cũ dạng "excluded" bị bỏ qua)."""
+def _marks(user):
     x = _read(_marks_path(user), {})
-    return set(x.get("included") or []) if isinstance(x, dict) else set()
+    return x if isinstance(x, dict) else {}
 
 
-def set_marks(user, include, names=None):
-    """Tick/bỏ tick "Lấy" cho names (tên thư mục kết quả; None = tất cả dataset hiện có). Lưu ở output/, không commit."""
+def _taken(user):
+    """Tên thư mục kết quả người dùng đã đặt "Lấy"; mặc định không dataset nào được lấy (file cũ dạng "excluded" bị bỏ qua)."""
+    return set(_marks(user).get("included") or [])
+
+
+def _dropped(user):
+    """Tên thư mục kết quả đã đặt "Bỏ"; dataset không nằm trong "Lấy" lẫn "Bỏ" là "Chưa xem"."""
+    return set(_marks(user).get("dropped") or [])
+
+
+def set_marks(user, status, names=None):
+    """Đặt trạng thái 'take' | 'drop' | 'unseen' cho names (tên thư mục kết quả; None = tất cả dataset hiện có). Bool: True = take, False = drop. Lưu ở output/, không commit."""
+    if isinstance(status, bool):
+        status = "take" if status else "drop"
+    if status not in ("take", "drop", "unseen"):
+        raise ValueError("status phải là take, drop hoặc unseen")
     known = {d["workspace"] for d in datasets(user)}
     names = known if names is None else set(names) & known
-    inc = _taken(user) & known
-    inc = inc | names if include else inc - names
+    inc, drp = _taken(user) & known, _dropped(user) & known
+    inc, drp = inc - names, drp - names
+    if status == "take":
+        inc |= names
+    elif status == "drop":
+        drp |= names
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    _marks_path(user).write_text(json.dumps({"included": sorted(inc)}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    _marks_path(user).write_text(json.dumps({"included": sorted(inc), "dropped": sorted(drp)}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
 def is_markable(user, ds):
@@ -239,7 +256,7 @@ def is_included(user, ds):
 
 def datasets(user):
     """Các thư mục dataset YOLO đã xuất của người dùng (dataset_<người>/ trong mỗi thư mục kết quả), kèm số box và cờ lấy/bỏ."""
-    out, taken = [], _taken(user)
+    out, taken, dropped = [], _taken(user), _dropped(user)
     if OUTPUT_DIR.exists():
         for w in sorted(OUTPUT_DIR.iterdir()):
             d = w / f"dataset_{user}"
@@ -253,7 +270,8 @@ def datasets(user):
                     except OSError:
                         pass
                 out.append({"path": str(d), "workspace": w.name, "rel": f"{w.name}/{d.name}", "images": n_img, "labels": len(labs), "boxes": n_box,
-                            "yaml": (d / "data.yaml").exists(), "included": w.name in taken})
+                            "yaml": (d / "data.yaml").exists(), "included": w.name in taken,
+                            "status": "take" if w.name in taken else "drop" if w.name in dropped else "unseen"})
     return out
 
 

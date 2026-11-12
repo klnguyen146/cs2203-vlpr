@@ -25,7 +25,7 @@ STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
 NO_SESSION_OK = ("/", "/index.html", "/api/state", "/api/browse", "/api/drive-browse", "/api/drive-preview", "/api/rclone", "/api/workspaces", "/api/job",
                  "/api/pick-folder", "/api/open-folder", "/api/team", "/api/team/git", "/api/settings", "/api/dataset-filter", "/api/dataset-mark",
-                 "/api/flt/datasets", "/api/flt/frames", "/api/flt/save", "/flt-img", "/flt-thumb")
+                 "/api/flt/datasets", "/api/flt/frames", "/api/flt/save", "/api/flt/edit", "/api/flt/dedupe", "/flt-img", "/flt-thumb")
 
 
 class Holder:
@@ -237,11 +237,19 @@ def make_handler(H_):
                 try:
                     th = {k: max(0.0, float(body.get(k) or 0)) for k in ("min_w", "min_h", "min_area", "min_conf")}
                     dest = str(body.get("dest") or "").strip()
-                    if not dest:
+                    if not dest and not in_output:
                         return self._send({"error": "Chưa chọn thư mục đích."}, code=400)
-                    if Path(dest).expanduser().is_file():
+                    if dest and Path(dest).expanduser().is_file():
                         return self._send({"error": "Thư mục đích là một file."}, code=400)
-                    if body.get("all"):
+                    in_output = bool(body.get("in_output"))      # thay thẳng dataset_<user>/ trong output/ bằng bản đã lọc
+                    if in_output:
+                        d = boxfilter.resolve(body.get("ds", ""))
+                        if not team.is_markable(H_.user, d):
+                            return self._send({"error": "Chỉ lưu vào output cho dataset do bạn xuất (dataset_" + H_.user + ")."}, code=400)
+                        dss = [d]
+                        ov = {str(k): {str(i): v for i, v in x.items() if v in ("keep", "drop")}
+                              for k, x in (body.get("overrides") or {}).items() if isinstance(x, dict)}
+                    elif body.get("all"):
                         dss, ov = [d for d in boxfilter.list_datasets() if team.is_included(H_.user, d)], {}      # chỉ dataset đã đánh dấu Lấy; chỉnh tay chỉ có nghĩa với một dataset
                     else:
                         dss = [boxfilter.resolve(body.get("ds", ""))]
@@ -249,6 +257,9 @@ def make_handler(H_):
                               for k, d in (body.get("overrides") or {}).items() if isinstance(d, dict)}
                     if not any(th.values()) and not any(ov.values()):
                         return self._send({"error": "Cần ít nhất một ngưỡng lớn hơn 0 hoặc một box chọn thủ công."}, code=400)
+                    if in_output:
+                        r = boxfilter.overwrite_dataset(dss[0], keep_empty=bool(body.get("keep_empty")), overrides=ov, **th)
+                        return self._send({"results": [r], "edited": r["out"]})
                     results = []
                     for d in dss:
                         r = filter_dataset(d, keep_empty=bool(body.get("keep_empty")), out=boxfilter.dest_for(d, dest), overrides=ov, **th)
@@ -258,11 +269,33 @@ def make_handler(H_):
                                        "yaml_datasets": train["datasets"]})
                 except (ValueError, TypeError, OSError) as e:
                     return self._send({"error": str(e)}, code=400)
+            if p == "/api/flt/dedupe":      # bỏ box trùng 100% trong dataset_<user>/ của output/, ghi đè tại chỗ
+                try:
+                    d = boxfilter.resolve(body.get("ds", ""))
+                    if not team.is_markable(H_.user, d):
+                        return self._send({"error": "Chỉ lọc được dataset do bạn xuất (dataset_" + H_.user + ")."}, code=400)
+                    return self._send(boxfilter.dedupe_dataset(d))
+                except (ValueError, TypeError, OSError) as e:
+                    return self._send({"error": str(e)}, code=400)
+            if p == "/api/flt/edit":      # sửa nhãn một frame ngay trong dataset_<user>/ của output/
+                try:
+                    d = boxfilter.resolve(body.get("ds", ""))
+                    if not team.is_markable(H_.user, d):
+                        return self._send({"error": "Chỉ sửa được dataset do bạn xuất (dataset_" + H_.user + ")."}, code=400)
+                    bx = body.get("boxes")
+                    if not isinstance(bx, list) or not all(isinstance(b, list) and len(b) == 4 for b in bx):
+                        return self._send({"error": "boxes phải là danh sách [x1,y1,x2,y2]."}, code=400)
+                    return self._send(boxfilter.edit_frame(d, str(body.get("sid", "")), bx))
+                except (ValueError, TypeError, OSError) as e:
+                    return self._send({"error": str(e)}, code=400)
             if p == "/api/dataset-mark":      # đánh dấu dataset sẽ lấy / bỏ: {include: bool, workspaces: [tên] hoặc bỏ trống = tất cả}
                 ws = body.get("workspaces")
                 if ws is not None and not (isinstance(ws, list) and all(isinstance(x, str) for x in ws)):
                     return self._send({"error": "workspaces phải là danh sách tên."}, code=400)
-                team.set_marks(H_.user, bool(body.get("include")), ws)
+                st = body.get("status")
+                if st is not None and st not in ("take", "drop", "unseen"):
+                    return self._send({"error": "status phải là take, drop hoặc unseen."}, code=400)
+                team.set_marks(H_.user, st if st is not None else bool(body.get("include")), ws)
                 return self._send({"datasets": team.datasets(H_.user)})
             if p == "/api/dataset-filter":      # chỉ nhận dataset của người này đã liệt kê, không nhận đường dẫn tùy ý từ client
                 dss = team.datasets(H_.user)
@@ -278,8 +311,13 @@ def make_handler(H_):
                     return self._send({"error": "Ngưỡng phải là số."}, code=400)
                 if not any(th.values()):
                     return self._send({"error": "Cần ít nhất một ngưỡng lớn hơn 0."}, code=400)
-                return self._send({"results": [filter_dataset(x, keep_empty=bool(body.get("keep_empty")), dry_run=bool(body.get("dry_run")), **th)
-                                               for x in paths]})
+                keep_empty = bool(body.get("keep_empty"))
+                if body.get("dry_run"):
+                    return self._send({"results": [filter_dataset(x, keep_empty=keep_empty, dry_run=True, **th) for x in paths]})
+                try:      # ghi đè thẳng dataset trong output/ (qua thư mục tạm, lỗi giữa chừng không làm hỏng bản cũ)
+                    return self._send({"results": [boxfilter.overwrite_dataset(x, keep_empty=keep_empty, **th) for x in paths]})
+                except (ValueError, OSError) as e:
+                    return self._send({"error": str(e)}, code=400)
             if p.startswith("/api/team/"):
                 try:
                     if p == "/api/team/sync":
