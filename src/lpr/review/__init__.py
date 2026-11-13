@@ -1,1 +1,1 @@
-"""Công cụ duyệt nhãn biển số (spec: REVIEW_TOOL_SPEC_2026-11-08.md)."""
+"""Công cụ duyệt nhãn biển số (xem README.md cùng thư mục)."""

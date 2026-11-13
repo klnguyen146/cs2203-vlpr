@@ -1,6 +1,6 @@
 # Công cụ duyệt nhãn biển số (Review Tool)
 
-Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nhãn biển số do Stage 2 sinh ra**, loại box sai, gắn cờ box cần sửa, bổ sung biển bị sót, rồi **xuất ra dataset YOLO** (ảnh và nhãn) để train sau này. Đặc tả gốc: `REVIEW_TOOL_SPEC_2026-11-08.md`.
+Công cụ web chạy trên máy cá nhân giúp **hai người duyệt nhanh nhãn biển số do Stage 2 sinh ra**, loại box sai, gắn cờ box cần sửa, bổ sung biển bị sót, rồi **xuất ra dataset YOLO** (ảnh và nhãn) để train sau này.
 
 - Chạy offline trên `127.0.0.1`, đọc ảnh đã tải về máy, **không sửa dữ liệu gốc** và không ghi lên Drive.
 - Mọi thao tác **tự lưu ngay** vào file CSV; đóng trình duyệt hoặc tắt server không mất dữ liệu.
