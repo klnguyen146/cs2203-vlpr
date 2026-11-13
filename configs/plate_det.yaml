@@ -1,6 +1,0 @@
-path: /content/stage1_plate_dataset   # = paths.STAGE1_DATASET_DIR trên Colab
-train: images/train
-val: images/val
-test: images/test
-names:
-  0: plate

@@ -5,18 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lpr"
 version = "0.1.0"
-description = "Nhận diện biển số xe Việt Nam bằng YOLO26 (CS2203)"
+description = "Công cụ duyệt nhãn và dedup cho đồ án nhận diện biển số xe (CS2203)"
 requires-python = ">=3.10"
-# lõi chỉ gồm thứ cần lúc suy luận
+# pipeline train/eval chạy trong notebook Colab, cài ở đó
 dependencies = [
-    "ultralytics>=8.4,<9",   # >=8.4 có YOLO26
     "opencv-python>=4.9",
     "numpy>=2.0",            # dedup dùng np.bitwise_count
+    "pillow>=10",
+    "imagehash>=4.3",
 ]
 
 [project.optional-dependencies]
-train = ["imagehash>=4.3", "matplotlib>=3.8"]   # chuẩn bị dữ liệu + train (lpr.data)
-demo = ["gradio>=5"]
 dev = ["nbstripout"]
 
 [tool.setuptools.packages.find]
