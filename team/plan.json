@@ -5,7 +5,7 @@
  },
  "remote": "gdrive:CV_dataset/preprocessing/v4/stage2_plate_candidates",
  "shared": true,
- "ts": 1794510158.197536,
+ "ts": 1794995115.561874,
  "users": [
   "A",
   "B"
@@ -3388,6 +3388,48 @@
    "gone": false,
    "manual": false,
    "owner": "B"
+  },
+  "v2a8d0a189d": {
+   "added": 1794977923.8969631,
+   "drop": false,
+   "manual": false,
+   "owner": "A",
+   "review": true
+  },
+  "v3dce772186": {
+   "added": 1794977923.896977,
+   "manual": false,
+   "owner": "A"
+  },
+  "v4507cd4b5e": {
+   "added": 1794977923.8969831,
+   "manual": false,
+   "owner": "A"
+  },
+  "v47167338cf": {
+   "added": 1794977923.896987,
+   "manual": false,
+   "owner": "A"
+  },
+  "v8c7e8101c8": {
+   "added": 1794977923.896991,
+   "manual": false,
+   "owner": "A"
+  },
+  "v9e02ebae93": {
+   "added": 1794977923.896995,
+   "manual": false,
+   "owner": "B"
+  },
+  "vade2640dad": {
+   "added": 1794977923.896999,
+   "manual": false,
+   "owner": "B"
+  },
+  "vfeae5e1393": {
+   "added": 1794977923.897002,
+   "manual": false,
+   "owner": "A"
   }
  }
 }
