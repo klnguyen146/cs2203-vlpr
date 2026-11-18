@@ -352,6 +352,16 @@ def make_handler(H_):
                         S.set_vehicle(body["id"], body["reason"])
                     elif p == "/api/manual":
                         return self._send({"id": S.add_manual(body["sample_id"], body["bbox"], body.get("source", "manual"))})
+                    elif p == "/api/propagate-manual":
+                        try:
+                            return self._send(S.propagate_manual(body["sample_id"], body.get("id"), float(body.get("sim", 0.78))))
+                        except ValueError as e:
+                            return self._send({"error": str(e)}, code=400)
+                    elif p == "/api/copy-manual":
+                        try:
+                            return self._send(S.copy_manual_from(body["sample_id"], body.get("from_sid")))
+                        except ValueError as e:
+                            return self._send({"error": str(e)}, code=400)
                     elif p == "/api/redraw":
                         try:
                             return self._send({"bbox": S.redraw(body["id"], body["bbox"])})

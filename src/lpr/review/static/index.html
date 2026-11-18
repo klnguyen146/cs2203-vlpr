@@ -328,6 +328,12 @@ const selP=id=>{F.selP=id;F.selV=null;sidePanel();FV.paint()};
 const selV=id=>{F.selV=id;F.selP=null;sidePanel();FV.paint()};
 async function setPlate(id,st){await api('plate',{ids:[id],status:st});await reloadFrame()}
 async function delPlate(id){await api('delete',{id});F.selP=null;await reloadFrame()}
+async function propManual(id){toast('Đang dò và lan truyền biển vẽ tay sang các frame giống...');let r;
+ try{r=await api('propagate-manual',{sample_id:F.v.sample_id,id:id||null})}catch(e){toast(e.error||'Lỗi lan truyền');return}
+ toast(r.added?`✓ Đã tự gán thêm ${r.added} biển vẽ tay vào ${r.frames} frame (Z để hoàn tác)`:'Không tìm thấy frame nào thêm cần gán (đã có box hoặc xe không còn ở đó)');await reloadFrame()}
+async function copyPrevManual(){const prev=F.i>0&&F.list[F.i-1]?F.list[F.i-1].sample_id:null;let r;
+ try{r=await api('copy-manual',{sample_id:F.v.sample_id,from_sid:prev})}catch(e){toast(e.error||'Chưa có biển vẽ tay ở frame trước');return}
+ toast(r.added?`✓ Đã chép ${r.added} biển vẽ tay từ ${r.from_sid.split('_').pop()} (Z để hoàn tác)`:'Các biển vẽ tay của frame trước đã có sẵn ở frame này');await reloadFrame()}
 async function setVeh(id,r){await api('vehicle',{id,reason:r});await reloadFrame()}
 async function keepAll(){const ids=F.v.plates.filter(p=>p.status=='pending').map(p=>p.id);if(!ids.length)return;await api('plate',{ids,status:'keep'});await reloadFrame()}
 function drawFor(vid){F.selV=vid;F.draw=true;FV.draw=true;FV.c.style.cursor='crosshair';sidePanel();FV.paint();toast('Kéo chuột trên ảnh để vẽ khung quanh biển')}
@@ -350,11 +356,11 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
  if(unsure)todo.push(`<div>☐ <b>${unsure}</b> biển "Chưa chắc": xem ở tab Unsure hoặc chọn lại Giữ/Loại</div>`);
  if(fix)todo.push(`<div>☐ <b>${fix}</b> biển "Cần sửa": frame này sẽ chuyển sang CVAT, không vào dataset. Muốn duyệt thì đổi lại Giữ/Loại</div>`);
  if(needV.length)todo.push(`<div>☐ <b>${needV.length}</b> xe chưa thấy biển (khung cam): chọn lý do hoặc vẽ biển</div>`);
- const ready=!todo.length;
+ const ready=!todo.length,manKeep=v.plates.filter(p=>p.source!='auto'&&p.status=='keep');
  const row=(p,i)=>`<div class="row ${p.id==F.selP?'sel':''}" onmouseenter="hov('${p.id}')" onmouseleave="hov(null)" onclick="selP('${p.id}')">
   <span class="bd" style="background:${COL[p.status]}">${i+1}</span><span style="flex:1">${PST[p.status]}${p.source!='auto'?' · vẽ tay':''} · ${pwh(p.bbox)}px</span>
   ${['keep','false_positive','needs_fix','unsure'].map((s,j)=>`<button class="mini ${p.status==s?'on':''}" title="${PST[s]}" onclick="event.stopPropagation();setPlate('${p.id}','${s}')">${'YNFU'[j]}</button>`).join('')}
-  <button class="mini" title="Vẽ lại box (D)" onclick="event.stopPropagation();redrawPlate('${p.id}')">Vẽ lại</button>${p.source!='auto'?`<button class="mini" onclick="event.stopPropagation();delPlate('${p.id}')">Xóa</button>`:''}</div>`;
+  <button class="mini" title="Vẽ lại box (D)" onclick="event.stopPropagation();redrawPlate('${p.id}')">Vẽ lại</button>${p.source!='auto'?`<button class="mini" title="Tự gán biển vẽ tay này sang mọi frame khác có xe đậu đúng vị trí này (hoàn tác bằng Z)" onclick="event.stopPropagation();propManual('${p.id}')">Lan truyền</button><button class="mini" onclick="event.stopPropagation();delPlate('${p.id}')">Xóa</button>`:''}</div>`;
  const vrow=h=>{const L=LET[wv.indexOf(h)];return `<div class="row ${h.id==F.selV?'sel':''}" onmouseenter="hov('${h.id}')" onmouseleave="hov(null)" onclick="selV('${h.id}')">
   <span class="bd" style="background:${h.reason?'#adb5bd':'#ff922b'}">Xe ${L}</span><span style="flex:1">${h.reason?'✓ '+VRS[h.reason]:'Chưa thấy biển trên xe này'}</span>
   <div style="width:100%;display:flex;gap:4px;flex-wrap:wrap">${Object.entries(VRS).map(([r,t])=>`<button class="mini ${h.reason==r?'on':''}" onclick="event.stopPropagation();setVeh('${h.id}','${r}')">${t}</button>`).join('')}<button class="mini" onclick="event.stopPropagation();drawFor('${h.id}')">Vẽ biển (M)</button></div></div>`};
@@ -365,13 +371,13 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
   <div class="card ${ready?'ok':'todo'}">${ready?'<b style="color:var(--keep)">✓ Sẵn sàng duyệt frame</b><button class="big" onclick="approve()">Duyệt frame và sang frame sau (Enter)</button>':'<b>Việc cần làm trước khi duyệt frame</b>'+todo.join('')}</div>
   <h4>Biển trong frame (${v.plates.length}) <span class="hint">Y giữ · N loại · F cần sửa · U chưa chắc</span></h4>
   ${v.plates.map(row).join('')||'<div class="hint">Chưa có box biển nào.'+(v.blind?'':' Nếu thấy biển, bấm Vẽ biển.')+'</div>'}
-  ${v.blind?'':`<button class="mini" style="margin-top:4px" onclick="toggleDraw()">${F.draw?'Đang vẽ (bấm để tắt)':'+ Thêm biển bị sót (M)'}</button>`}
+  <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${v.blind?'':`<button class="mini" onclick="toggleDraw()">${F.draw?'Đang vẽ (bấm để tắt)':'+ Thêm biển bị sót (M)'}</button>`}${manKeep.length?`<button class="mini on" title="Tự dò và gán cả ${manKeep.length} biển vẽ tay của frame này sang mọi frame khác trong video có xe đậu đúng vị trí đó (phím P)" onclick="propManual()">⇉ Lan truyền ${manKeep.length} biển vẽ tay (P)</button>`:''}<button class="mini" title="Chép các biển vẽ tay từ frame liền trước sang frame này (phím C)" onclick="copyPrevManual()">⎘ Chép vẽ tay frame trước (C)</button></div>
   <h4>Xe chưa thấy biển (${wv.length}) <span class="hint">${okV} xe khác đã có biển</span></h4>
   ${wv.map(vrow).join('')||'<div class="hint">Mọi xe đều đã có biển.</div>'}
   <h4>Cả frame</h4><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="mini" onclick="frameMark('needs_fix')">Chuyển CVAT (cần sửa)</button><button class="mini" onclick="frameMark('rejected')">Loại frame…</button>${v.frame_status&&v.frame_status!='approved'?`<button class="mini" onclick="frameMark('')">Bỏ đánh dấu</button>`:''}</div>
   ${v.frame_reason?`<div class="hint">Lý do: ${v.frame_reason}</div>`:''}
   <h4>Chú thích màu</h4><div class="lg"><span><i class="sw" style="border-color:#fff"></i>biển chưa duyệt</span><span><i class="sw" style="border-color:#3fb950"></i>giữ</span><span><i class="sw" style="border-color:#f85149"></i>loại</span><span><i class="sw" style="border-color:#d29922"></i>cần sửa</span><span><i class="sw" style="border-color:#58a6ff"></i>chưa chắc</span><span><i class="sw" style="border-color:#ff922b"></i>xe chưa thấy biển</span><span><i class="sw" style="border-color:#868e96"></i>xe đã xử lý</span></div>
-  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · M vẽ biển · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
+  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · M vẽ biển · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
 
 const SKIP_VN={unresolved:'còn biển chưa chấm hoặc đang "Chưa chắc"',needs_fix:'còn biển "Cần sửa" (F)',rejected:'frame đã bị loại',no_plates_left:'không còn biển nào được giữ (Y)'};
 function dsExplain(d){const sk=Object.entries(d.skipped||{});const lines=sk.map(([k,v])=>`<li>${v} frame: ${SKIP_VN[k]||k}</li>`).join('');
@@ -1295,6 +1301,8 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
   if(k=='Enter')return approve();
   if(K=='G')return keepAll();
   if(K=='M')return toggleDraw();
+  if(K=='P')return propManual();
+  if(K=='C')return copyPrevManual();
   if(K=='X'&&F.selP)return delPlate(F.selP);
   if(K=='D'&&F.selP)return redrawPlate(F.selP);
   const st={Y:'keep',N:'false_positive',F:'needs_fix',U:'unsure',E:'ambiguous'}[K];

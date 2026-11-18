@@ -2,6 +2,7 @@
 import json
 import os
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import cv2
@@ -9,7 +10,7 @@ import numpy as np
 
 from . import dedupe, fpgroup, refine, settings, still
 from .boxfilter import keep_box
-from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, manual_id, plate_id, read_csv, vehicle_id)
+from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, iou, manual_id, plate_id, read_csv, vehicle_id)
 from .export import exclude_from_test, export_dataset, frame_outcome, yolo_lines
 from .scoring import plate_flags, uncovered_vehicles
 from .store import ReviewStore
@@ -437,6 +438,170 @@ class Session:
         mid = manual_id(sid, n)
         self.store.apply([("plate", mid, row)], "manual")
         return mid
+
+    def _next_manual_n(self, sid):
+        return 1 + max([0] + [int(r["id"].rsplit("_m", 1)[1]) for r in self.store.by_sample(sid, "plate") if "_m" in r["id"]])
+
+    def propagate_manual(self, sid, pid=None, sim=0.78, pad=6):
+        """Lan truyền biển vẽ tay (hoặc một biển chỉ định) từ frame `sid` sang mọi frame cùng video có vùng ảnh khớp >= sim
+        và chưa có box biển tại vị trí đó. Tất cả gộp chung 1 bước hoàn tác (Z)."""
+        if sid not in self.manifest:
+            raise ValueError("Không thấy frame này.")
+        ref_path = Path(self.image_path(sid))
+        if not ref_path.exists():
+            raise ValueError("Không thấy ảnh gốc của frame này để so khớp.")
+        ref_gray = cv2.imdecode(np.fromfile(ref_path, np.uint8), cv2.IMREAD_GRAYSCALE)
+        if ref_gray is None:
+            raise ValueError("Không đọc được ảnh gốc của frame này.")
+        rh, rw = ref_gray.shape[:2]
+
+        plates = self.plates(sid)
+        if pid:
+            targets = [p for p in plates if p["id"] == pid]
+        else:
+            targets = [p for p in plates if p["source"] != "auto" and p["status"] == "keep"]
+        if not targets:
+            raise ValueError("Chưa có biển vẽ tay ( trạng thái Giữ ) nào trong frame này để lan truyền.")
+
+        tpls = []
+        for p in targets:
+            x1, y1, x2, y2 = (int(round(v)) for v in p["bbox"])
+            x1, x2 = max(0, min(x1, rw)), max(0, min(x2, rw))
+            y1, y2 = max(0, min(y1, rh)), max(0, min(y2, rh))
+            if x2 - x1 < 4 or y2 - y1 < 4:
+                continue
+            crop = ref_gray[y1:y2, x1:x2]
+            if float(np.std(crop)) < 2.0:
+                continue
+            tpls.append((p["id"], (x1, y1, x2, y2), crop))
+        if not tpls:
+            raise ValueError("Box vẽ tay quá nhỏ hoặc ảnh phẳng, không thể so khớp.")
+
+        vid = self.manifest[sid]["video_id"]
+        hid = self.hidden()
+        cand_sids = [s for s in self.samples() if s != sid and s not in hid and self.manifest[s]["video_id"] == vid]
+
+        # Lọc trước các frame và template chưa có box trùng vị trí (IoU >= 0.35)
+        todo = []
+        for s in cand_sids:
+            existing = [p["bbox"] for p in self.plates(s) if p["status"] in ("pending", "keep", "needs_fix", "unsure", "ambiguous")]
+            need_idx = [i for i, (_, bb, _) in enumerate(tpls) if all(iou(bb, eb) < 0.35 for eb in existing)]
+            if need_idx:
+                p = Path(self.image_path(s))
+                if p.exists():
+                    todo.append((s, p, existing, need_idx))
+
+        def match_one(item):
+            s, path, existing, need_idx = item
+            img = cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_GRAYSCALE)
+            if img is None:
+                return s, []
+            ih, iw = img.shape[:2]
+            hits = []
+            cur_boxes = list(existing)
+            for idx in need_idx:
+                src_id, (x1, y1, x2, y2), tpl = tpls[idx]
+                th, tw = tpl.shape[:2]
+                rx1, ry1 = max(0, x1 - pad), max(0, y1 - pad)
+                rx2, ry2 = min(iw, x2 + pad), min(ih, y2 + pad)
+                roi = img[ry1:ry2, rx1:rx2]
+                if roi.shape[0] < th or roi.shape[1] < tw:
+                    continue
+                res = cv2.matchTemplate(roi, tpl, cv2.TM_CCOEFF_NORMED)
+                _, max_val, _, max_loc = cv2.minMaxLoc(res)
+                if max_val >= sim:
+                    nx1, ny1 = float(rx1 + max_loc[0]), float(ry1 + max_loc[1])
+                    nbox = [nx1, ny1, nx1 + tw, ny1 + th]
+                    if all(iou(nbox, eb) < 0.35 for eb in cur_boxes):
+                        cur_boxes.append(nbox)
+                        hits.append((src_id, nbox))
+            return s, hits
+
+        changes, matched_frames = [], 0
+        if todo:
+            with ThreadPoolExecutor(max_workers=8) as ex:
+                for s, hits in ex.map(match_one, todo):
+                    if not hits:
+                        continue
+                    matched_frames += 1
+                    n = self._next_manual_n(s)
+                    for src_id, (nx1, ny1, nx2, ny2) in hits:
+                        mid = manual_id(s, n)
+                        n += 1
+                        changes.append(("plate", mid, {
+                            "sample_id": s, "status": "keep", "source": "manual",
+                            "x1": nx1, "y1": ny1, "x2": nx2, "y2": ny2,
+                            "reason": f"prop:{src_id}",
+                        }))
+        if changes:
+            self.store.apply(changes, "propagate_manual")
+        return {"added": len(changes), "frames": matched_frames, "plates": len(tpls)}
+
+    def copy_manual_from(self, sid, from_sid=None, pad=4):
+        """Chép các biển vẽ tay (Giữ) từ `from_sid` (hoặc frame gần nhất cùng video có biển vẽ tay) sang `sid`."""
+        if sid not in self.manifest:
+            raise ValueError("Không thấy frame này.")
+        vid = self.manifest[sid]["video_id"]
+        if not from_sid or from_sid not in self.manifest or from_sid == sid:
+            # Tìm frame gần nhất trước đó (hoặc sau đó) trong cùng video có biển vẽ tay
+            fi = int(self.manifest[sid]["frame_index"])
+            cands = []
+            for s in self.samples():
+                if s != sid and self.manifest[s]["video_id"] == vid:
+                    if any(r["source"] in ("manual", "suggestion") and (r["status"] or "keep") == "keep"
+                           for r in self.store.by_sample(s, "plate")):
+                        sfi = int(self.manifest[s]["frame_index"])
+                        cands.append((0 if sfi < fi else 1, abs(fi - sfi), s))
+            if not cands:
+                raise ValueError("Chưa có frame nào trong video này có biển vẽ tay để chép sang.")
+            from_sid = min(cands)[2]
+
+        src_plates = [p for p in self.plates(from_sid) if p["source"] != "auto" and p["status"] == "keep"]
+        if not src_plates:
+            raise ValueError("Frame nguồn không có biển vẽ tay nào ở trạng thái Giữ.")
+
+        existing = [p["bbox"] for p in self.plates(sid) if p["status"] in ("pending", "keep", "needs_fix", "unsure", "ambiguous")]
+        dst_path, src_path = Path(self.image_path(sid)), Path(self.image_path(from_sid))
+        dst_gray = cv2.imdecode(np.fromfile(dst_path, np.uint8), cv2.IMREAD_GRAYSCALE) if dst_path.exists() else None
+        src_gray = cv2.imdecode(np.fromfile(src_path, np.uint8), cv2.IMREAD_GRAYSCALE) if src_path.exists() else None
+
+        n = self._next_manual_n(sid)
+        changes = []
+        for p in src_plates:
+            bb = list(p["bbox"])
+            if any(iou(bb, eb) >= 0.35 for eb in existing):
+                continue
+            # Tinh chỉnh tọa độ +-pad px nếu đọc được cả 2 ảnh
+            if dst_gray is not None and src_gray is not None:
+                sh, sw = src_gray.shape[:2]
+                dh, dw = dst_gray.shape[:2]
+                x1, y1, x2, y2 = (int(round(v)) for v in bb)
+                x1, x2 = max(0, min(x1, sw)), max(0, min(x2, sw))
+                y1, y2 = max(0, min(y1, sh)), max(0, min(y2, sh))
+                if x2 - x1 >= 4 and y2 - y1 >= 4:
+                    tpl = src_gray[y1:y2, x1:x2]
+                    rx1, ry1 = max(0, x1 - pad), max(0, y1 - pad)
+                    rx2, ry2 = min(dw, x2 + pad), min(dh, y2 + pad)
+                    roi = dst_gray[ry1:ry2, rx1:rx2]
+                    if roi.shape[0] >= tpl.shape[0] and roi.shape[1] >= tpl.shape[1] and float(np.std(tpl)) >= 2.0:
+                        res = cv2.matchTemplate(roi, tpl, cv2.TM_CCOEFF_NORMED)
+                        _, max_val, _, max_loc = cv2.minMaxLoc(res)
+                        if max_val >= 0.65:
+                            nx1, ny1 = float(rx1 + max_loc[0]), float(ry1 + max_loc[1])
+                            bb = [nx1, ny1, nx1 + tpl.shape[1], ny1 + tpl.shape[0]]
+            if any(iou(bb, eb) >= 0.35 for eb in existing):
+                continue
+            existing.append(bb)
+            mid = manual_id(sid, n)
+            n += 1
+            changes.append(("plate", mid, {
+                "sample_id": sid, "status": "keep", "source": "manual",
+                "x1": bb[0], "y1": bb[1], "x2": bb[2], "y2": bb[3],
+                "reason": f"copy:{p['id']}",
+            }))
+        if changes:
+            self.store.apply(changes, "copy_manual")
+        return {"added": len(changes), "from_sid": from_sid}
 
     def redraw(self, pid, bbox):
         """Thay box của một biển bằng box vẽ lại và đánh dấu Keep. Box cũ giữ trong cột note để đối chiếu."""
