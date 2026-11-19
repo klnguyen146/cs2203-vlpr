@@ -302,11 +302,13 @@ const warnV=()=>F.v.vehicles.filter(h=>h.warn);
 const WHY=r=>r.startsWith('small:')?['nhỏ/conf thấp (tự loại theo ngưỡng)','ngưỡng']:r.startsWith('same_pos:')?['theo biển cùng vị trí','cùng vị trí']:r.startsWith('fp_pos:')?['theo biển giả cùng vị trí','biển giả']:['',''];
 const pwh=b=>`${Math.round(b[2]-b[0])}×${Math.round(b[3]-b[1])}`;      // kích thước biển (px ảnh gốc)
 function badge(x,t,px,py,col,k){const fs=13/k;x.font=`bold ${fs}px system-ui`;const w=x.measureText(t).width+6/k;x.fillStyle=col;x.fillRect(px,py-fs-2/k,w,fs+3/k);x.fillStyle='#000';x.fillText(t,px+3/k,py-2/k)}
+let HV=(()=>{try{return localStorage.getItem('hideVeh')=='1'}catch(e){return false}})();   // ẩn khung xe cam trên ảnh frame
+function toggleVehBox(){HV=!HV;try{localStorage.setItem('hideVeh',HV?'1':'0')}catch(e){}if(HV)F.selV=null;sidePanel();FV&&FV.paint();toast(HV?'Đã ẩn khung xe trên ảnh (phím H để hiện lại)':'Đã hiện khung xe trên ảnh')}
 async function showFrame(){const sid=F.list[F.i].sample_id;F.v=await api('frame/'+sid);F.selP=F.selV=F.hover=null;F.selS=null;F.draw=false;
  $('#main').innerHTML=`<div id="detail"><div style="flex:1;min-width:0"></div><div class="side" style="width:360px"></div></div>`;
  FV=new View();$('#detail div').appendChild(FV.c);
  FV.ondrawlayer=(x,k)=>{const v=F.v;
-  v.vehicles.forEach(h=>{const need=h.warn&&!h.reason;const done=h.warn&&h.reason;
+  if(!HV)v.vehicles.forEach(h=>{const need=h.warn&&!h.reason;const done=h.warn&&h.reason;
    x.globalAlpha=need||done||h.id==F.selV||h.id==F.hover?1:.35;
    box(x,h.bbox,need?'#ff922b':done?'#868e96':'#868e96',need?4:1.5,k,!!done);x.globalAlpha=1;
    if(h.warn){const L=LET[warnV().indexOf(h)];badge(x,need?'Xe '+L+' ?':'Xe '+L+' ✓',h.bbox[0],h.bbox[1],need?'#ff922b':'#adb5bd',k)}});
@@ -317,7 +319,7 @@ async function showFrame(){const sid=F.list[F.i].sample_id;F.v=await api('frame/
  FV.onclick=pt=>{const v=F.v,inb=(b)=>pt[0]>=b[0]&&pt[0]<=b[2]&&pt[1]>=b[1]&&pt[1]<=b[3];
   const hit=v.plates.filter(p=>inb(p.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];
   F.selP=F.selV=null;F.selS=null;
-  if(hit)F.selP=hit.id;else{const sg=v.suggestions.findIndex(inb);if(sg>=0)F.selS=sg;else{const h=v.vehicles.filter(h=>inb(h.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];F.selV=h&&h.id}}
+  if(hit)F.selP=hit.id;else{const sg=v.suggestions.findIndex(inb);if(sg>=0)F.selS=sg;else if(!HV){const h=v.vehicles.filter(h=>inb(h.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];F.selV=h&&h.id}}
   sidePanel();FV.paint()};
  FV.ondraw=async b=>{await api('manual',{sample_id:sid,bbox:b});F.draw=false;FV.draw=false;FV.c.style.cursor='';await reloadFrame()};
  FV.load('/img/'+sid,()=>{FV.fit();FV.paint()});sidePanel()}
@@ -371,13 +373,13 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
   <div class="card ${ready?'ok':'todo'}">${ready?'<b style="color:var(--keep)">✓ Sẵn sàng duyệt frame</b><button class="big" onclick="approve()">Duyệt frame và sang frame sau (Enter)</button>':'<b>Việc cần làm trước khi duyệt frame</b>'+todo.join('')}</div>
   <h4>Biển trong frame (${v.plates.length}) <span class="hint">Y giữ · N loại · F cần sửa · U chưa chắc</span></h4>
   ${v.plates.map(row).join('')||'<div class="hint">Chưa có box biển nào.'+(v.blind?'':' Nếu thấy biển, bấm Vẽ biển.')+'</div>'}
-  <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${v.blind?'':`<button class="mini" onclick="toggleDraw()">${F.draw?'Đang vẽ (bấm để tắt)':'+ Thêm biển bị sót (M)'}</button>`}${manKeep.length?`<button class="mini on" title="Tự dò và gán cả ${manKeep.length} biển vẽ tay của frame này sang mọi frame khác trong video có xe đậu đúng vị trí đó (phím P)" onclick="propManual()">⇉ Lan truyền ${manKeep.length} biển vẽ tay (P)</button>`:''}<button class="mini" title="Chép các biển vẽ tay từ frame liền trước sang frame này (phím C)" onclick="copyPrevManual()">⎘ Chép vẽ tay frame trước (C)</button></div>
-  <h4>Xe chưa thấy biển (${wv.length}) <span class="hint">${okV} xe khác đã có biển</span></h4>
+  <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${v.blind?'':`<button class="mini" onclick="toggleDraw()">${F.draw?'Đang vẽ (bấm để tắt)':'+ Thêm biển bị sót (M)'}</button>`}${manKeep.length?`<button class="mini on" title="Tự dò và gán cả ${manKeep.length} biển vẽ tay của frame này sang mọi frame khác trong video có xe đậu đúng vị trí đó (phím P)" onclick="propManual()">⇉ Lan truyền ${manKeep.length} biển vẽ tay (P)</button>`:''}<button class="mini" title="Chép các biển vẽ tay từ frame liền trước sang frame này (phím C)" onclick="copyPrevManual()">⎘ Chép vẽ tay frame trước (C)</button><button class="mini ${HV?'on':''}" title="Ẩn hoặc hiện các khung xe màu cam trên ảnh để dễ nhìn và vẽ biển (phím H)" onclick="toggleVehBox()">${HV?'Hiện box xe (H)':'Ẩn box xe (H)'}</button></div>
+  <h4 style="display:flex;align-items:center;gap:6px"><span>Xe chưa thấy biển (${wv.length}) <span class="hint">${okV} xe khác đã có biển</span></span><button class="mini ${HV?'on':''}" style="margin-left:auto" onclick="toggleVehBox()">${HV?'Hiện khung cam (H)':'Ẩn khung cam (H)'}</button></h4>
   ${wv.map(vrow).join('')||'<div class="hint">Mọi xe đều đã có biển.</div>'}
   <h4>Cả frame</h4><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="mini" onclick="frameMark('needs_fix')">Chuyển CVAT (cần sửa)</button><button class="mini" onclick="frameMark('rejected')">Loại frame…</button>${v.frame_status&&v.frame_status!='approved'?`<button class="mini" onclick="frameMark('')">Bỏ đánh dấu</button>`:''}</div>
   ${v.frame_reason?`<div class="hint">Lý do: ${v.frame_reason}</div>`:''}
   <h4>Chú thích màu</h4><div class="lg"><span><i class="sw" style="border-color:#fff"></i>biển chưa duyệt</span><span><i class="sw" style="border-color:#3fb950"></i>giữ</span><span><i class="sw" style="border-color:#f85149"></i>loại</span><span><i class="sw" style="border-color:#d29922"></i>cần sửa</span><span><i class="sw" style="border-color:#58a6ff"></i>chưa chắc</span><span><i class="sw" style="border-color:#ff922b"></i>xe chưa thấy biển</span><span><i class="sw" style="border-color:#868e96"></i>xe đã xử lý</span></div>
-  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · M vẽ biển · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
+  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · M vẽ biển · H ẩn/hiện khung xe · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
 
 const SKIP_VN={unresolved:'còn biển chưa chấm hoặc đang "Chưa chắc"',needs_fix:'còn biển "Cần sửa" (F)',rejected:'frame đã bị loại',no_plates_left:'không còn biển nào được giữ (Y)'};
 function dsExplain(d){const sk=Object.entries(d.skipped||{});const lines=sk.map(([k,v])=>`<li>${v} frame: ${SKIP_VN[k]||k}</li>`).join('');
@@ -1301,6 +1303,7 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
   if(k=='Enter')return approve();
   if(K=='G')return keepAll();
   if(K=='M')return toggleDraw();
+  if(K=='H')return toggleVehBox();
   if(K=='P')return propManual();
   if(K=='C')return copyPrevManual();
   if(K=='X'&&F.selP)return delPlate(F.selP);
