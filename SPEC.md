@@ -4,30 +4,35 @@ Pipeline nhận diện biển số xe: Stage 1 detect biển, Stage 2 đọc ký
 
 ## Pipeline notebook
 
-4 notebook, mỗi notebook chạy độc lập trên một file `.ipynb`, không import hay mount từ file khác. Chạy trên Google Colab, mount Drive ngay trong notebook. Style chú thích (markdown và comment Python) theo `sam_reproduction_vi.ipynb`.
+Notebook train/đánh giá chạy độc lập trên một file `.ipynb`, không import hay mount từ file khác. Chỉ chạy trên Google Colab (fail-closed: thiếu Drive hoặc dataset thì dừng, không fallback sang local). Style chú thích (markdown và comment Python) theo `sam_reproduction_vi.ipynb`; quy ước này áp dụng cho các notebook pipeline dưới đây và thay cho quy ước notebook chung (local + Colab, không markdown hướng dẫn). Output được xoá (`nbstripout`) trước khi commit.
 
-| # | Notebook | Nội dung | Trạng thái |
+| # | Bước | Nội dung | Trạng thái |
 |---|---|---|---|
-| 1 | Dữ liệu | Gộp, dedup, chia train/val/test cho Stage 1 | Đã chốt |
-| 2 | Stage 1 | Train và đánh giá detector biển số | Đã chốt |
+| 1 | Dữ liệu (`scripts/build_stage1_dataset.py`) | Gộp, kiểm tra, dedup, chia train/val/test theo cảnh cho Stage 1 | Đã chốt (V2) |
+| 2 | Stage 1 (`notebooks/stage1_plate_detector_vi.ipynb`) | Train, chọn ngưỡng trên val, đo test một lần | Đã chốt |
 | 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Chưa chốt, bắt đầu sau khi có kết quả Stage 1 |
 | 4 | End-to-end / demo | Chạy cả pipeline trên ảnh | Chưa chốt |
 
-## 1. Notebook dữ liệu
+## 1. Dữ liệu Stage 1 (Dataset V2)
 
-- **Nguồn:** frame video giao thông (`data/stage2`, có thể bổ sung), nhãn YOLO xuất từ review tool. Mỗi nhãn là box thẳng (AABB), một class `plate`.
-- **Đầu vào:** một thư mục đã merge sẵn trên Drive gồm `images/`, `labels/`, `data.yaml`, `dataset_index.csv` (có `split_source`, `camera`, `exclude_from_test`).
-- **Dedup:** chạy trên toàn bộ dữ liệu trước khi chia.
-- **Test:** lấy từ file danh sách `sample_id` do người dùng tự chọn, lưu trên Drive. Frame có `exclude_from_test` không được vào test.
-- **Train/val:** chia 8:1 theo `split_source` (video gốc), không để frame cùng video rơi vào cả hai tập. Tỉ lệ tạm thời, hỏi lại khi có dữ liệu thật.
+Dựng bằng `scripts/build_stage1_dataset.py` (logic ở `src/lpr/stage1_dataset.py`), chạy local, rồi nén nội dung thư mục `--out` thành `stage1_dataset.zip` và upload lên `MyDrive/cs2203-vlpr/stage1/`.
+
+- **Nguồn:** thư mục frame video giao thông đã duyệt **toàn bộ frame** (bố cục `images/`+`labels/` hoặc `frames/`+`gt_labels/`), nhãn YOLO box thẳng (AABB), một class `plate`. File nhãn rỗng = frame nền đã xác minh. Ảnh chưa có file nhãn thì dừng, không đưa vào.
+- **Không lọc box theo kích thước.** Chỉ xoá box vẽ trùng khít cùng một biển (IoU >= 0.999); cặp chồng nhiều (IoU >= 0.7) chỉ báo để người duyệt xem lại. Kích thước box chỉ dùng để báo cáo (nhóm <20 / 20-27 / >=28 px ảnh gốc).
+- **Dedup:** trên toàn bộ dữ liệu trước khi chia: md5 trùng, hoặc dHash gần-trùng + bộ box khớp + cùng cảnh. Frame nền chỉ gộp khi md5 trùng.
+- **Cảnh (`group`):** `video_id` trong `manifest.csv` nếu có, không thì tên frame bỏ hậu tố `_f<số>`/`_t<số>`; `--scene-map` gộp các video quay cùng một cảnh.
+- **Test:** toàn bộ nguồn khai báo `--test-source` (GT độc lập) cố định vào test.
+- **Train/val/test:** chia theo cảnh, nhắm 8/1/1 theo số ảnh (phụ theo số box); không cảnh và không ảnh md5 nào nằm ở hai split. Val cần ít nhất 3 cảnh để chọn ngưỡng ổn định -- notebook Stage 1 cảnh báo nếu thiếu.
+- **Đầu ra:** `images/{train,val,test}`, `labels/{train,val,test}`, `data.yaml`, `dataset_index.csv` (`sample_id`, `split`, `group`, `source`, kích thước, số box), `boxes.csv`, `stats.json`, `dataset_version.json` (phiên bản + sha256 của md5 ảnh/nhãn).
 
 ## 2. Stage 1 — detect biển số
 
-- **Model:** YOLO26n, một class `plate`, box thẳng (AABB).
-- **Train:** `imgsz=960`, 100 epochs, early stopping patience 20.
+- **Model:** YOLO26n (`yolo26n.pt`, `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
+- **Train:** `imgsz=960` (1280 là thí nghiệm so sánh trên val), 100 epochs, early stopping patience 20.
 - **Augmentation:** mặc định Ultralytics, tắt flip ngang (`fliplr=0`).
-- **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên.
-- **Metric:** mAP50, mAP50-95, precision, recall.
+- **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
+- **Ngưỡng đầu ra:** `conf` và NMS IoU chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
+- **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh. Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
 
 ## 3. Stage 2 — đọc ký tự (chưa chốt)
 
@@ -39,5 +44,5 @@ Pipeline nhận diện biển số xe: Stage 1 detect biển, Stage 2 đọc ký
 ## Việc cần hỏi lại
 
 - Sau khi có kết quả train: bộ metric đánh giá có phù hợp không.
-- Khi có dữ liệu thật: tỉ lệ train/val.
+- Khi có dữ liệu thật: tỉ lệ 8/1/1 và số cảnh val có đủ không.
 - Khi bắt đầu Stage 2: tên/link bộ ký tự.
