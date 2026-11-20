@@ -15,7 +15,7 @@ def main():
     ap.add_argument("--test-source", action="append", default=[], help="tên thư mục nguồn cố định vào test (GT độc lập)")
     ap.add_argument("--out", help="thư mục dataset đầu ra (chưa tồn tại); bắt buộc trừ khi --dry-run")
     ap.add_argument("--version", default="v2", help="nhãn phiên bản ghi vào dataset_version.json")
-    ap.add_argument("--imgsz", type=int, nargs="+", default=[960, 1280], help="cỡ letterbox để thống kê kích thước box")
+    ap.add_argument("--imgsz", type=int, nargs="+", default=[960, 1280, 1920], help="cỡ letterbox để thống kê kích thước box")
     ap.add_argument("--scene-map", help="file JSON {nhóm: cảnh} để gộp các video quay cùng một cảnh")
     ap.add_argument("--seed", type=int, default=2203, help="seed tìm cách chia train/val/test")
     ap.add_argument("--dry-run", action="store_true", help="chỉ in thống kê, không ghi dataset")

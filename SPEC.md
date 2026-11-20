@@ -28,8 +28,9 @@ Dựng bằng `scripts/build_stage1_dataset.py` (logic ở `src/lpr/stage1_datas
 ## 2. Stage 1 — detect biển số
 
 - **Model:** YOLO26n (`yolo26n.pt`, `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
-- **Train:** `imgsz=960` (1280 là thí nghiệm so sánh trên val), 100 epochs, early stopping patience 20.
-- **Augmentation:** mặc định Ultralytics, tắt flip ngang (`fliplr=0`).
+- **Train:** `imgsz=1920` (độ phân giải gốc của frame), batch 16, 100 epochs, early stopping patience 20. 50-70% box là biển dưới 20 px ảnh gốc; ở 960/1280 các biển này chỉ còn khoảng 6-13 px, sát hoặc dưới stride nhỏ nhất (8) của detector, nên không thu nhỏ ảnh. Cần GPU nhiều bộ nhớ (vd G4).
+- **Augmentation:** mặc định Ultralytics, trừ: tắt flip ngang (`fliplr=0`); `scale=0.3` thay vì 0.5, vì 0.5 thu nhỏ ảnh tới 50% làm biển 13 px còn khoảng 6 px.
+- **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc ở Stage 2).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
 - **Ngưỡng đầu ra:** `conf` và NMS IoU chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
 - **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh. Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
