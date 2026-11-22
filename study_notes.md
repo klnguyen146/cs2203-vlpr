@@ -23,7 +23,7 @@
 flowchart LR
     A["Dữ liệu thô từ Video/Ảnh<br/>(1920 × 1080)"] --> B["Chuẩn bị Dataset V2<br/>(Check hợp lệ, Dedup MD5+dHash,<br/>Chia 8:1:1 theo cảnh)"]
     B --> C["Huấn luyện YOLO26n<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
-    C --> D["Quét ngưỡng trên tập VAL<br/>(Chốt CHOSEN_CONF & NMS_IOU)"]
+    C --> D["Quét ngưỡng trên tập VAL<br/>(Chốt CHOSEN_CONF)"]
     D --> E["Đo tập TEST 1 lần duy nhất<br/>& Khóa vào summary.json"]
     E --> F["Demo Gradio<br/>(Vẽ box & Crop vùng biển số)"]
 ```
@@ -166,9 +166,9 @@ Trường hợp 2: Giữ nguyên imgsz = 1920 (độ phân giải gốc)
 - **Xử lý tràn bộ nhớ GPU (CUDA OOM):** Các bản cập nhật gần đây trong code đã chia nhỏ (chunk) quá trình dự đoán để tránh tràn VRAM khi chạy ở độ phân giải cao.
 
 **Hậu xử lý và chọn ngưỡng**
-- ★ **Ngưỡng tự tin (`conf`)** và ★ **NMS (Non-Maximum Suppression) cùng ngưỡng `NMS IoU`**.
+- ★ **Ngưỡng tự tin (`conf`)** và ★ **NMS (Non-Maximum Suppression)**: pipeline dùng chế độ NMS-free (`nms=False`) nên chỉ chọn `conf`, không có ngưỡng `NMS IoU`. Vẫn cần hiểu NMS và IoU để giải thích vì sao YOLO cũ cần bước này.
 - ★ **Nguyên tắc chọn ngưỡng:** Tìm ngưỡng tối ưu trên tập `val`, sau đó khóa cứng và chỉ đánh giá trên tập `test` đúng một lần (tránh lỗi *tuning on test*).
-- **Quét lưới ngưỡng (Threshold sweep):** Thử nghiệm tổ hợp trên lưới `CONF_GRID` x `NMS_IOU_GRID`.
+- **Quét lưới ngưỡng (Threshold sweep):** Thử các mức trên lưới `CONF_GRID` (8 mức, 0.1 đến 0.8).
 
 #### Hình minh họa 6: Quy trình Huấn luyện, Chọn ngưỡng trên Val và Khóa kết quả Test
 
@@ -180,9 +180,9 @@ flowchart LR
     end
 
     subgraph ValPhase ["2. Pha Chọn ngưỡng (trên tập VAL)"]
-        V1["Tập VAL"] --> V2["Quét lưới Threshold Sweep<br/>(CONF_GRID × NMS_IOU_GRID)"]
+        V1["Tập VAL"] --> V2["Quét lưới Threshold Sweep<br/>(CONF_GRID)"]
         T3 --> V2
-        V2 --> V3["Chốt CHOSEN_CONF<br/>& CHOSEN_NMS_IOU"]
+        V2 --> V3["Chốt CHOSEN_CONF"]
     end
 
     subgraph TestPhase ["3. Pha Đánh giá cuối & Demo (state: evaluated)"]
@@ -334,7 +334,7 @@ Ngoài các chỉ số học thuật chuẩn ở trên, code của nhóm còn đ
   - **`FPS` (Frames Per Second — Số khung hình/giây):** $\text{FPS} = \frac{1000}{\text{ms/ảnh}}$. Ví dụ `25 ms/ảnh` tương đương `1000 / 25 = 40 FPS` (chạy mượt hơn chuẩn video thời gian thực 30 FPS).
   - **Latency vs. Throughput:** *Latency* là thời gian chờ xử lý xong 1 bức ảnh đơn lẻ (`batch=1`); còn *Throughput* là tổng số ảnh xử lý được trong 1 giây khi gom cả lô nhiều ảnh (`batch=8` hoặc `16`) chạy song song trên GPU.
 - **Lưu ý quan trọng khi đọc bảng log của Ultralytics:**
-  - Khi chạy `model.val()`, Ultralytics in ra một dòng gồm `P`, `R`, `mAP50`, `mAP50-95`. Hai giá trị `P` và `R` ở dòng đó là do Ultralytics tự lấy tại điểm có F1 cao nhất trên đường cong, **không phải** là Precision/Recall tại bộ ngưỡng cố định (`CHOSEN_CONF`, `CHOSEN_NMS_IOU`) mà nhóm đã khóa. Khi báo cáo kết quả tại ngưỡng đã chọn, phải đọc từ mục `val_at_chosen` và `test_at_chosen` trong `summary.json`.
+  - Khi chạy `model.val()`, Ultralytics in ra một dòng gồm `P`, `R`, `mAP50`, `mAP50-95`. Hai giá trị `P` và `R` ở dòng đó là do Ultralytics tự lấy tại điểm có F1 cao nhất trên đường cong, **không phải** là Precision/Recall tại bộ ngưỡng cố định (`CHOSEN_CONF`) mà nhóm đã khóa. Khi báo cáo kết quả tại ngưỡng đã chọn, phải đọc từ mục `val_at_chosen` và `test_at_chosen` trong `summary.json`.
 
 ---
 
@@ -379,7 +379,12 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 **Bốn cải tiến nổi bật của YOLO26:**
 1. ★ **Thiết kế End-to-End, không cần NMS (NMS-free):**
    - Khác với các đời YOLO cũ (sinh ra hàng nghìn dự đoán dày đặc rồi phải dùng thuật toán NMS để cắt tỉa các khung trùng nhau), Head của YOLO26 được huấn luyện để xuất trực tiếp một tập dự đoán gọn và không dư thừa. Nhờ đó quá trình suy luận đơn giản hơn và thời gian chạy ổn định hơn.
-   - *Lưu ý quan trọng khi vấn đáp:* Trong code hiện tại của nhóm vẫn có bước quét tham số `CHOSEN_NMS_IOU`. Bạn cần kiểm tra kỹ trong tài liệu/code Ultralytics xem khi gọi `predict`/`val` trên YOLO26, tham số `iou` còn tác động đến đầu ra hay không (hoặc pipeline đang tự thực hiện một bước lọc hậu xử lý riêng), vì giảng viên rất dễ hỏi: *"Nếu YOLO26 đã là NMS-free thì tại sao nhóm vẫn quét lưới để chọn NMS IoU?"*
+   - *Pipeline của nhóm đã chuyển sang NMS-free (`nms=False`), đối chiếu source `ultralytics==8.4.215`:*
+     - Head YOLO26 có **hai nhánh**: one-to-many (như YOLO cũ, cần NMS) và one-to-one (NMS-free). Thuộc tính `end2end` chọn nhánh khi suy luận (`nn/modules/head.py`).
+     - Tham số `nms` của `predict`/`val`/`train` mặc định là `None` = NMS ngoài (`cfg/default.yaml`), và khi đó nhánh one-to-many được dùng, `iou` có tác dụng. Chỉ `nms=False` mới chọn nhánh one-to-one; lúc này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, **bỏ qua `iou`** (`utils/nms.py`).
+     - Notebook (`NMS = False`, truyền `nms=NMS` vào train, val, predict, đo tốc độ) và demo đều dùng NMS-free. Vì vậy **không còn `NMS_IOU_GRID`, `CHOSEN_NMS_IOU`**; chỉ quét và chọn `conf`. `config.json` và `summary.json` ghi `nms: false`.
+   - *Việc cần nhớ khi vấn đáp:* mAP, P, R và ms/ảnh của nhóm là số của nhánh one-to-one, nên khác số của chế độ NMS mặc định. Không so trực tiếp với benchmark của Ultralytics nếu chưa nói rõ chế độ.
+   - *Chưa kiểm chứng bằng chạy thật:* `nms=False` mới được xác nhận qua đọc source và kiểm tra cú pháp notebook, chưa chạy được trên máy local vì Python bị segfault. Trên Colab, chạy smoke test (`RUN_PLAN="smoke"`) trước, và kiểm tra `predict(..., nms=False)` cho cùng một ảnh với `iou=0.3` và `0.9`: số box phải giống nhau.
 2. ★ **Loại bỏ DFL (Distribution Focal Loss):** Đơn giản hóa nhánh hồi quy tọa độ bounding box, giúp việc xuất mô hình (export) sang ONNX, TensorRT, CoreML hay TFLite thuận lợi hơn và ít phụ thuộc vào các toán tử đặc thù.
 3. ★ **Hàm mất mát ProgLoss + Gán nhãn STAL:**
    - *ProgLoss:* Tự động điều chỉnh trọng số giữa các thành phần loss (phân lớp, tọa độ box, loss phụ trợ) theo tiến độ epoch.
@@ -488,8 +493,8 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 ### C. Nhóm câu hỏi về Đánh giá (Evaluation)
 
-**Câu 11. Tại sao phải chọn ngưỡng `conf` và `NMS IoU` trên tập `val` rồi chỉ được đo trên tập `test` đúng một lần?**
-> **Trả lời:** Nếu thử nhiều bộ ngưỡng trên tập `test` rồi chọn bộ ngưỡng cho kết quả cao nhất, tập `test` đã vô tình tham gia vào quá trình tinh chỉnh mô hình (*tuning on test set*), làm mất đi tính khách quan. Vì vậy, mọi bước quét lưới tìm ngưỡng (`CONF_GRID` x `NMS_IOU_GRID`) đều chỉ thực hiện trên tập `val`. Sau khi chốt được `CHOSEN_CONF` và `CHOSEN_NMS_IOU`, code sẽ chạy đánh giá trên tập `test` một lần duy nhất và khóa kết quả vào file `summary.json`. Ở chế độ `RUN_PLAN="full"`, nếu chưa điền bộ ngưỡng đã chọn hoặc file `summary.json` đã ghi kết quả test trước đó thì hệ thống sẽ từ chối chạy lại (muốn chạy thí nghiệm mới phải đổi sang thư mục run khác).
+**Câu 11. Tại sao phải chọn ngưỡng `conf` trên tập `val` rồi chỉ được đo trên tập `test` đúng một lần?**
+> **Trả lời:** Nếu thử nhiều bộ ngưỡng trên tập `test` rồi chọn bộ ngưỡng cho kết quả cao nhất, tập `test` đã vô tình tham gia vào quá trình tinh chỉnh mô hình (*tuning on test set*), làm mất đi tính khách quan. Vì vậy, mọi bước quét lưới tìm ngưỡng (`CONF_GRID`) đều chỉ thực hiện trên tập `val`. Sau khi chốt được `CHOSEN_CONF`, code sẽ chạy đánh giá trên tập `test` một lần duy nhất và khóa kết quả vào file `summary.json`. Ở chế độ `RUN_PLAN="full"`, nếu chưa điền bộ ngưỡng đã chọn hoặc file `summary.json` đã ghi kết quả test trước đó thì hệ thống sẽ từ chối chạy lại (muốn chạy thí nghiệm mới phải đổi sang thư mục run khác).
 
 **Câu 12. Chỉ số `mAP` khác với `Precision` / `Recall` tại ngưỡng đã chọn như thế nào?**
 > **Trả lời:**
@@ -520,8 +525,8 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 **Câu 17. Tại sao trong notebook lại chia thành hai chế độ `RUN_PLAN`: `smoke` và `full`?**
 > **Trả lời:** Chế độ `smoke` chỉ chạy thử nghiệm vài epoch trên một phần nhỏ dữ liệu nhằm kiểm tra nhanh toàn bộ luồng code (từ bước đọc dữ liệu, huấn luyện, lưu checkpoint, quét ngưỡng cho tới ghi file tổng kết) xem có lỗi cú pháp hay đường dẫn nào không, trước khi bật `full` để chạy huấn luyện 100 epoch tốn nhiều giờ GPU.
 
-**Câu 18. Tại sao giao diện Demo Gradio không cung cấp thanh trượt (slider) để người dùng tự chỉnh ngưỡng `conf` và `IoU`?**
-> **Trả lời:** Vì bộ ngưỡng `chosen_conf` và `chosen_nms_iou` cùng độ phân giải `imgsz` đã được tối ưu và khóa cứng từ tập `val` trong file `summary.json`. Việc nạp trực tiếp các thông số này từ `summary.json` và không cho chỉnh tay trên giao diện giúp đảm bảo ứng dụng Demo vận hành hoàn toàn đồng nhất với đúng cấu hình đã được kiểm chứng và báo cáo trong bài báo.
+**Câu 18. Tại sao giao diện Demo Gradio không cung cấp thanh trượt (slider) để người dùng tự chỉnh ngưỡng `conf`?**
+> **Trả lời:** Vì ngưỡng `chosen_conf`, chế độ NMS-free (`nms: false`) cùng độ phân giải `imgsz` đã được tối ưu và khóa cứng từ tập `val` trong file `summary.json`. Việc nạp trực tiếp các thông số này từ `summary.json` và không cho chỉnh tay trên giao diện giúp đảm bảo ứng dụng Demo vận hành hoàn toàn đồng nhất với đúng cấu hình đã được kiểm chứng và báo cáo trong bài báo.
 
 **Câu 19. Tại sao các thư viện nặng như `torch`, `ultralytics`, `gradio` lại được `import` bên trong thân hàm (lazy import) thay vì ở đầu file?**
 > **Trả lời:** Các thư viện học sâu như PyTorch hay Ultralytics mất khá nhiều thời gian để nạp và không phải công cụ dòng lệnh (CLI) nào trong dự án cũng cần đến chúng (ví dụ script chuẩn bị và kiểm tra dataset chỉ cần xử lý file ảnh và nhãn cơ bản). Việc đặt lệnh `import` bên trong hàm giúp các module khởi động cực nhanh và không bắt buộc môi trường phải cài đặt đủ `gradio` hay `torch` khi chỉ chạy các tác vụ nhẹ hoặc chạy unit test cơ bản.
@@ -541,21 +546,21 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > - Nếu một khung dự đoán thứ hai cũng rơi trúng một biển số thật đã được khớp trước đó (`row.max() >= MATCH_IOU`), code ghi nhận nó vào biến `duplicates` (`dup_per_image`) thay vì gộp chung vào `false_boxes` (`FP`).
 > - **Lý do thiết kế:** Khi quét lưới chọn ngưỡng trên tập `val`, có 2 loại lỗi có bản chất và cách khắc phục hoàn toàn khác nhau:
 >   1. **Báo nhầm vào nền / vật thể giả (`FP` thật sự):** Cần khắc phục bằng cách nâng ngưỡng tự tin `CHOSEN_CONF`.
->   2. **Khoanh dư khung trên cùng một biển số thật (`duplicates`):** Cần khắc phục bằng cách hạ ngưỡng `CHOSEN_NMS_IOU`.
-> - Nếu gộp chung `duplicates` vào `FP`, khi thấy `FP/frame` cao ta sẽ không phân biệt được là do mô hình nhận nhầm nền hay do bộ lọc NMS chưa cắt hết khung chồng. Việc tách riêng vừa giúp chẩn đoán đúng bệnh, vừa không che giấu lỗi vì cột `dup_per_image` vẫn được in trực tiếp ngay cạnh `fp_per_image` trong bảng `val_sweep.csv`.
+>   2. **Khoanh dư khung trên cùng một biển số thật (`duplicates`):** Với nhánh NMS-free số này kỳ vọng rất thấp; nếu cao là dấu hiệu head xuất dự đoán dư, cần xem lại model hoặc `conf` (không còn NMS IoU để chỉnh).
+> - Nếu gộp chung `duplicates` vào `FP`, khi thấy `FP/frame` cao ta sẽ không phân biệt được là do mô hình nhận nhầm nền hay do head xuất dư khung chồng. Việc tách riêng vừa giúp chẩn đoán đúng bệnh, vừa không che giấu lỗi vì cột `dup_per_image` vẫn được in trực tiếp ngay cạnh `fp_per_image` trong bảng `val_sweep.csv`.
 
-**Câu 22. ★ (Hỏi xoáy về YOLO26 NMS-free) Nhóm trình bày rằng YOLO26 có kiến trúc End-to-End NMS-free (One-to-One Head). Vậy tại sao trong notebook vẫn quét lưới `NMS_IOU_GRID = (0.5, 0.6, 0.7)`? Khi chạy thật thì thay đổi `NMS IoU` có làm đổi kết quả không?**
+**Câu 22. ★ (Hỏi xoáy về YOLO26 NMS-free) YOLO26 được quảng bá là NMS-free. Pipeline của nhóm dùng chế độ nào, và vì sao không có ngưỡng NMS IoU?**
 > **Trả lời:**
-> - Với kiến trúc One-to-One Head mặc định của YOLO26, mỗi vật thể chỉ được mạng xuất ra một dự đoán tối ưu duy nhất từ trong quá trình huấn luyện nên không cần hậu xử lý NMS truyền thống. Do đó, khi thay đổi `nms_iou` giữa `0.5`, `0.6` và `0.7` trong bảng `val_sweep.csv`, các chỉ số đầu ra có thể giữ nguyên không đổi (và `dup_per_image` gần như bằng 0).
-> - Nhóm vẫn thiết kế lưới `NMS_IOU_GRID` trong pipeline vì 2 lý do:
->   1. **Kiểm chứng thực nghiệm:** Chứng minh bằng số liệu trên tập `val` rằng đầu ra của YOLO26 thực sự không bị dư khung trùng lặp (`dup_per_image` rất thấp) ngay cả khi đổi ngưỡng `iou`.
->   2. **Tính tổng quát của pipeline:** Giữ cho hàm `sweep_validation` và `summary.json` tương thích chung nếu nhóm chạy đối sánh (ablation/baseline) với các mô hình đời trước có dùng NMS như YOLOv8 hay YOLO11.
+> - YOLO26 có hai nhánh head: one-to-many (cần NMS) và one-to-one (NMS-free). Mặc định của Ultralytics (`nms=None`) dùng nhánh one-to-many cộng NMS ngoài, trong đó `iou` có tác dụng. Nhóm đặt `nms=False` (hằng `NMS = False`) để dùng nhánh one-to-one cho validation lúc train, quét ngưỡng, đo test, đo tốc độ và demo.
+> - Ở chế độ này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, nên `iou` bị bỏ qua. Vì vậy nhóm chỉ quét và chọn `conf`; không có `NMS_IOU_GRID` hay `CHOSEN_NMS_IOU`.
+> - Lý do: đúng tinh thần end-to-end của YOLO26, bớt một siêu tham số phải chọn trên val (ít nguy cơ overfit ngưỡng), suy luận đơn giản và export dễ hơn.
+> - Đánh đổi cần thừa nhận: kết quả khác chế độ NMS mặc định; nhóm chưa so sánh hai chế độ nên chưa có số liệu nói chế độ nào cho mAP/recall tốt hơn (hướng mở rộng).
 
-**Câu 23. (Hỏi về hiệu năng code) Trong hàm `sweep_validation`, nhóm quét `8 mức conf × 3 mức NMS IoU = 24 cấu hình`. Tại sao code không bị chậm gấp 24 lần mà chỉ gọi `model.predict` đúng 3 lần?**
+**Câu 23. (Hỏi về hiệu năng code) Trong hàm `sweep_validation`, nhóm quét 8 mức `conf`. Tại sao code chỉ gọi `model.predict` một lần?**
 > **Trả lời:**
-> - Nhờ kỹ thuật tối ưu trong hàm `predict_split`: Với mỗi giá trị `nms_iou` (chỉ có 3 giá trị), code chỉ gọi `model.predict` trên GPU **đúng 1 lần** với ngưỡng tự tin thấp nhất của lưới là `conf = min(CONF_GRID) = 0.1` để thu về toàn bộ các box có `conf >= 0.1`.
-> - Sau đó, khi duyệt qua 8 mốc `conf` (`0.1, 0.2, ..., 0.8`), hàm `match_image` chỉ cần lọc mảng NumPy ngay trên RAM bằng phép so sánh `keep = pred_conf >= conf` mà không cần chạy lại mạng nơ-ron trên GPU. Nhờ vậy thời gian quét lưới giảm đi **8 lần**.
-> - Ngoài ra, trong `predict_split`, danh sách đường dẫn ảnh được cắt thành từng lô nhỏ **`chunk=8` ảnh/lần**, vì ở `ultralytics==8.4.215`, nếu truyền cả danh sách hàng trăm ảnh `1920 px` vào `model.predict(paths)` cùng lúc, thư viện sẽ gộp tất cả thành 1 batch lớn gây tràn bộ nhớ GPU (**CUDA OOM**).
+> - Nhờ `predict_split`: gọi `model.predict` trên GPU **đúng 1 lần** với ngưỡng thấp nhất của lưới là `conf = min(CONF_GRID) = 0.1`, thu về mọi box có `conf >= 0.1`. Vì NMS-free chỉ lọc theo `conf`, lọc thêm theo các mức cao hơn trên RAM cho đúng cùng kết quả như chạy lại model với từng `conf`.
+> - Khi duyệt 8 mốc `conf` (`0.1` đến `0.8`), `match_image` chỉ lọc mảng NumPy bằng `keep = pred_conf >= conf`, không chạy lại mạng nơ-ron. Nhờ vậy thời gian quét giảm 8 lần.
+> - Trong `predict_split`, danh sách ảnh được cắt thành lô `chunk=8`, vì ở `ultralytics==8.4.215` truyền cả danh sách hàng trăm ảnh `1920 px` vào `model.predict(paths)` sẽ gộp thành một batch lớn gây **CUDA OOM**.
 
 **Câu 24. (Hỏi sâu về xử lý ảnh) Hàm `dhash(gray)` trong `stage1_dataset.py` tính mã băm 256-bit như thế nào? Tại sao lại resize ảnh về kích thước lẻ `(17, 16)` mà không phải `(16, 16)`? Và tại sao dHash lại tốt hơn việc so sánh trực tiếp độ sáng pixel?**
 > **Trả lời:**
@@ -672,7 +677,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ## Phần 3. Các điểm yếu dễ bị hỏi xoáy và cách chuẩn bị
 
 1. **Nắm thuộc lòng các con số thực nghiệm:**
-   - Không trả lời chung chung kiểu *"mô hình chạy khá tốt"*. Phải ghi nhớ chính xác từ file `summary.json`: giá trị `mAP50`, `mAP50-95`, bộ ngưỡng đã chọn (`CHOSEN_CONF`, `CHOSEN_NMS_IOU`), `Precision`, `Recall` tổng và `Recall` của riêng từng nhóm `< 20 px`, `20–27 px`, `>= 28 px`, chỉ số `FP/frame` và tốc độ `ms/ảnh` trên GPU nào.
+   - Không trả lời chung chung kiểu *"mô hình chạy khá tốt"*. Phải ghi nhớ chính xác từ file `summary.json`: giá trị `mAP50`, `mAP50-95`, bộ ngưỡng đã chọn (`CHOSEN_CONF`), `Precision`, `Recall` tổng và `Recall` của riêng từng nhóm `< 20 px`, `20–27 px`, `>= 28 px`, chỉ số `FP/frame` và tốc độ `ms/ảnh` trên GPU nào.
 2. **Số lượng cảnh (scenes) trong tập Validation:**
    - Theo `SPEC.md`, tập `val` cần có ít nhất `>= 3 cảnh` khác nhau để việc chọn ngưỡng có tính tổng quát. Cần kiểm tra xem tập dữ liệu thực tế đang có bao nhiêu cảnh ở mỗi tập `train / val / test`.
 3. **Giới hạn của việc chạy 1 lần với 1 seed duy nhất:**
