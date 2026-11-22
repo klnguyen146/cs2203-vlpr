@@ -19,6 +19,7 @@ Nhóm:
 ├── src/lpr/review/         # công cụ duyệt nhãn (xem README trong thư mục)
 ├── src/lpr/data/dedup.py   # dedup ảnh bằng pHash
 ├── scripts/review.py       # lối vào của công cụ duyệt nhãn
+├── scripts/demo.py         # demo localhost Stage 1 (Gradio)
 ├── paper/                  # paper LaTeX (IEEEtran)
 ├── team/                   # kế hoạch và tiến độ duyệt nhãn
 └── data/, weights/         # gitignored; dữ liệu nặng để trên Drive
@@ -34,3 +35,12 @@ source .venv/bin/activate
 uv pip install -e .
 python scripts/review.py serve --user A
 ```
+
+## Demo Stage 1 (localhost)
+
+```bash
+uv pip install -e ".[demo]"
+python scripts/demo.py
+```
+
+Cần chép `best.pt` và `summary.json` của run Stage 1 vào `weights/stage1/` (gitignored). Mở http://127.0.0.1:7860, tải ảnh lên hoặc dán từ clipboard; ngưỡng mặc định lấy từ `summary.json`.
