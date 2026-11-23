@@ -1,10 +1,17 @@
 """Demo Stage 1 trên localhost: upload hoặc dán ảnh, hiện box biển số.
 
-Chạy: PYTHONPATH=src python scripts/demo.py   (model ở weights/stage1/, đổi bằng env LPR_STAGE1_RUN_DIR)
+Chạy: python scripts/demo.py   (model ở weights/stage1/, đổi bằng env LPR_STAGE1_RUN_DIR)
 """
 import argparse
+import os
+import sys
+from pathlib import Path
 
-from lpr import config, demo
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")  # macOS/conda: torch và numpy cùng nạp libomp -> abort
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))  # chạy được khi chưa pip install -e
+
+from lpr import config, demo  # noqa: E402
 
 
 def main():

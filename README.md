@@ -40,7 +40,9 @@ python scripts/review.py serve --user A
 
 ```bash
 uv pip install -e ".[demo]"
-python scripts/demo.py
+.venv/bin/python scripts/demo.py
 ```
+
+Gọi thẳng `.venv/bin/python` (không dùng `python` trần): trên macOS, nếu shell đang ở conda `base` thì `python` trỏ về conda và bước dự đoán bị segfault do xung đột OpenMP.
 
 Cần chép `best.pt` và `summary.json` của run Stage 1 vào `weights/stage1/` (gitignored). Mở http://127.0.0.1:7860, tải ảnh lên hoặc dán từ clipboard; ngưỡng mặc định lấy từ `summary.json`.
