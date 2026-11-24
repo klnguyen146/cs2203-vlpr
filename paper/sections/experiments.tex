@@ -8,25 +8,10 @@
 % TODO: library versions, GPU, key hyperparameters.
 
 \subsection{Evaluation Metrics}
-% TODO: mAP50/mAP50-95 (Stage 1); exact-match + character accuracy
-% (Levenshtein) (Stage 2 và end-to-end); latency (ms/image).
+% TODO: mAP50/mAP50-95; precision, recall, F1, FP/frame tại ngưỡng đã chọn; recall theo nhóm kích thước; latency (ms/image).
 
 \subsection{Results}
 % TODO: điền số sau khi có kết quả thật.
-\begin{table}[h]
-  \centering
-  \caption{Ablation: plate rectification (end-to-end)}
-  \label{tab:ablation-rectify}
-  \begin{tabular}{lcccc}
-    \toprule
-    Crop for Stage 2 & Tilt $<5^\circ$ & $5$--$15^\circ$ & $>15^\circ$ & All \\
-    \midrule
-    Axis-aligned crop around OBB & & & & \\
-    Rotation rectified & & & & \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \subsection{Error Analysis}
-% TODO: phân loại lỗi (plate_miss, char_missing, char_extra, char_substitution),
-% kèm vài ảnh minh hoạ.
+% TODO: phân loại lỗi (miss, false positive, box trùng) theo nhóm kích thước, kèm vài ảnh minh hoạ.
