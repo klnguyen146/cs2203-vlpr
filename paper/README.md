@@ -25,5 +25,5 @@ latexmk -pdf main.tex
 ## Writing Convention
 
 Viết dần theo tiến độ code, không dồn cuối:
-- Method (4.2–4.3) viết được ngay sau khi chốt dataset và architecture (Stage 1 xong).
+- Method viết được ngay sau khi chốt dataset và architecture (Stage 1 xong; không có Stage 2).
 - Experiments chỉ điền số khi có kết quả thật — không điền placeholder vào bản nộp cuối.

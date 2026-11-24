@@ -1,6 +1,6 @@
 # SPEC — cs2203-vlpr
 
-Pipeline nhận diện biển số xe: Stage 1 detect biển, Stage 2 đọc ký tự trên crop biển.
+Pipeline phát hiện biển số xe: chỉ còn Stage 1 (detect biển). Stage 2 (đọc ký tự) đã bỏ do không đủ thời gian trước hạn nộp 2026-11-27; tên "Stage 1" trong file/notebook/config giữ nguyên để không đổi đường dẫn.
 
 ## Pipeline notebook
 
@@ -10,8 +10,8 @@ Notebook train/đánh giá chạy độc lập trên một file `.ipynb`, không
 |---|---|---|---|
 | 1 | Dữ liệu (`scripts/build_stage1_dataset.py`) | Gộp, kiểm tra, dedup, chia train/val/test theo cảnh cho Stage 1 | Đã chốt (V3) |
 | 2 | Stage 1 (`notebooks/stage1_plate_detector_vi.ipynb`) | Train, chọn ngưỡng trên val, đo test một lần | Đã chốt |
-| 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Chưa chốt, bắt đầu sau khi có kết quả Stage 1 |
-| 4 | Demo (`scripts/demo.py`) | App localhost: Stage 1 trên ảnh; thêm Stage 2 sau khi có | Stage 1 đã chốt, Stage 2 chưa |
+| 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Đã bỏ (hết thời gian) |
+| 4 | Demo (`scripts/demo.py`) | App localhost: Stage 1 trên ảnh | Đã chốt |
 
 ## 1. Dữ liệu Stage 1 (Dataset V2)
 
@@ -46,21 +46,18 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 - **Model:** YOLO26n (`yolo26n.pt`, suy luận NMS-free `nms=False` (nhánh one-to-one của head, chỉ lọc theo `conf`, không có NMS IoU); `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
 - **Train:** `imgsz=1920` (độ phân giải gốc của frame), batch 16, 100 epochs, early stopping patience 20. 50-70% box là biển dưới 20 px ảnh gốc; ở 960/1280 các biển này chỉ còn khoảng 6-13 px, sát hoặc dưới stride nhỏ nhất (8) của detector, nên không thu nhỏ ảnh. Cần GPU nhiều bộ nhớ (vd G4).
 - **Augmentation:** mặc định Ultralytics, trừ: tắt flip ngang (`fliplr=0`); `scale=0.3` thay vì 0.5, vì 0.5 thu nhỏ ảnh tới 50% làm biển 13 px còn khoảng 6 px.
-- **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc ở Stage 2).
+- **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc được, dù hệ thống không còn bước đọc ký tự).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
 - **Ngưỡng đầu ra:** chỉ `conf`, chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
 - **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh. Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
 
-## 3. Stage 2 — đọc ký tự (chưa chốt)
+## 3. Stage 2 — đọc ký tự (đã bỏ)
 
-- Hướng đã chọn: YOLO detect từng ký tự trên crop biển, train trên bộ ký tự biển số có sẵn.
-- Bộ dữ liệu: chưa có, người dùng sẽ gửi tên/link.
-- Metric tạm: accuracy ký tự và accuracy cả chuỗi.
-- Các mục còn lại (model, cấu hình train, ghép ký tự thành chuỗi) chốt sau.
+Bỏ vì hết thời gian trước hạn nộp. Phạm vi sản phẩm, slides và paper chỉ gồm phát hiện biển số (Stage 1); không báo cáo accuracy ký tự hay accuracy chuỗi, và kết luận paper nêu đọc ký tự là hướng mở rộng.
 
 ## 4. Demo localhost (Stage 1)
 
-- **App:** Gradio chạy local (`scripts/demo.py`, logic ở `src/lpr/demo.py`), cài bằng `pip install -e ".[demo]"`. Stage 2 chưa có nên demo chỉ detect biển; khi có Stage 2 thì thêm bước crop và đọc ký tự vào cùng giao diện.
+- **App:** Gradio chạy local (`scripts/demo.py`, logic ở `src/lpr/demo.py`), cài bằng `pip install -e ".[demo]"`. Không có Stage 2 nên demo chỉ detect biển, không crop hay đọc ký tự.
 - **Đầu vào:** chỉ ảnh, tải từ máy hoặc dán từ clipboard; không webcam/video, không đóng gói ảnh mẫu.
 - **Model và ngưỡng:** `best.pt` và `summary.json` của run Stage 1 chép vào `weights/stage1/` (gitignored), đổi chỗ bằng env `LPR_STAGE1_RUN_DIR`; `conf` mặc định là `chosen_conf` trong `summary.json` (cần `nms` = false), `--conf` để ghi đè khi chạy; suy luận NMS-free; giao diện không có slider.
 - **imgsz:** lấy từ `summary.json` (1920, như lúc train), không cho đổi.
@@ -70,4 +67,3 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 
 - Sau khi có kết quả train: bộ metric đánh giá có phù hợp không.
 - Khi có dữ liệu thật: tỉ lệ 8/1/1 và số cảnh val có đủ không.
-- Khi bắt đầu Stage 2: tên/link bộ ký tự.
