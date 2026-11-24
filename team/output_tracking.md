@@ -1,6 +1,6 @@
 # Theo dõi output (reviewer B)
 
-Cập nhật: 2026-11-19. Dữ liệu nặng không nằm trong git; file này liệt kê các video hiện có trong `src/lpr/review/output/` để đối chiếu khi làm tiếp trên máy khác. Tên thư mục kết quả có hậu tố `-<6 hex>` (mã băm đường dẫn ảnh) nên cùng một video ở hai máy có thể khác hậu tố.
+Cập nhật: 2026-11-24. Dữ liệu nặng không nằm trong git; file này liệt kê các video hiện có trong `src/lpr/review/output/` để đối chiếu khi làm tiếp trên máy khác. Tên thư mục kết quả có hậu tố `-<6 hex>` (mã băm đường dẫn ảnh) nên cùng một video ở hai máy có thể khác hậu tố.
 
 Frame (manifest) là số frame của video; Frame trong dataset và Box là số ảnh và số box trong `dataset_B/` sau khi duyệt xong và Lưu & kiểm tra. Video có trong thư mục được coi là đã nhận (trạng thái lấy trong `plan.json`).
 
@@ -12,15 +12,23 @@ Frame (manifest) là số frame của video; Frame trong dataset và Box là s�
 | `12h_12_9_22_d79395f3a8-9f6803` | 260 | 260 | 4203 | vẽ ground truth + duyệt frame |
 | `12h_13_9_22_d96cdaa958-50f865` | 268 | 268 | 4398 | vẽ ground truth + duyệt frame |
 | `12h_14_9_22_ff0f4e318a-942527` | 264 | 264 | 3301 | vẽ ground truth + duyệt frame |
+| `12h_14_9_22_ff69bb60e7-db2dcb` | 163 | 73 | 303 | chỉ duyệt frame |
 | `12h_15_9_22_bf9887af7b-f400b5` | 273 | 273 | 4586 | vẽ ground truth + duyệt frame |
+| `12h_18_9_22_705d4d2b4d-49a1eb` | 70 | 33 | 150 | chỉ duyệt frame |
+| `12h_7_9_22_cb56b58f20-b173c4` | 104 | 41 | 260 | chỉ duyệt frame |
 | `16h15_15_9_22_1__66d68afea0-be1202` | 253 | 139 | 1670 | chỉ duyệt frame |
+| `16h30_15_9_22_0906fc6c4d-2de51a` | 140 | 59 | 207 | chỉ duyệt frame |
 | `16h30_7_9_22_26ba155f24-28379e` | 276 | 276 | 4886 | vẽ ground truth + duyệt frame |
 | `16h_15_9_22_c6bc3e4417-688fc9` | 120 | 114 | 630 | chỉ duyệt frame |
 | `16h_25_9_22_1__e2166b0827-931d20` | 272 | 272 | 5147 | vẽ ground truth + duyệt frame |
+| `18h_14_9_22_5c6b2c6ffa-754e8b` | 86 | 40 | 172 | chỉ duyệt frame |
 | `29A_424_09_2022_02_17_03_52__193afffa69-565b6b` | 50 | 41 | 59 | vẽ ground truth + duyệt frame |
 | `7h30_10_9_22_ba06b1b2bb-281ad7` | 164 | 164 | 2500 | vẽ ground truth + duyệt frame |
+| `7h30_15_9_22_558fb45239-5f4a26` | 147 | 56 | 89 | chỉ duyệt frame |
 | `7h30_15_9_22_adcfe2938e-d7c4ae` | 241 | 241 | 6825 | vẽ ground truth + duyệt frame |
+| `7h30_3_9_22_c49b4cc1b3-5a1ff4` | 45 | 24 | 72 | chỉ duyệt frame |
 | `7h30_3_9_22_de08444bd7-918966` | 47 | 43 | 140 | vẽ ground truth + duyệt frame |
+| `7h_9_9_22_7be451118b-89322a` | 112 | 36 | 40 | chỉ duyệt frame |
 | `YTSave_to_YouTube_Media_YnJ0_5ef620f586` | 337 | 337 | 1280 | vẽ ground truth + duyệt frame |
 
-Tổng: 16 video · 3570 frame (manifest) · 3195 frame trong dataset · 47078 box.
+Tổng: 24 video · 4437 frame (manifest) · 3557 frame trong dataset · 48371 box.
