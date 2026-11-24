@@ -27,6 +27,16 @@ Nhóm:
 
 Notebook pipeline sẽ được thêm theo [SPEC.md](SPEC.md).
 
+## Dữ liệu Stage 1 (Dataset V3)
+
+Bản train cuối, dựng ngày 2026-11-24 từ 31 thư mục đã duyệt (24 video của nhóm, 4 video mới, 3 bộ Roboflow): **6617 ảnh, 69594 box**, một class `plate`, nhãn YOLO box thẳng.
+
+| Split | Ảnh | Box | Nguồn |
+|---|---|---|---|
+| train | 5461 (82,5%) | 54624 | 24 video cũ + `cph`, `bienso`, `plate` (Roboflow) |
+| val | 611 (9,2%) | 6570 | video `v8c7e8101c8`, `v3dce772186` |
+| test | 545 (8,2%) | 8400 | video `v2a8d0a189d`, `mixed` |
+
 ## Cài đặt công cụ duyệt nhãn
 
 ```bash
