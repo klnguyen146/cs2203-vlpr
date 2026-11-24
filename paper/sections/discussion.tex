@@ -1,2 +1,27 @@
-\section{Discussion}
-% TODO
+\section{Thảo luận}
+\label{sec:discussion}
+
+\textbf{Phân tích kết quả thực nghiệm.} Độ phủ tăng đơn điệu theo kích thước biển số trên cả hai tập: $0{,}107$, $0{,}316$, $0{,}782$ trên val và $0{,}357$, $0{,}790$, $0{,}914$ trên test cho các nhóm $<20$ px, $20$--$27$ px và $\ge 28$ px (\cref{tab:bysize}). Nhóm $\ge 28$ px, vốn là đầu vào khả thi cho bộ đọc ký tự, được phát hiện với độ phủ từ 78\% đến 91\%; ngược lại, nhóm $<20$ px chỉ đạt 11\% đến 36\% và là nguyên nhân chính khiến độ phủ tổng thể dừng ở mức khoảng 0,51. Độ phủ nhóm nhỏ trên test cao hơn val nhưng nguyên nhân chưa được kiểm chứng, nhiều khả năng do sự khác biệt giữa các cảnh quay chứ không phải do mô hình. Về nguồn dữ liệu, nguồn \texttt{mixed} có độ phủ thấp hơn rõ rệt so với video camera cố định \texttt{v2a8d0a189d} (0,421 so với 0,623, \cref{tab:scene}) trong khi precision tương đương (0,953 so với 0,940). Khoảng cách này chủ yếu đến từ nhóm $<20$ px (0,287 so với 0,464); ở hai nhóm lớn hơn, \texttt{mixed} không kém hơn. Số dương tính giả trung bình trên test (0,459 hộp/ảnh) cao hơn val (0,272) và nhất quán với mật độ biển số lớn hơn của tập test (15,4 so với 10,8 biển/ảnh), nhưng vì tập val và test không có khung hình nền nên chúng tôi không đo được dương tính giả trên khung hình không có phương tiện. Cuối cùng, độ trễ trung bình 19,7 ms/ảnh (gồm 8,2 ms tiền xử lý, 11,0 ms suy luận và 0,5 ms hậu xử lý), tương đương khoảng 50,7 khung hình/giây ở batch size 1 trên GPU A100, đủ cho luồng video 25--30 khung hình/giây trên phần cứng này; tốc độ trên CPU hoặc thiết bị biên chưa được đo.
+
+\textbf{Yêu cầu của từng bài toán ứng dụng đối với giai đoạn phát hiện.} Do định vị biển số là bước trung gian làm đầu vào cho các mô-đun hạ nguồn (\cref{sec:intro}), điểm cân bằng tối ưu giữa độ chuẩn xác (Precision) và độ phủ (Recall) cần được xác định dựa trên đặc thù của từng bài toán ứng dụng cụ thể. \Cref{tab:apps} tóm tắt phân tích định hướng của chúng tôi dựa trên bản chất vận hành của từng hệ thống thực tế. Đây cũng chính là cơ sở để quy trình lựa chọn ngưỡng (\cref{sec:protocol}) cho phép người thiết kế chọn $\tau$ từ bảng quét tham số chi tiết trên tập val thay vì áp dụng cứng nhắc quy tắc cực đại hóa điểm $F_1$.
+
+\begin{table}[t]
+  \centering
+  \caption{Đặc thù các ứng dụng ALPR và mục tiêu ưu tiên đối với bộ phát hiện biển số.}
+  \label{tab:apps}
+  \small
+  \begin{tabular}{>{\raggedright\arraybackslash}p{0.28\columnwidth}p{0.62\columnwidth}}
+    \toprule
+    Bài toán ứng dụng & Mục tiêu ưu tiên ở bước phát hiện \\
+    \midrule
+    Thu phí, bãi đỗ xe & Ưu tiên Recall: bỏ sót biển số gây thất thoát doanh thu; các hộp báo nhầm (FP) có thể được lọc bỏ ở bước OCR và đối chiếu cơ sở dữ liệu \\
+    Kiểm soát ra vào & Biển số chụp gần, kích thước lớn; ưu tiên tính ổn định và độ trễ thấp hơn là năng lực phát hiện vật thể siêu nhỏ \\
+    Giám sát vi phạm & Ưu tiên Precision: hộp dự đoán sai dễ dẫn tới xử phạt nhầm phương tiện; đồng thời đòi hỏi phát hiện tốt biển số ở cự ly xa \\
+    Thống kê lưu lượng & Ưu tiên Recall ổn định qua nhiều bối cảnh; biển số kích thước nhỏ chiếm tỷ trọng lớn \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\textbf{Ý nghĩa của thiết kế chỉ số đánh giá.} Việc phân chia tập val và test theo đơn vị cảnh quay (video) giúp loại bỏ hiện tượng rò rỉ dữ liệu do sự tương đồng giữa các khung hình liên tiếp, tuy nhiên cũng khiến kết quả đo lường trên tập test chịu ảnh hưởng lớn từ đặc trưng riêng của hai nguồn dữ liệu được chọn. Trong bối cảnh đó, việc tách chỉ số độ phủ theo ba phân nhóm kích thước ($<20$ px, $20$--$27$ px và $\ge 28$ px) giúp trả lời tách bạch hai câu hỏi nghiên cứu: (i) mô hình có khả năng phát hiện phương tiện từ cự ly xa đến đâu (thể hiện qua nhóm $<20$ px), và (ii) mô hình có đảm bảo độ tin cậy cao trên nhóm biển số đã đủ độ phân giải để cung cấp cho bộ nhận dạng ký tự phía sau hay không (thể hiện qua nhóm $\ge 28$ px). Tương tự, việc đo riêng số lượng dương tính giả trên các khung hình nền rỗng giúp đánh giá trực tiếp khả năng kiềm chế báo nhầm khi không có phương tiện---một khía cạnh dễ bị che khuất nếu chỉ nhìn vào chỉ số FP trung bình trên toàn tập dữ liệu do số lượng khung hình nền khá ít (18 ảnh).
+
+\textbf{Tác động của sự chênh lệch phân bố kích thước giữa tập val và test.} Như đã chỉ ra ở \cref{tab:size}, tập test có tỷ trọng biển số nhỏ ($<20$ px) lên tới 68,2\%, cao hơn nhiều so với mức 26,6\% trên tập val. Thực nghiệm cho thấy ngưỡng $\tau=0{,}2$ chọn trên val chuyển sang test khá ổn định ở mức tổng thể: precision (0,953 so với 0,946), recall (0,512 so với 0,517) và $F_1$ (0,667 so với 0,668) gần như trùng khớp. Tuy nhiên, sự trùng khớp này là kết quả bù trừ của hai hiệu ứng trái chiều: test có nhiều biển nhỏ hơn (kéo độ phủ xuống) nhưng độ phủ trong từng nhóm kích thước lại cao hơn val (kéo độ phủ lên). Vì vậy không nên diễn giải rằng phân bố kích thước không ảnh hưởng đến kết quả; độ phủ tổng thể chỉ có ý nghĩa khi đọc cùng bảng phân rã theo kích thước. Việc báo cáo độc lập kết quả trên hai tập đi kèm bảng phân rã độ phủ theo từng nhóm kích thước cho phép bóc tách rõ hiện tượng dịch chuyển phân bố (distribution shift) này thay vì để một chỉ số trung bình duy nhất che lấp.
