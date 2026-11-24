@@ -49,6 +49,7 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 - **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc được, dù hệ thống không còn bước đọc ký tự).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
 - **Ngưỡng đầu ra:** chỉ `conf`, chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
+- **Kết quả run `full_stage1_img1920_s26848113` (V3, seed 26848113, A100, dừng sớm epoch 47):** khóa `conf=0.2` trên val (cân bằng recall với FP và box trùng, không chọn theo F1 cực đại; `conf=0.1` cho recall 0.561, F1 0.696 nhưng FP/ảnh gấp đôi). Val: P 0.953, R 0.512, F1 0.667; test (đo một lần): P 0.946, R 0.517, F1 0.668, FP/ảnh 0.459, 19.7 ms/ảnh (50.7 FPS). Recall test theo cảnh: `v2a8d0a189d` 0.623, `mixed` 0.421. Val/test không có ảnh nền nên FP trên frame nền chưa đo được.
 - **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh. Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
 
 ## 3. Stage 2 — đọc ký tự (đã bỏ)

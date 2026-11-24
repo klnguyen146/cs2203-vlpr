@@ -1,9 +1,25 @@
 \documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
 \usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{multirow}
 \usepackage{booktabs}
-\usepackage{hyperref}
-\usepackage{cleveref}
+\usepackage{array}
 \usepackage{amsmath}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage{cleveref}
+\crefname{section}{mục}{mục}
+\Crefname{section}{Mục}{Mục}
+\crefname{table}{bảng}{bảng}
+\Crefname{table}{Bảng}{Bảng}
+\crefname{figure}{hình}{hình}
+\Crefname{figure}{Hình}{Hình}
+\crefname{equation}{công thức}{công thức}
+
+% Số liệu chưa có (train lại trên Dataset V3) hiện đỏ để dễ tìm và điền; không để sót khi nộp.
+\newcommand{\tbd}[1][?]{\textcolor{red}{\textbf{[#1]}}}
 
 \title{Vietnamese License Plate Detection with YOLO26}
 
@@ -11,6 +27,7 @@
   \IEEEauthorblockN{Nguyễn Khánh Linh\IEEEauthorrefmark{1}, Đặng Anh Khoa\IEEEauthorrefmark{1}}
   \IEEEauthorblockA{\IEEEauthorrefmark{1}Khoa Khoa học máy tính, Trường Đại học Công nghệ Thông tin, ĐHQG-TPHCM\\
   CS2203.26.1.CH.02 --- Xử lý ảnh và thị giác máy tính\\
+  26848113@grad.uit.edu.vn, 26848099@grad.uit.edu.vn\\
   GVHD: TS. Mai Tiến Dũng}
 }
 
@@ -19,7 +36,8 @@
 \maketitle
 
 \begin{abstract}
-% TODO: 150-250 từ. Bài toán, phương pháp, dữ liệu, kết quả số chính, 1 câu kết luận.
+Phát hiện biển số xe trên khung hình camera giao thông cố định gặp nhiều thách thức do đa số biển số có kích thước rất nhỏ: từ 27\% đến 68\% số biển có chiều rộng dưới 20 px trên ảnh gốc (tùy tập dữ liệu). Trong báo cáo này, chúng tôi xây dựng bộ dữ liệu gồm 6\,617 khung hình với 69\,594 hộp giới hạn biển số từ video giao thông tại Việt Nam. Quy trình tiền xử lý dữ liệu bao gồm kiểm tra tính hợp lệ của nhãn, khử trùng lặp ảnh và phân chia tập huấn luyện, kiểm định, kiểm thử (train/val/test) theo cảnh quay nhằm ngăn ngừa rò rỉ dữ liệu. Trên bộ dữ liệu này, mô hình YOLO26n được huấn luyện ở độ phân giải đầu vào 1920 px, kết hợp giảm biên độ biến đổi tỉ lệ, tắt phép lật ngang và thực hiện suy luận đầu-cuối không qua bước triệt tiêu phi cực đại (NMS-free). Ngưỡng độ tin cậy được xác định trên tập kiểm định và tập kiểm thử chỉ được đánh giá một lần duy nhất; độ phủ (recall) được báo cáo chi tiết theo từng phân nhóm kích thước biển số. Tại ngưỡng $\tau=0{,}2$ chọn trên tập kiểm định, mô hình đạt mAP50 bằng 0,636, precision bằng 0,946, recall bằng 0,517 và 0,459 dương tính giả trên mỗi khung hình trên tập kiểm thử, với tốc độ suy luận khoảng 50,7 khung hình/giây trên GPU A100. Độ phủ tăng mạnh theo kích thước biển số, từ 0,357 ở nhóm dưới 20 px lên 0,914 ở nhóm từ 28 px trở lên. Phạm vi nghiên cứu hiện tại tập trung vào giai đoạn định vị biển số; bài toán nhận dạng ký tự được để lại cho hướng phát triển tiếp theo.\par
+\textit{Từ khóa}---\textit{phát hiện biển số xe, YOLO26, phát hiện vật thể nhỏ, camera giao thông}
 \end{abstract}
 
 \input{sections/introduction}
