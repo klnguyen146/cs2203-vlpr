@@ -8,7 +8,7 @@
 
 **Nguồn đối chiếu:** `SPEC.md`, `src/lpr/stage1_dataset.py`, `src/lpr/demo.py`, `src/lpr/config.py`, `src/lpr/device.py`, `notebooks/stage1_plate_detector_vi.ipynb` (đã đối chiếu toàn bộ cell code thực thi gồm `train_stage1`, `predict_split`, `match_image`, `score_predictions`, `sweep_validation`, `measure_speed`, `write_summary`). Các mục đánh dấu ★ là nội dung trọng tâm cần ưu tiên nắm chắc.
 
-**Phạm vi (cập nhật 2026-11-24, theo `main` tại commit `504e3c7`):** pipeline hiện tại gồm Dữ liệu V2 -> Stage 1 (YOLO26n, suy luận NMS-free) -> Demo localhost chỉ detect. **Stage 2 (đọc ký tự) chưa chốt**: hướng đã chọn là YOLO detect từng ký tự trên crop biển, bộ dữ liệu ký tự chưa có, metric tạm là accuracy ký tự và accuracy cả chuỗi (`SPEC.md` mục 3). Vì vậy demo **không crop biển, không đọc ký tự**; đừng nói với giảng viên rằng pipeline đã end-to-end.
+**Phạm vi (cập nhật 2026-11-25, theo `main` sau PR #41):** pipeline gồm Dữ liệu V3 -> Stage 1 (YOLO26n, suy luận NMS-free) -> Demo localhost chỉ detect. **Stage 2 (đọc ký tự) đã bỏ do hết thời gian** (`SPEC.md`, PR #40): nhóm chỉ giao bài toán *phát hiện biển số*, coi đây là bước trung gian quan trọng của ALPR. Demo **không crop biển, không đọc ký tự**; đừng nói với giảng viên rằng pipeline đã end-to-end.
 
 ---
 
@@ -16,37 +16,39 @@
 
 ### 0. Bài toán tổng thể (Stage 1 — Phát hiện biển số)
 - **LPR / ALPR (Automatic License Plate Recognition):** Bài toán tự động nhận diện biển số xe từ ảnh hoặc video giao thông.
-- **Trọng tâm Stage 1 (License Plate Detection):** Định vị chính xác khung hình chữ nhật (bounding box) bao quanh biển số xe trong khung hình toàn cảnh Full HD (`1920 × 1080`), kể cả khi xe ở xa và biển số có kích thước rất nhỏ (`< 20 px`).
-- **Đầu ra của Stage 1:** Tọa độ bounding box `(x1, y1, x2, y2)` kèm độ tự tin (`confidence score`). Demo hiện vẽ box + conf lên ảnh và liệt kê toạ độ box trong bảng; bước **crop biển số** để đưa vào Stage 2 chưa được làm (Stage 2 chưa chốt).
+- **Trọng tâm Stage 1 (License Plate Detection):** Định vị chính xác khung hình chữ nhật (bounding box) bao quanh biển số xe trong khung hình toàn cảnh (ảnh gốc thường `1600 × 1200`, một số `1920 × 1080` / `2560 × 1440`; khi train được letterbox sao cho cạnh dài = 1920), kể cả khi xe ở xa và biển số có kích thước rất nhỏ (`< 20 px`).
+- **Đầu ra của Stage 1:** Tọa độ bounding box `(x1, y1, x2, y2)` kèm độ tự tin (`confidence score`). Demo hiện vẽ box + conf lên ảnh và liệt kê toạ độ box trong bảng; không có bước crop biển hay đọc ký tự (Stage 2 đã bỏ).
 
 #### Hình minh họa 1: Luồng tổng thể pipeline Stage 1 (Plate Detection)
 
 ```mermaid
 flowchart LR
-    A["Dữ liệu thô từ Video/Ảnh<br/>(1920 × 1080)"] --> B["Chuẩn bị Dataset V2<br/>(Check hợp lệ, Dedup MD5+dHash,<br/>Chia 8:1:1 theo cảnh)"]
+    A["Dữ liệu thô từ Video/Ảnh<br/>(nhiều độ phân giải)"] --> B["Chuẩn bị Dataset V3<br/>(Check hợp lệ, Dedup MD5+dHash,<br/>Chia 8:1:1 theo cảnh)"]
     B --> C["Huấn luyện YOLO26n<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
     C --> D["Quét ngưỡng trên tập VAL<br/>(Chốt CHOSEN_CONF)"]
     D --> E["Đo tập TEST 1 lần duy nhất<br/>& Khóa vào summary.json"]
     E --> F["Demo Gradio<br/>(Vẽ box + conf, bảng toạ độ)"]
-    F -.->|"chưa làm"| G["Stage 2: crop biển -> đọc ký tự"]
+    F -.->|"đã bỏ"| G["Stage 2: crop biển -> đọc ký tự"]
 ```
 
 ```text
 +---------------------------------------------------+
-| Ảnh toàn cảnh giao thông (1920 x 1080)            |
+| Ảnh toàn cảnh giao thông                          |
 |                                                   |
 |        +-------------+                            |
 |        |   Xe ô tô   |                            |
 |        |  +-------+  |  ---[Stage 1: Detect]--->  Box xanh quanh biển + conf
 |        |  |51F-123|  |  Toạ độ: (x1, y1, x2, y2)  (demo vẽ box và in bảng toạ độ;
-|        |  +-------+  |  Độ tự tin: conf >= ngưỡng  crop + đọc ký tự là Stage 2, chưa làm)
+|        |  +-------+  |  Độ tự tin: conf >= ngưỡng  crop + đọc ký tự là Stage 2, đã bỏ)
 |        +-------------+                            |
 +---------------------------------------------------+
 ```
 
 ---
 
-### 1. Dữ liệu (Dataset V2)
+### 1. Dữ liệu (Dataset V3 — bản train cuối)
+- ★ **Số liệu V3 (dựng 2026-11-24):** 31 nguồn đã duyệt (24 video cũ, 4 video mới, 3 bộ Roboflow `cph`, `bienso`, `plate`), **6617 ảnh, 69594 box**, 1 class `plate`. Split 8/1/1 theo cảnh: train 5461 ảnh / 54624 box; val 611 / 6570 (video `v8c7e8101c8`, `v3dce772186`); test 545 / 8400 (video `v2a8d0a189d`, `mixed`). Val/test được chỉ định bằng `--val-source` / `--test-source`; mọi nguồn còn lại vào train.
+- **Điểm yếu cần biết:** val chỉ có 2 cảnh (SPEC đề nghị >= 3); test lệch về biển nhỏ; Roboflow mỗi bộ được coi là 1 nhóm.
 - ★ **Định dạng nhãn YOLO:** Mỗi dòng gồm `class cx cy w h` (tọa độ tâm và kích thước đã chuẩn hóa về đoạn `[0, 1]` theo chiều rộng/cao của ảnh); đi kèm file cấu hình `data.yaml` và thư mục `images/` + `labels/`.
 - **AABB (Axis-Aligned Bounding Box):** Khung chữ nhật có cạnh song song với trục ảnh (phân biệt với OBB — khung xoay theo góc nghiêng, hoặc polygon 4 đỉnh).
 - **Frame nền (Negative sample):** Ảnh không có biển số, đi kèm file nhãn `.txt` rỗng; dùng để đánh giá tỷ lệ báo nhầm (False Positive) của mô hình.
@@ -427,7 +429,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ---
 
 ### 3. Ứng dụng Demo và Hạ tầng kỹ thuật
-- **Giao diện Demo:** Viết bằng **Gradio** (logic ở `src/lpr/demo.py`, CLI mỏng ở `scripts/demo.py`; cài bằng `pip install -e ".[demo]"`, mở http://127.0.0.1:7860). Chỉ nhận **ảnh** (tải lên hoặc dán clipboard; không webcam/video). Nạp `best.pt` + `summary.json` từ `weights/stage1/` (đổi bằng env `LPR_STAGE1_RUN_DIR`), chạy bộ phát hiện Stage 1 với `conf`/`imgsz` đã khóa, `nms=False`; đầu ra là ảnh vẽ box kèm conf, bảng toạ độ box (x1, y1, x2, y2, w, h, conf), số biển, thời gian suy luận và device. **Không crop biển và không đọc ký tự** (Stage 2 chưa có). `load_run` dừng sớm nếu thiếu `best.pt`, `summary.json`, thiếu `chosen_conf`/`imgsz`, hoặc `summary.json` không ghi `nms=false` (run cũ dùng NMS ngoài).
+- **Giao diện Demo:** Viết bằng **Gradio** (logic ở `src/lpr/demo.py`, CLI mỏng ở `scripts/demo.py`; cài bằng `pip install -e ".[demo]"`, mở http://127.0.0.1:7860). Chỉ nhận **ảnh** (tải lên hoặc dán clipboard; không webcam/video). Nạp `best.pt` + `summary.json` từ `weights/stage1/` (đổi bằng env `LPR_STAGE1_RUN_DIR`), chạy bộ phát hiện Stage 1 với `conf`/`imgsz` đã khóa, `nms=False`; đầu ra là ảnh vẽ box kèm conf, bảng toạ độ box (x1, y1, x2, y2, w, h, conf), số biển, thời gian suy luận và device. **Không crop biển và không đọc ký tự** (Stage 2 đã bỏ). `load_run` dừng sớm nếu thiếu `best.pt`, `summary.json`, thiếu `chosen_conf`/`imgsz`, hoặc `summary.json` không ghi `nms=false` (run cũ dùng NMS ngoài).
 - **Chạy local:** gọi `.venv/bin/python scripts/demo.py` (không dùng `python` trần: conda `base` gây segfault do xung đột OpenMP); script tự thêm `src/` vào `sys.path` nên chạy được từ repo root dù chưa `pip install -e` (commit `3797334`).
 - **Môi trường huấn luyện:** Google Colab kết nối trực tiếp với Google Drive để bảo toàn dữ liệu và checkpoint.
 - **Quản lý thiết bị & cấu hình:** Tự động chọn phần cứng `CUDA / MPS / CPU` tập trung tại `src/lpr/device.py`; quản lý biến môi trường tiền tố `LPR_*` qua `src/lpr/config.py`.
@@ -686,8 +688,8 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
    - Theo `SPEC.md`, tập `val` cần có ít nhất `>= 3 cảnh` khác nhau để việc chọn ngưỡng có tính tổng quát. Cần kiểm tra xem tập dữ liệu thực tế đang có bao nhiêu cảnh ở mỗi tập `train / val / test`.
 3. **Giới hạn của việc chạy 1 lần với 1 seed duy nhất:**
    - Thừa nhận đây là một hạn chế về mặt thống kê (*threat to validity*) do giới hạn tài nguyên GPU trên Colab, nên tránh kết luận tuyệt đối trước các chênh lệch quá nhỏ giữa các cấu hình ablation.
-4. **Stage 2 chưa có:**
-   - Nếu giảng viên hỏi "biển số được đọc thế nào?", trả lời thẳng: Stage 2 chưa chốt; hướng đã chọn là YOLO detect từng ký tự trên crop biển, đang chờ bộ dữ liệu ký tự, metric tạm là accuracy ký tự và accuracy cả chuỗi. Demo hiện chỉ detect biển. Không trình bày như đã có OCR.
+4. **Stage 2 đã bỏ:**
+   - Nếu giảng viên hỏi "biển số được đọc thế nào?", trả lời thẳng: do hết thời gian, nhóm bỏ Stage 2 và chỉ làm phát hiện biển số; đây là bước trung gian quan trọng của ALPR (đầu ra của nó là đầu vào cho đọc ký tự, kiểm soát ra vào, thu phí, xử phạt...). Demo chỉ detect biển. Không trình bày như đã có OCR.
 5. **Khả năng tự giải thích từng dòng code:**
    - Vì code có sự hỗ trợ sinh mã từ AI, giảng viên có thể mở bất kỳ hàm nào và yêu cầu giải thích trực tiếp. Cách tốt nhất là tự chạy một lượt `smoke test` và đọc kỹ từng hàm cốt lõi để hiểu rõ luồng dữ liệu đi vào, biến đổi ra sao và trả về kết quả gì.
 
@@ -707,3 +709,12 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
    - Ghi ra một trang tóm tắt các con số kết quả thực nghiệm thật của nhóm (`mAP50`, `mAP50-95`, `P/R` tại ngưỡng chọn, `Recall` theo 3 nhóm kích thước, `FP/frame`, tốc độ suy luận).
 6. **Vấn đáp giả lập:**
    - Nhờ trợ lý AI (Claude / Antigravity) đóng vai giảng viên hỏi ngẫu nhiên và hỏi xoáy sâu vào từng câu trả lời để rèn phản xạ trước buổi bảo vệ.
+
+---
+
+## Phần 5. Paper và trạng thái hiện tại (2026-11-25)
+
+- **Paper** nằm ở `paper/` (IEEEtran, tiếng Việt, ~8 trang), đã merge vào `main` (PR #41). Dịch bằng `pdflatex -> bibtex -> pdflatex x2` (cần `/Library/TeX/texbin` trong PATH). `hyperref` dùng `hidelinks` để PDF không có khung màu quanh trích dẫn.
+- **Ô đỏ `\tbd`** là chỗ chờ kết quả huấn luyện V3: mAP50, mAP50-95, P/R tại ngưỡng, recall theo 3 nhóm kích thước, theo cảnh, tốc độ, phân tích lỗi, câu kết quả trong abstract/conclusion. Có `summary.json` là điền được ngay.
+- **Việc còn lại:** huấn luyện V3 và điền kết quả; thêm hình learning curve và ảnh lỗi; kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
+- **Cách nói về hạn chế:** val ít cảnh, test lệch biển nhỏ, một seed duy nhất, chỉ phát hiện (không đọc ký tự).
