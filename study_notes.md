@@ -2,11 +2,13 @@
 
 **Mục đích:** Giúp nắm vững toàn bộ luồng xử lý (pipeline) và chi tiết triển khai của **Stage 1 (Phát hiện biển số xe)** để trả lời câu hỏi vấn đáp của giảng viên. Tài liệu gồm 4 phần:
 1. Bản đồ thuật ngữ theo thứ tự pipeline (kèm sơ đồ & hình minh họa trực quan)
-2. Bộ 20 câu hỏi vấn đáp kèm đáp án bám sát code và `SPEC.md`
+2. Bộ 38 câu hỏi vấn đáp kèm đáp án bám sát code và `SPEC.md`
 3. Các điểm yếu dễ bị hỏi xoáy và cách ứng phó
 4. Kế hoạch ôn tập
 
 **Nguồn đối chiếu:** `SPEC.md`, `src/lpr/stage1_dataset.py`, `src/lpr/demo.py`, `src/lpr/config.py`, `src/lpr/device.py`, `notebooks/stage1_plate_detector_vi.ipynb` (đã đối chiếu toàn bộ cell code thực thi gồm `train_stage1`, `predict_split`, `match_image`, `score_predictions`, `sweep_validation`, `measure_speed`, `write_summary`). Các mục đánh dấu ★ là nội dung trọng tâm cần ưu tiên nắm chắc.
+
+**Phạm vi (cập nhật 2026-11-24, theo `main` tại commit `504e3c7`):** pipeline hiện tại gồm Dữ liệu V2 -> Stage 1 (YOLO26n, suy luận NMS-free) -> Demo localhost chỉ detect. **Stage 2 (đọc ký tự) chưa chốt**: hướng đã chọn là YOLO detect từng ký tự trên crop biển, bộ dữ liệu ký tự chưa có, metric tạm là accuracy ký tự và accuracy cả chuỗi (`SPEC.md` mục 3). Vì vậy demo **không crop biển, không đọc ký tự**; đừng nói với giảng viên rằng pipeline đã end-to-end.
 
 ---
 
@@ -15,7 +17,7 @@
 ### 0. Bài toán tổng thể (Stage 1 — Phát hiện biển số)
 - **LPR / ALPR (Automatic License Plate Recognition):** Bài toán tự động nhận diện biển số xe từ ảnh hoặc video giao thông.
 - **Trọng tâm Stage 1 (License Plate Detection):** Định vị chính xác khung hình chữ nhật (bounding box) bao quanh biển số xe trong khung hình toàn cảnh Full HD (`1920 × 1080`), kể cả khi xe ở xa và biển số có kích thước rất nhỏ (`< 20 px`).
-- **Đầu ra của Stage 1:** Tọa độ bounding box `(x1, y1, x2, y2)` kèm độ tự tin (`confidence score`) và vùng ảnh biển số được cắt ra (**Crop biển số**) hiển thị trên giao diện Demo.
+- **Đầu ra của Stage 1:** Tọa độ bounding box `(x1, y1, x2, y2)` kèm độ tự tin (`confidence score`). Demo hiện vẽ box + conf lên ảnh và liệt kê toạ độ box trong bảng; bước **crop biển số** để đưa vào Stage 2 chưa được làm (Stage 2 chưa chốt).
 
 #### Hình minh họa 1: Luồng tổng thể pipeline Stage 1 (Plate Detection)
 
@@ -25,7 +27,8 @@ flowchart LR
     B --> C["Huấn luyện YOLO26n<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
     C --> D["Quét ngưỡng trên tập VAL<br/>(Chốt CHOSEN_CONF)"]
     D --> E["Đo tập TEST 1 lần duy nhất<br/>& Khóa vào summary.json"]
-    E --> F["Demo Gradio<br/>(Vẽ box & Crop vùng biển số)"]
+    E --> F["Demo Gradio<br/>(Vẽ box + conf, bảng toạ độ)"]
+    F -.->|"chưa làm"| G["Stage 2: crop biển -> đọc ký tự"]
 ```
 
 ```text
@@ -34,9 +37,9 @@ flowchart LR
 |                                                   |
 |        +-------------+                            |
 |        |   Xe ô tô   |                            |
-|        |  +-------+  |  ---[Stage 1: Detect]--->  +---------------+
-|        |  |51F-123|  |  Toạ độ: (x1, y1, x2, y2)  |   51F - 123   | (Ảnh crop biển số
-|        |  +-------+  |  Độ tự tin: conf >= ngưỡng +---------------+  ở độ phân giải gốc)
+|        |  +-------+  |  ---[Stage 1: Detect]--->  Box xanh quanh biển + conf
+|        |  |51F-123|  |  Toạ độ: (x1, y1, x2, y2)  (demo vẽ box và in bảng toạ độ;
+|        |  +-------+  |  Độ tự tin: conf >= ngưỡng  crop + đọc ký tự là Stage 2, chưa làm)
 |        +-------------+                            |
 +---------------------------------------------------+
 ```
@@ -324,7 +327,7 @@ Ngoài các chỉ số học thuật chuẩn ở trên, code của nhóm còn đ
 - **`fp_on_empty_images` (Số báo nhầm trên frame nền rỗng):**
   - Đếm riêng xem trên những bức ảnh hoàn toàn không có xe hay biển số nào (negative samples), mô hình có bị "ảo giác" vẽ bừa ra khung biển số nào không.
 - **`duplicate_boxes` (Số khung dự đoán bị trùng trên cùng 1 biển số):**
-  - Đếm số lần mô hình vẽ từ 2 khung trở lên đè lên cùng một biển số thật mà bước lọc NMS chưa loại bỏ hết.
+  - Đếm số lần mô hình vẽ từ 2 khung trở lên đè lên cùng một biển số thật. Với suy luận NMS-free (nhánh one-to-one) con số này kỳ vọng rất thấp; nếu cao là dấu hiệu head xuất dự đoán dư.
 - ★ **`Recall` phân theo 3 nhóm kích thước (`< 20 px`, `20–27 px`, `>= 28 px`):**
   - Tính riêng công thức $\text{Recall} = \frac{TP}{TP + FN}$ cho từng nhóm biển số theo độ dài cạnh ngắn:
     - Nhóm **`< 20 px`** (xe ở rất xa, biển cực nhỏ): Thường có Recall thấp nhất, dùng để chỉ ra giới hạn vật lý của mô hình.
@@ -384,7 +387,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
      - Tham số `nms` của `predict`/`val`/`train` mặc định là `None` = NMS ngoài (`cfg/default.yaml`), và khi đó nhánh one-to-many được dùng, `iou` có tác dụng. Chỉ `nms=False` mới chọn nhánh one-to-one; lúc này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, **bỏ qua `iou`** (`utils/nms.py`).
      - Notebook (`NMS = False`, truyền `nms=NMS` vào train, val, predict, đo tốc độ) và demo đều dùng NMS-free. Vì vậy **không còn `NMS_IOU_GRID`, `CHOSEN_NMS_IOU`**; chỉ quét và chọn `conf`. `config.json` và `summary.json` ghi `nms: false`.
    - *Việc cần nhớ khi vấn đáp:* mAP, P, R và ms/ảnh của nhóm là số của nhánh one-to-one, nên khác số của chế độ NMS mặc định. Không so trực tiếp với benchmark của Ultralytics nếu chưa nói rõ chế độ.
-   - *Chưa kiểm chứng bằng chạy thật:* `nms=False` mới được xác nhận qua đọc source và kiểm tra cú pháp notebook, chưa chạy được trên máy local vì Python bị segfault. Trên Colab, chạy smoke test (`RUN_PLAN="smoke"`) trước, và kiểm tra `predict(..., nms=False)` cho cùng một ảnh với `iou=0.3` và `0.9`: số box phải giống nhau.
+   - *Chưa kiểm chứng bằng chạy thật:* `nms=False` mới được xác nhận qua đọc source và kiểm tra cú pháp notebook (chưa có kết quả chạy trên Colab được ghi lại trong repo). Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Trên Colab, chạy smoke test (`RUN_PLAN="smoke"`) trước, và kiểm tra `predict(..., nms=False)` cho cùng một ảnh với `iou=0.3` và `0.9`: số box phải giống nhau.
 2. ★ **Loại bỏ DFL (Distribution Focal Loss):** Đơn giản hóa nhánh hồi quy tọa độ bounding box, giúp việc xuất mô hình (export) sang ONNX, TensorRT, CoreML hay TFLite thuận lợi hơn và ít phụ thuộc vào các toán tử đặc thù.
 3. ★ **Hàm mất mát ProgLoss + Gán nhãn STAL:**
    - *ProgLoss:* Tự động điều chỉnh trọng số giữa các thành phần loss (phân lớp, tọa độ box, loss phụ trợ) theo tiến độ epoch.
@@ -424,7 +427,8 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ---
 
 ### 3. Ứng dụng Demo và Hạ tầng kỹ thuật
-- **Giao diện Demo:** Viết bằng **Gradio** (`src/lpr/demo.py`), nhận ảnh đầu vào, chạy bộ phát hiện Stage 1 theo cấu hình đã khóa trong `summary.json`, vẽ bounding box và hiển thị các ảnh crop biển số.
+- **Giao diện Demo:** Viết bằng **Gradio** (logic ở `src/lpr/demo.py`, CLI mỏng ở `scripts/demo.py`; cài bằng `pip install -e ".[demo]"`, mở http://127.0.0.1:7860). Chỉ nhận **ảnh** (tải lên hoặc dán clipboard; không webcam/video). Nạp `best.pt` + `summary.json` từ `weights/stage1/` (đổi bằng env `LPR_STAGE1_RUN_DIR`), chạy bộ phát hiện Stage 1 với `conf`/`imgsz` đã khóa, `nms=False`; đầu ra là ảnh vẽ box kèm conf, bảng toạ độ box (x1, y1, x2, y2, w, h, conf), số biển, thời gian suy luận và device. **Không crop biển và không đọc ký tự** (Stage 2 chưa có). `load_run` dừng sớm nếu thiếu `best.pt`, `summary.json`, thiếu `chosen_conf`/`imgsz`, hoặc `summary.json` không ghi `nms=false` (run cũ dùng NMS ngoài).
+- **Chạy local:** gọi `.venv/bin/python scripts/demo.py` (không dùng `python` trần: conda `base` gây segfault do xung đột OpenMP); script tự thêm `src/` vào `sys.path` nên chạy được từ repo root dù chưa `pip install -e` (commit `3797334`).
 - **Môi trường huấn luyện:** Google Colab kết nối trực tiếp với Google Drive để bảo toàn dữ liệu và checkpoint.
 - **Quản lý thiết bị & cấu hình:** Tự động chọn phần cứng `CUDA / MPS / CPU` tập trung tại `src/lpr/device.py`; quản lý biến môi trường tiền tố `LPR_*` qua `src/lpr/config.py`.
 - **Công cụ phát triển:** Dùng `uv` để quản lý gói, `pyproject.toml` với nhóm phụ thuộc tùy chọn `[demo]`, `nbstripout` để xóa output của notebook trước khi commit Git, và `pytest` để chạy kiểm thử tự động.
@@ -437,7 +441,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 ---
 
-## Phần 2. Bộ 20 câu hỏi vấn đáp và đáp án chi tiết
+## Phần 2. Bộ 38 câu hỏi vấn đáp và đáp án chi tiết
 
 ### A. Nhóm câu hỏi về Dữ liệu
 
@@ -457,7 +461,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > 1. **Loại bỏ nhãn vẽ đè trùng khít** trong cùng một ảnh (`SAME_PLATE_IOU = 0.999`).
 > 2. **Cảnh báo các cặp box chồng lấn nhiều bất thường** trong cùng một ảnh (`SUSPECT_IOU = 0.7`) — ở bước này code chỉ in cảnh báo để con người kiểm tra lại chứ không tự động xóa.
 > 3. **Đối chiếu bộ box giữa hai ảnh** khi khử trùng lặp frame gần giống nhau (`BOX_IOU = 0.9`).
-> 4. **Lọc các khung dự đoán trùng lặp (NMS)** và **ghép cặp dự đoán với nhãn thật (Ground Truth)** trong quá trình suy luận và tính mAP.
+> 4. **Ghép cặp dự đoán với nhãn thật (Ground Truth)** ở `MATCH_IOU = 0.5` khi tính precision/recall (`match_image`) và mAP. Pipeline NMS-free (`nms=False`) nên **không còn bước NMS dùng IoU** để lọc khung trùng; IoU chỉ còn vai trò ghép cặp và đánh giá.
 
 **Câu 4. Tại sao không lọc bỏ các bounding box quá nhỏ khỏi tập dữ liệu trước khi train?**
 > **Trả lời:** Những biển số tuy có kích thước nhỏ (do xe ở xa camera) nhưng người gán nhãn vẫn nhìn thấy chắc chắn thì đó là nhãn thật (Ground Truth hợp lệ). Nếu xóa các nhãn này đi, vùng ảnh chứa biển số đó sẽ bị biến thành nền âm tính (background), khiến mô hình bị phạt oan khi phát hiện đúng biển số ở xa và làm sai lệch kết quả đánh giá. Thay vì xóa, nhóm giữ nguyên toàn bộ để huấn luyện và chia kích thước thành các nhóm (`size_group`: `< 20 px`, `20–27 px`, `>= 28 px`) để phân tích độ phủ (Recall) rõ ràng hơn.
@@ -487,7 +491,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > **Trả lời:** Xem mục "Vì sao dùng bản `n`" ở Phần 1, mục 2b. Tóm tắt: train ở `imgsz=1920` tốn gấp ~9 lần tính toán so với 640 nên cần model nhẹ để vừa VRAM và thời gian Colab; bài toán chỉ 1 lớp; cần tốc độ suy luận tốt cho demo. Thừa nhận hạn chế: dung lượng thấp hơn và dự án chưa có ablation với bản `s`. Lưu ý: repo không ghi lý do gốc, hãy xác nhận với nhóm trước khi trả lời.
 
 **Câu 10. Tại sao phải khóa cứng phiên bản thư viện `ultralytics==8.4.215`?**
-> **Trả lời:** Do nhóm huấn luyện trên Google Colab, mỗi khi mở phiên làm việc mới (session) thì môi trường lại được cài đặt lại từ đầu. Giữa các bản cập nhật nhỏ `8.4.x` của Ultralytics đôi khi có sự thay đổi về giá trị tham số mặc định (ví dụ ngưỡng `iou` khi predict đổi từ `0.7` sang `0.5`) hoặc cấu trúc lưu trữ trong file checkpoint `.pt`. Việc khóa cứng phiên bản `8.4.215` đảm bảo quá trình huấn luyện nối tiếp (resume) qua nhiều ngày không bị lỗi tương thích và kết quả đánh giá hoàn toàn tái lập được.
+> **Trả lời:** Do nhóm huấn luyện trên Google Colab, mỗi khi mở phiên làm việc mới (session) thì môi trường lại được cài đặt lại từ đầu. Giữa các bản cập nhật nhỏ `8.4.x` của Ultralytics có thể thay đổi giá trị tham số mặc định hoặc hành vi suy luận (quan trọng với YOLO26 vì cách chọn nhánh NMS-free/one-to-many phụ thuộc tham số `nms` và code của head), hoặc cấu trúc lưu trữ trong file checkpoint `.pt`. Demo cũng pin cùng bản (`pyproject.toml`, nhóm `[demo]`) để suy luận y hệt lúc train. Việc khóa cứng phiên bản `8.4.215` đảm bảo quá trình huấn luyện nối tiếp (resume) qua nhiều ngày không bị lỗi tương thích và kết quả đánh giá hoàn toàn tái lập được.
 
 ---
 
@@ -526,7 +530,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > **Trả lời:** Chế độ `smoke` chỉ chạy thử nghiệm vài epoch trên một phần nhỏ dữ liệu nhằm kiểm tra nhanh toàn bộ luồng code (từ bước đọc dữ liệu, huấn luyện, lưu checkpoint, quét ngưỡng cho tới ghi file tổng kết) xem có lỗi cú pháp hay đường dẫn nào không, trước khi bật `full` để chạy huấn luyện 100 epoch tốn nhiều giờ GPU.
 
 **Câu 18. Tại sao giao diện Demo Gradio không cung cấp thanh trượt (slider) để người dùng tự chỉnh ngưỡng `conf`?**
-> **Trả lời:** Vì ngưỡng `chosen_conf`, chế độ NMS-free (`nms: false`) cùng độ phân giải `imgsz` đã được tối ưu và khóa cứng từ tập `val` trong file `summary.json`. Việc nạp trực tiếp các thông số này từ `summary.json` và không cho chỉnh tay trên giao diện giúp đảm bảo ứng dụng Demo vận hành hoàn toàn đồng nhất với đúng cấu hình đã được kiểm chứng và báo cáo trong bài báo.
+> **Trả lời:** Vì ngưỡng `chosen_conf`, chế độ NMS-free (`nms: false`) cùng độ phân giải `imgsz` đã được tối ưu và khóa cứng từ tập `val` trong file `summary.json`. Việc nạp trực tiếp các thông số này từ `summary.json` và không cho chỉnh tay trên giao diện giúp đảm bảo ứng dụng Demo vận hành hoàn toàn đồng nhất với đúng cấu hình đã được kiểm chứng và báo cáo trong bài báo. (Lưu ý để khỏi bị bắt lỗi: giao diện không có slider, nhưng CLI có `--conf` để ghi đè khi chạy; `imgsz` thì không đổi được. Dùng `--conf` nghĩa là demo không còn khớp số đã báo cáo.)
 
 **Câu 19. Tại sao các thư viện nặng như `torch`, `ultralytics`, `gradio` lại được `import` bên trong thân hàm (lazy import) thay vì ở đầu file?**
 > **Trả lời:** Các thư viện học sâu như PyTorch hay Ultralytics mất khá nhiều thời gian để nạp và không phải công cụ dòng lệnh (CLI) nào trong dự án cũng cần đến chúng (ví dụ script chuẩn bị và kiểm tra dataset chỉ cần xử lý file ảnh và nhãn cơ bản). Việc đặt lệnh `import` bên trong hàm giúp các module khởi động cực nhanh và không bắt buộc môi trường phải cài đặt đủ `gradio` hay `torch` khi chỉ chạy các tác vụ nhẹ hoặc chạy unit test cơ bản.
@@ -682,7 +686,9 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
    - Theo `SPEC.md`, tập `val` cần có ít nhất `>= 3 cảnh` khác nhau để việc chọn ngưỡng có tính tổng quát. Cần kiểm tra xem tập dữ liệu thực tế đang có bao nhiêu cảnh ở mỗi tập `train / val / test`.
 3. **Giới hạn của việc chạy 1 lần với 1 seed duy nhất:**
    - Thừa nhận đây là một hạn chế về mặt thống kê (*threat to validity*) do giới hạn tài nguyên GPU trên Colab, nên tránh kết luận tuyệt đối trước các chênh lệch quá nhỏ giữa các cấu hình ablation.
-4. **Khả năng tự giải thích từng dòng code:**
+4. **Stage 2 chưa có:**
+   - Nếu giảng viên hỏi "biển số được đọc thế nào?", trả lời thẳng: Stage 2 chưa chốt; hướng đã chọn là YOLO detect từng ký tự trên crop biển, đang chờ bộ dữ liệu ký tự, metric tạm là accuracy ký tự và accuracy cả chuỗi. Demo hiện chỉ detect biển. Không trình bày như đã có OCR.
+5. **Khả năng tự giải thích từng dòng code:**
    - Vì code có sự hỗ trợ sinh mã từ AI, giảng viên có thể mở bất kỳ hàm nào và yêu cầu giải thích trực tiếp. Cách tốt nhất là tự chạy một lượt `smoke test` và đọc kỹ từng hàm cốt lõi để hiểu rõ luồng dữ liệu đi vào, biến đổi ra sao và trả về kết quả gì.
 
 ---
@@ -694,7 +700,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 2. **Hệ thống hóa kiến thức nền tảng:**
    - Ôn theo chuỗi logic: `IoU` -> `NMS` -> `Precision / Recall / F1` -> `PR Curve & AP / mAP` -> `Stride & Bài toán vật thể nhỏ` -> `Data Leakage & Group Split`.
 3. **Luyện phản xạ trả lời miệng:**
-   - Tự trả lời thành tiếng toàn bộ 20 câu hỏi ở Phần 2 mà không nhìn tài liệu, tập diễn đạt ngắn gọn trong 3–4 câu cho mỗi ý.
+   - Tự trả lời thành tiếng toàn bộ 38 câu hỏi ở Phần 2 mà không nhìn tài liệu, tập diễn đạt ngắn gọn trong 3–4 câu cho mỗi ý.
 4. **Thực hành chạy thật:**
    - Chạy thử chế độ `smoke test` ít nhất một lần để tận mắt thấy các file `state.json`, `config.json`, `summary.json` được sinh ra như thế nào.
 5. **Tổng hợp bảng số liệu bỏ túi:**
