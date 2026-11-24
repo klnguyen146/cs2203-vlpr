@@ -1,6 +1,6 @@
 # SPEC — cs2203-vlpr
 
-Pipeline nhận diện biển số xe: Stage 1 detect biển, Stage 2 đọc ký tự trên crop biển.
+Pipeline phát hiện biển số xe: chỉ còn Stage 1 (detect biển). Stage 2 (đọc ký tự) đã bỏ do không đủ thời gian trước hạn nộp 2026-11-27; tên "Stage 1" trong file/notebook/config giữ nguyên để không đổi đường dẫn.
 
 ## Pipeline notebook
 
@@ -8,10 +8,10 @@ Notebook train/đánh giá chạy độc lập trên một file `.ipynb`, không
 
 | # | Bước | Nội dung | Trạng thái |
 |---|---|---|---|
-| 1 | Dữ liệu (`scripts/build_stage1_dataset.py`) | Gộp, kiểm tra, dedup, chia train/val/test theo cảnh cho Stage 1 | Đã chốt (V2) |
+| 1 | Dữ liệu (`scripts/build_stage1_dataset.py`) | Gộp, kiểm tra, dedup, chia train/val/test theo cảnh cho Stage 1 | Đã chốt (V3) |
 | 2 | Stage 1 (`notebooks/stage1_plate_detector_vi.ipynb`) | Train, chọn ngưỡng trên val, đo test một lần | Đã chốt |
-| 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Chưa chốt, bắt đầu sau khi có kết quả Stage 1 |
-| 4 | End-to-end / demo | Chạy cả pipeline trên ảnh | Chưa chốt |
+| 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Đã bỏ (hết thời gian) |
+| 4 | Demo (`scripts/demo.py`) | App localhost: Stage 1 trên ảnh | Đã chốt |
 
 ## 1. Dữ liệu Stage 1 (Dataset V2)
 
@@ -22,28 +22,49 @@ Dựng bằng `scripts/build_stage1_dataset.py` (logic ở `src/lpr/stage1_datas
 - **Dedup:** trên toàn bộ dữ liệu trước khi chia: md5 trùng, hoặc dHash gần-trùng + bộ box khớp + cùng cảnh. Frame nền chỉ gộp khi md5 trùng.
 - **Cảnh (`group`):** `video_id` trong `manifest.csv` nếu có, không thì tên frame bỏ hậu tố `_f<số>`/`_t<số>`; `--scene-map` gộp các video quay cùng một cảnh.
 - **Test:** toàn bộ nguồn khai báo `--test-source` (GT độc lập) cố định vào test.
+- **Val chỉ định (V3):** `--val-source` cố định nguồn vào val; khi dùng cờ này, val/test chỉ gồm các nguồn chỉ định (`--val-source`/`--test-source`), mọi cảnh còn lại (kể cả dataset Roboflow ngoài) vào train, không tìm cách chia 8/1/1.
 - **Train/val/test:** chia theo cảnh, nhắm 8/1/1 theo số ảnh (phụ theo số box); không cảnh và không ảnh md5 nào nằm ở hai split. Val cần ít nhất 3 cảnh để chọn ngưỡng ổn định -- notebook Stage 1 cảnh báo nếu thiếu.
 - **Đầu ra:** `images/{train,val,test}`, `labels/{train,val,test}`, `data.yaml`, `dataset_index.csv` (`sample_id`, `split`, `group`, `source`, kích thước, số box), `boxes.csv`, `stats.json`, `dataset_version.json` (phiên bản + sha256 của md5 ảnh/nhãn).
 
+### Dataset V3 (bản train cuối)
+
+Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `dataset_vlpr - 2.zip`) là **hai nửa của cùng một bộ**, không trùng ảnh nào: 31 thư mục, 6715 ảnh, 70214 box. Sau khi xoá 46 box vẽ trùng khít và dedup còn **6617 ảnh, 69594 box**. `dataset_version.json`: version `v3`, sha256 `aa1cf2851b5d...`.
+
+| Split | Ảnh | Nền | Box | Box/ảnh | Biển <20 / 20-27 / >=28 px | Nguồn |
+|---|---|---|---|---|---|---|
+| train | 5461 (82,5%) | 18 | 54624 | 10,0 | 25130 / 12106 / 17388 | 24 video cũ + `cph`, `bienso`, `plate` (Roboflow) |
+| val | 611 (9,2%) | 0 | 6570 | 10,8 | 1745 / 1272 / 3553 | `v8c7e8101c8-7b74ac` (339), `v3dce772186-3ae664` (272) |
+| test | 545 (8,2%) | 0 | 8400 | 15,4 | 5726 / 1157 / 1517 | `v2a8d0a189d-f982f4` (330), `mixed-1a758e` (215) |
+
+- Val/test do người dùng chỉ định theo video (`--val-source`, `--test-source`), không chia ngẫu nhiên; ba bộ Roboflow đều vào train.
+- Val chỉ có 2 cảnh (SPEC yêu cầu >=3 để chọn ngưỡng ổn định); test thiên về biển nhỏ (<20 px chiếm 68%) nên recall test có thể thấp hơn val.
+- `mixed-1a758e` là ảnh 640x480 gộp từ nhiều nguồn, coi là một cảnh.
+- Lệnh dựng: `build_stage1_dataset.py --source <31 thư mục> --val-source v8c7e8101c8-7b74ac --val-source v3dce772186-3ae664 --test-source v2a8d0a189d-f982f4 --test-source mixed-1a758e --version v3 --out data/stage1_v3`; nén nội dung thành `stage1_dataset.zip` đưa lên Drive.
+
 ## 2. Stage 1 — detect biển số
 
-- **Model:** YOLO26n (`yolo26n.pt`, `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
+- **Model:** YOLO26n (`yolo26n.pt`, suy luận NMS-free `nms=False` (nhánh one-to-one của head, chỉ lọc theo `conf`, không có NMS IoU); `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
 - **Train:** `imgsz=1920` (độ phân giải gốc của frame), batch 16, 100 epochs, early stopping patience 20. 50-70% box là biển dưới 20 px ảnh gốc; ở 960/1280 các biển này chỉ còn khoảng 6-13 px, sát hoặc dưới stride nhỏ nhất (8) của detector, nên không thu nhỏ ảnh. Cần GPU nhiều bộ nhớ (vd G4).
 - **Augmentation:** mặc định Ultralytics, trừ: tắt flip ngang (`fliplr=0`); `scale=0.3` thay vì 0.5, vì 0.5 thu nhỏ ảnh tới 50% làm biển 13 px còn khoảng 6 px.
-- **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc ở Stage 2).
+- **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc được, dù hệ thống không còn bước đọc ký tự).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
-- **Ngưỡng đầu ra:** `conf` và NMS IoU chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
+- **Ngưỡng đầu ra:** chỉ `conf`, chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
+- **Kết quả run `full_stage1_img1920_s26848113` (V3, seed 26848113, A100, dừng sớm epoch 47):** khóa `conf=0.2` trên val (cân bằng recall với FP và box trùng, không chọn theo F1 cực đại; `conf=0.1` cho recall 0.561, F1 0.696 nhưng FP/ảnh gấp đôi). Val: P 0.953, R 0.512, F1 0.667; test (đo một lần): P 0.946, R 0.517, F1 0.668, FP/ảnh 0.459, 19.7 ms/ảnh (50.7 FPS). Recall test theo cảnh: `v2a8d0a189d` 0.623, `mixed` 0.421. Val/test không có ảnh nền nên FP trên frame nền chưa đo được.
 - **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh. Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
 
-## 3. Stage 2 — đọc ký tự (chưa chốt)
+## 3. Stage 2 — đọc ký tự (đã bỏ)
 
-- Hướng đã chọn: YOLO detect từng ký tự trên crop biển, train trên bộ ký tự biển số có sẵn.
-- Bộ dữ liệu: chưa có, người dùng sẽ gửi tên/link.
-- Metric tạm: accuracy ký tự và accuracy cả chuỗi.
-- Các mục còn lại (model, cấu hình train, ghép ký tự thành chuỗi) chốt sau.
+Bỏ vì hết thời gian trước hạn nộp. Phạm vi sản phẩm, slides và paper chỉ gồm phát hiện biển số (Stage 1); không báo cáo accuracy ký tự hay accuracy chuỗi, và kết luận paper nêu đọc ký tự là hướng mở rộng.
+
+## 4. Demo localhost (Stage 1)
+
+- **App:** Gradio chạy local (`scripts/demo.py`, logic ở `src/lpr/demo.py`), cài bằng `pip install -e ".[demo]"`. Không có Stage 2 nên demo chỉ detect biển, không crop hay đọc ký tự.
+- **Đầu vào:** chỉ ảnh, tải từ máy hoặc dán từ clipboard; không webcam/video, không đóng gói ảnh mẫu.
+- **Model và ngưỡng:** `best.pt` và `summary.json` của run Stage 1 chép vào `weights/stage1/` (gitignored), đổi chỗ bằng env `LPR_STAGE1_RUN_DIR`; `conf` mặc định là `chosen_conf` trong `summary.json` (cần `nms` = false), `--conf` để ghi đè khi chạy; suy luận NMS-free; giao diện không có slider.
+- **imgsz:** lấy từ `summary.json` (1920, như lúc train), không cho đổi.
+- **Đầu ra:** ảnh vẽ box kèm conf, bảng toạ độ box, số biển, thời gian suy luận và device.
 
 ## Việc cần hỏi lại
 
 - Sau khi có kết quả train: bộ metric đánh giá có phù hợp không.
 - Khi có dữ liệu thật: tỉ lệ 8/1/1 và số cảnh val có đủ không.
-- Khi bắt đầu Stage 2: tên/link bộ ký tự.

@@ -17,6 +17,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["nbstripout"]
+# demo localhost; ultralytics pin đúng bản đã train Stage 1
+demo = ["ultralytics==8.4.215", "gradio>=5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

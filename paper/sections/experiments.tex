@@ -1,32 +1,139 @@
-\section{Experiments}
+\section{Thực nghiệm}
 \label{sec:experiments}
 
-\subsection{Dataset Statistics}
-% TODO: số ảnh mỗi split, phân bố class, tỷ lệ gán nhãn tay/auto.
+\subsection{Thống kê bộ dữ liệu}
+\Cref{tab:data} trình bày quy mô số lượng ảnh và hộp giới hạn theo từng phân tập; \cref{tab:size} thống kê tỷ lệ phân bố kích thước biển số theo chiều rộng trên ảnh gốc. Số liệu cho thấy sự khác biệt rõ rệt về phân bố kích thước giữa tập kiểm định và tập kiểm thử: trong tập test, tới 68,2\% số biển số có chiều rộng dưới 20 px, trong khi tỷ lệ này ở tập val chỉ là 26,6\%. Do đó, độ phủ tổng thể giữa hai tập không thể so sánh trực tiếp mà cần được đọc cùng bảng phân rã theo kích thước (xem \cref{sec:discussion}).
 
-\subsection{Implementation Details}
-% TODO: library versions, GPU, key hyperparameters.
-
-\subsection{Evaluation Metrics}
-% TODO: mAP50/mAP50-95 (Stage 1); exact-match + character accuracy
-% (Levenshtein) (Stage 2 và end-to-end); latency (ms/image).
-
-\subsection{Results}
-% TODO: điền số sau khi có kết quả thật.
-\begin{table}[h]
+\begin{table}[t]
   \centering
-  \caption{Ablation: plate rectification (end-to-end)}
-  \label{tab:ablation-rectify}
-  \begin{tabular}{lcccc}
+  \caption{Thống kê bộ dữ liệu sau tiền xử lý (Dataset V3).}
+  \label{tab:data}
+  \begin{tabular}{lrrrl}
     \toprule
-    Crop for Stage 2 & Tilt $<5^\circ$ & $5$--$15^\circ$ & $>15^\circ$ & All \\
+    Phân tập & Số ảnh & Ảnh nền & Số hộp & Nguồn dữ liệu \\
     \midrule
-    Axis-aligned crop around OBB & & & & \\
-    Rotation rectified & & & & \\
+    Train & 5\,461 & 18 & 54\,624 & 24 video, 3 bộ ảnh tĩnh \\
+    Val   & 611    & 0  & 6\,570  & 2 video \\
+    Test  & 545    & 0  & 8\,400  & 2 nguồn \\
+    \midrule
+    Tổng  & 6\,617 & 18 & 69\,594 & \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\subsection{Error Analysis}
-% TODO: phân loại lỗi (plate_miss, char_missing, char_extra, char_substitution),
-% kèm vài ảnh minh hoạ.
+\begin{table}[t]
+  \centering
+  \caption{Phân bố hộp giới hạn theo chiều rộng biển số trên ảnh gốc (\%).}
+  \label{tab:size}
+  \begin{tabular}{lrrr}
+    \toprule
+    Phân tập & $<20$ px & $20$--$27$ px & $\ge 28$ px \\
+    \midrule
+    Train & 46,0 & 22,2 & 31,8 \\
+    Val   & 26,6 & 19,4 & 54,1 \\
+    Test  & 68,2 & 13,8 & 18,1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\input{sections/tab_sources}
+
+\begin{table}[t]
+  \centering
+  \caption{Chiều rộng biển số sau phép biến đổi letterbox (px; các phân vị 5/50/95) ứng với từng mức \texttt{imgsz}.}
+  \label{tab:letterbox}
+  \begin{tabular}{llll}
+    \toprule
+    Phân tập & 960 & 1280 & 1920 \\
+    \midrule
+    Train & 6,5/13,8/45,8 & 8,7/18,4/61,0 & 13,1/27,6/91,5 \\
+    Val   & 4,1/13,2/42,4 & 5,5/17,6/56,6 & 8,2/26,4/84,9 \\
+    Test  & 3,1/9,5/33,5  & 4,1/12,7/44,7 & 6,2/19,1/67,0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Tính trên toàn bộ dữ liệu, trung bình mỗi khung hình xuất hiện 10,5 biển số (trung vị 9, cực đại 54 biển số trong một khung hình), phản ánh mật độ giao thông rất cao. Riêng tập test có mật độ trung bình 15,4 biển số/ảnh, cao hơn đáng kể so với tập train (10,0) và tập val (10,8). Ngoài ra, \cref{tab:letterbox} chỉ ra rằng ngay cả khi đã nâng độ phân giải đầu vào lên 1920 px, phân vị thứ 5 của chiều rộng biển số trên tập test (6,2 px) vẫn nhỏ hơn bước nhảy đặc trưng nhỏ nhất (stride 8) của mạng; nhóm biển số cực nhỏ ở cự ly rất xa này sẽ là thách thức lớn nhất đối với bộ phát hiện.
+
+\begin{figure}[t]
+  \centering
+  \graphicspath{{../data/sample_test/}}
+  \includegraphics[width=0.48\columnwidth]{v2a8d0a189d_f000022005.jpg}\hfill
+  \includegraphics[width=0.48\columnwidth]{v2a8d0a189d_f000130905.jpg}\\[2pt]
+  \includegraphics[width=0.48\columnwidth]{mixed_f000000225.jpg}\hfill
+  \includegraphics[width=0.48\columnwidth]{mixed_f000000660.jpg}
+  \caption{Một số khung hình mẫu từ tập kiểm thử (chưa hiển thị hộp dự đoán): hai ảnh hàng trên thuộc video \texttt{v2a8d0a189d}, hai ảnh hàng dưới thuộc nguồn \texttt{mixed}.}
+  \label{fig:samples}
+\end{figure}
+
+\subsection{Thiết lập huấn luyện}
+Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện \texttt{yolo26n.pt} trên thư viện Ultralytics phiên bản \texttt{8.4.215} với các siêu tham số: độ phân giải đầu vào \texttt{imgsz}=1920, kích thước lô (batch size) bằng 16, huấn luyện tối đa 100 epoch kèm cơ chế dừng sớm (early stopping) với độ kiên nhẫn \texttt{patience}=20, tắt lật ngang (\texttt{fliplr}=0), biên độ co giãn tỉ lệ \texttt{scale}=0,3; các siêu tham số còn lại giữ theo cấu hình mặc định của Ultralytics. Quá trình huấn luyện được thực thi trên nền tảng Google Colab với cơ chế đồng bộ checkpoint định kỳ lên Google Drive; thông tin cụ thể về thiết bị GPU, giá trị hạt giống ngẫu nhiên (seed) và số epoch hội tụ thực tế là: GPU NVIDIA A100-SXM4-40GB, seed 26848113, và quá trình huấn luyện dừng sớm ở epoch 47/100.
+
+\subsection{Kết quả định lượng}
+\Cref{tab:main} tổng hợp kết quả đánh giá trên tập val (tại ngưỡng $\tau$ đã chọn) và tập test (đánh giá một lần duy nhất). \Cref{tab:bysize} trình bày chi tiết độ phủ (recall) khi phân rã theo ba nhóm kích thước biển số.
+
+\begin{table}[t]
+  \centering
+  \caption{Kết quả đánh giá tổng thể. Ngưỡng $\tau$ được chọn trên tập val; tập test chỉ được đo một lần duy nhất.}
+  \label{tab:main}
+  \begin{tabular}{lcc}
+    \toprule
+    Chỉ số & Val & Test \\
+    \midrule
+    mAP50            & 0,658 & 0,636 \\
+    mAP50--95        & 0,399 & 0,349 \\
+    Precision tại $\tau$ & 0,953 & 0,946 \\
+    Recall tại $\tau$    & 0,512 & 0,517 \\
+    $F_1$ tại $\tau$     & 0,667 & 0,668 \\
+    FP / khung hình      & 0,272 & 0,459 \\
+    \midrule
+    Ngưỡng $\tau$ đã chọn & \multicolumn{2}{c}{0,2} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Độ phủ (Recall) phân theo chiều rộng biển số trên ảnh gốc tại ngưỡng $\tau$.}
+  \label{tab:bysize}
+  \begin{tabular}{lccc}
+    \toprule
+    Phân tập & $<20$ px & $20$--$27$ px & $\ge 28$ px \\
+    \midrule
+    Val  & 0,107 & 0,316 & 0,782 \\
+    Test & 0,357 & 0,790 & 0,914 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Bên cạnh đó, \cref{tab:scene} phân tách kết quả trên tập test theo từng nguồn cảnh quay nhằm làm rõ sự khác biệt hiệu năng giữa luồng video camera cố định (\texttt{v2a8d0a189d}) và tập ảnh đa nguồn (\texttt{mixed}); \cref{tab:speed} báo cáo tốc độ suy luận thực tế với kích thước lô bằng 1 (batch size 1).
+
+\begin{table}[t]
+  \centering
+  \caption{Kết quả trên tập test phân theo từng cảnh tại ngưỡng $\tau$.}
+  \label{tab:scene}
+  \begin{tabular}{lcccc}
+    \toprule
+    Nguồn cảnh & Số ảnh & Precision & Recall & FP/ảnh \\
+    \midrule
+    \texttt{v2a8d0a189d} & 330 & 0,940 & 0,623 & 0,482 \\
+    \texttt{mixed}       & 215 & 0,953 & 0,421 & 0,423 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Tốc độ suy luận trên tập test (batch size 1, \texttt{imgsz}=1920).}
+  \label{tab:speed}
+  \begin{tabular}{lc}
+    \toprule
+    Thiết bị GPU & NVIDIA A100-SXM4-40GB \\
+    Độ trễ trung bình (ms / ảnh) & 19,7 \\
+    Tốc độ khung hình (FPS) & 50,7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Phân tích lỗi}
+Trên tập val tại $\tau=0{,}2$, mô hình bỏ sót 3\,203 hộp (48,7\% thuộc nhóm $<20$ px, 27,2\% thuộc nhóm $20$--$27$ px và 24,2\% thuộc nhóm $\ge 28$ px), kèm 0,272 hộp dương tính giả và 0,231 hộp trùng trên mỗi ảnh. Quan sát các lô ảnh dự đoán của Ultralytics trên val (hiển thị ở ngưỡng mặc định của thư viện, không phải $\tau$) cho thấy bộ phát hiện bắt tốt các phương tiện ở gần camera và các xe máy đang di chuyển, nhưng bỏ sót phần lớn các biển số nhỏ của xe đỗ sát lề và phương tiện ở xa, vốn tập trung ở nửa trên khung hình và được gán nhãn đầy đủ. Một số xe máy đang chạy chỉ được phát hiện với độ tin cậy thấp (0,3--0,5), nên bị loại khi nâng ngưỡng. Đây là nhận xét định tính từ một số ảnh mẫu, chưa phải thống kê phân loại lỗi có kiểm đếm.

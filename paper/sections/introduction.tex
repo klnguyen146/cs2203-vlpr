@@ -1,3 +1,41 @@
-\section{Introduction}
-% TODO: bối cảnh, thách thức biển số Việt Nam (biển 2 dòng, ký tự dễ nhầm
-% 0/D, 8/B...), 3 đóng góp chính của bài.
+\section{Giới thiệu}
+\label{sec:intro}
+
+Hệ thống nhận diện biển số xe tự động (Automatic License Plate Recognition --- ALPR) đóng vai trò thiết yếu trong quản lý giao thông và đô thị thông minh \cite{du2013alpr,lubna2021anpr}, với các ứng dụng điển hình như thu phí không dừng, quản lý bãi đỗ xe, kiểm soát ra vào, giám sát vi phạm giao thông và thống kê lưu lượng phương tiện (\cref{fig:apps}). Để trích xuất được chuỗi ký tự trên biển số từ hình ảnh thực tế, một hệ thống ALPR hoàn chỉnh thường hoạt động qua chuỗi các giai đoạn nối tiếp: thu nhận ảnh, định vị (phát hiện) biển số, phân tách ký tự và nhận dạng ký tự quang học (OCR) \cite{du2013alpr,lubna2021anpr}.
+
+\begin{figure}[t]
+  \centering
+  \begin{minipage}[b]{0.485\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=2.45cm]{figures/app_violation.jpg}\\[1pt]
+    {\footnotesize (a) Giám sát vi phạm tại nút giao}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.485\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=2.45cm]{figures/app_highway.jpg}\\[1pt]
+    {\footnotesize (b) Giám sát tốc độ trên cao tốc}
+  \end{minipage}\\[4pt]
+  \begin{minipage}[b]{0.485\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=2.45cm]{figures/app_access.jpg}\\[1pt]
+    {\footnotesize (c) Kiểm soát cổng ra vào và đỗ xe}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.485\columnwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=2.45cm]{figures/app_traffic.jpg}\\[1pt]
+    {\footnotesize (d) Giám sát lưu lượng đô thị}
+  \end{minipage}
+  \caption{Một số bối cảnh ứng dụng thực tế của bài toán phát hiện biển số xe trên khung hình camera giao thông tại Việt Nam (trích từ bộ dữ liệu của nghiên cứu): từ giám sát vi phạm, đo tốc độ trên cao tốc đến kiểm soát khu vực ra vào và theo dõi mật độ phương tiện.}
+  \label{fig:apps}
+\end{figure}
+
+Bài toán được giải quyết trong nghiên cứu này---phát hiện biển số xe---là bước trung gian đóng vai trò quyết định đến hiệu năng của toàn bộ chuỗi xử lý. Do nằm ngay trước giai đoạn nhận dạng ký tự, chất lượng của bộ phát hiện đặt ra giới hạn trên cho cả hệ thống: một biển số bị bỏ sót (âm tính giả --- FN) đồng nghĩa với việc phương tiện đó hoàn toàn không được ghi nhận ở các bước sau; ngược lại, các hộp dự đoán sai vị trí (dương tính giả --- FP) buộc mô hình đọc ký tự phải xử lý các vùng ảnh nhiễu hoặc xuất ra chuỗi biển số không tồn tại. Vì lý do đó, bên cạnh độ chính xác trung bình (mAP), các chỉ số đánh giá trong bài báo này (độ phủ phân theo kích thước biển số, số lượng dương tính giả trung bình trên mỗi khung hình) được lựa chọn nhằm phản ánh trực tiếp mức độ đáp ứng của bộ phát hiện đối với các tác vụ hạ nguồn.
+
+Về mặt kỹ thuật, các bước xử lý kế tiếp như hiệu chỉnh phối cảnh hay đọc ký tự đều đòi hỏi vị trí biển số phải được khoanh vùng chính xác từ trước \cite{laroca2018yolo,silva2018wpod}. Trong bối cảnh camera giám sát giao thông tại Việt Nam thường được lắp đặt trên cao với góc nhìn rộng bao quát mặt đường, bài toán định vị biển số trở nên thách thức hơn nhiều so với ảnh chụp cận cảnh trong các bộ dữ liệu ALPR chuẩn \cite{xu2018ccpd}. Mỗi khung hình thường chứa mật độ phương tiện dày đặc (trung bình hơn 10 biển số/ảnh), trong đó phần lớn biển số của các xe ở xa chỉ chiếm vài chục điểm ảnh. Thống kê trên tập dữ liệu của chúng tôi cho thấy có từ 27\% đến 68\% số biển số (tùy phân tập) có chiều rộng dưới 20 px trên ảnh gốc (\cref{tab:size})---xấp xỉ hoặc nhỏ hơn bước nhảy đặc trưng nhỏ nhất (stride 8) của các kiến trúc phát hiện vật thể hiện đại nếu ảnh đầu vào bị thu nhỏ theo cấu hình mặc định.
+
+Trong báo cáo này, chúng tôi xây dựng và đánh giá mô hình phát hiện biển số một lớp trên khung hình video giao thông tại Việt Nam dựa trên kiến trúc YOLO26n \cite{sapkota2025yolo26,jocher2024ultralytics}. Trong khuôn khổ thời gian của học phần, nghiên cứu tập trung giải quyết trọn vẹn giai đoạn phát hiện biển số; giai đoạn nhận dạng ký tự nằm ngoài phạm vi của bài báo (xem \cref{sec:limits}). Các đóng góp chính của báo cáo bao gồm:
+\begin{itemize}
+  \item Xây dựng bộ dữ liệu gồm 6\,617 khung hình và 69\,594 hộp giới hạn biển số từ camera giao thông tại Việt Nam, trong đó \emph{toàn bộ} biển số xuất hiện trong mỗi khung hình đều được gán nhãn đầy đủ. Quy trình xây dựng dữ liệu được thiết kế chặt chẽ nhằm chống rò rỉ thông tin: khử trùng lặp bằng mã băm kết hợp độ chồng khớp hộp, và phân chia tập train/val/test theo đơn vị cảnh quay (video) thay vì chia ngẫu nhiên theo từng ảnh.
+  \item Đề xuất cấu hình huấn luyện YOLO26n chuyên biệt cho bài toán biển số kích thước nhỏ: giữ độ phân giải đầu vào cao (\texttt{imgsz}=1920), thu hẹp biên độ co giãn tỉ lệ ảnh, loại bỏ phép lật ngang và sử dụng cơ chế suy luận đầu-cuối không cần NMS.
+  \item Thiết lập quy trình thực nghiệm và đánh giá nghiêm ngặt: lựa chọn ngưỡng độ tin cậy hoàn toàn trên tập kiểm định (val), chỉ đánh giá tập kiểm thử (test) đúng một lần duy nhất sau khi khóa ngưỡng, đồng thời phân rã chỉ số độ phủ (recall) theo ba phân nhóm kích thước biển số thay vì chỉ báo cáo một chỉ số trung bình tổng thể.
+\end{itemize}
