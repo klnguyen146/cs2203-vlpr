@@ -22,6 +22,7 @@ Dựng bằng `scripts/build_stage1_dataset.py` (logic ở `src/lpr/stage1_datas
 - **Dedup:** trên toàn bộ dữ liệu trước khi chia: md5 trùng, hoặc dHash gần-trùng + bộ box khớp + cùng cảnh. Frame nền chỉ gộp khi md5 trùng.
 - **Cảnh (`group`):** `video_id` trong `manifest.csv` nếu có, không thì tên frame bỏ hậu tố `_f<số>`/`_t<số>`; `--scene-map` gộp các video quay cùng một cảnh.
 - **Test:** toàn bộ nguồn khai báo `--test-source` (GT độc lập) cố định vào test.
+- **Val chỉ định (V3):** `--val-source` cố định nguồn vào val; khi dùng cờ này, val/test chỉ gồm các nguồn chỉ định (`--val-source`/`--test-source`), mọi cảnh còn lại (kể cả dataset Roboflow ngoài) vào train, không tìm cách chia 8/1/1.
 - **Train/val/test:** chia theo cảnh, nhắm 8/1/1 theo số ảnh (phụ theo số box); không cảnh và không ảnh md5 nào nằm ở hai split. Val cần ít nhất 3 cảnh để chọn ngưỡng ổn định -- notebook Stage 1 cảnh báo nếu thiếu.
 - **Đầu ra:** `images/{train,val,test}`, `labels/{train,val,test}`, `data.yaml`, `dataset_index.csv` (`sample_id`, `split`, `group`, `source`, kích thước, số box), `boxes.csv`, `stats.json`, `dataset_version.json` (phiên bản + sha256 của md5 ảnh/nhãn).
 

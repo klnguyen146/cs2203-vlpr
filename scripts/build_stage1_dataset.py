@@ -13,6 +13,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--source", action="append", required=True, help="thư mục nguồn (images/+labels/ hoặc frames/+gt_labels/), lặp lại được")
     ap.add_argument("--test-source", action="append", default=[], help="tên thư mục nguồn cố định vào test (GT độc lập)")
+    ap.add_argument("--val-source", action="append", default=[], help="tên thư mục nguồn cố định vào val; có cờ này thì val/test chỉ gồm các nguồn chỉ định, còn lại vào train")
     ap.add_argument("--out", help="thư mục dataset đầu ra (chưa tồn tại); bắt buộc trừ khi --dry-run")
     ap.add_argument("--version", default="v2", help="nhãn phiên bản ghi vào dataset_version.json")
     ap.add_argument("--imgsz", type=int, nargs="+", default=[960, 1280, 1920], help="cỡ letterbox để thống kê kích thước box")
@@ -24,9 +25,9 @@ def main():
     if not a.dry_run and not a.out:
         raise SystemExit("Thiếu --out (hoặc dùng --dry-run để chỉ xem thống kê)")
     names = {Path(s).name for s in a.source}
-    missing = [t for t in a.test_source if t not in names]
+    missing = [t for t in a.test_source + a.val_source if t not in names]
     if missing:
-        raise SystemExit(f"--test-source {missing} không khớp tên thư mục nào trong --source ({sorted(names)})")
+        raise SystemExit(f"--test-source/--val-source {missing} không khớp tên thư mục nào trong --source ({sorted(names)})")
     scene_map = json.loads(Path(a.scene_map).read_text(encoding="utf-8")) if a.scene_map else None
 
     recs = sd.collect(a.source, scene_map)
@@ -37,7 +38,7 @@ def main():
     print(f"Box trùng khít cùng một biển đã xoá: {removed}; frame có cặp box chồng nhiều cần xem lại: {len(suspects)}")
     recs, sizes = sd.dedup(recs)
     print(f"Sau dedup: {len(recs)} ảnh (cụm theo kích thước: {dict(sorted(sizes.items()))})")
-    assign = sd.split_groups(recs, set(a.test_source), a.seed)
+    assign = sd.split_groups(recs, set(a.test_source), a.seed, val_sources=set(a.val_source))
     sd.check_leak(recs, assign)
     boxes = sd.box_table(recs, assign, a.imgsz)
     stats = sd.summarize(recs, assign, boxes, a.imgsz)
