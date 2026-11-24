@@ -189,8 +189,11 @@ def dedup(recs):
     return [recs[i] for i in sorted(keep)], Counter(len(c) for c in clusters.values())
 
 
-def split_groups(recs, test_sources, seed, target=(0.8, 0.1, 0.1)):
-    """Gán nhóm cảnh -> train/val/test sát 8/1/1 theo số ảnh (phụ theo số box); nguồn test độc lập cố định vào test."""
+def split_groups(recs, test_sources, seed, target=(0.8, 0.1, 0.1), val_sources=()):
+    """Gán nhóm cảnh -> train/val/test sát 8/1/1 theo số ảnh (phụ theo số box); nguồn test độc lập cố định vào test.
+
+    Có val_sources thì val/test do người dùng chỉ định theo nguồn, mọi cảnh còn lại vào train (không tìm cách chia).
+    """
     size, boxes = Counter(), Counter()
     for r in recs:
         size[r["group"]] += 1
@@ -198,6 +201,13 @@ def split_groups(recs, test_sources, seed, target=(0.8, 0.1, 0.1)):
     forced = {r["group"] for r in recs if r["source"] in test_sources}
     free = sorted(g for g in size if g not in forced)
     assign = {g: "test" for g in forced}
+    if val_sources:
+        forced_val = {r["group"] for r in recs if r["source"] in val_sources}
+        if forced_val & forced:
+            raise SystemExit(f"Cảnh {sorted(forced_val & forced)} nằm ở cả nguồn val và nguồn test -- tách lại --val-source/--test-source")
+        assign.update({g: "val" for g in forced_val})
+        assign.update({g: "train" for g in free if g not in forced_val})
+        return assign
     if len(free) < 4:
         print(f"CẢNH BÁO: chỉ có {len(free)} cảnh ngoài test -- chưa đủ để chia train/val, tất cả vào train")
         assign.update({g: "train" for g in free})

@@ -31,6 +31,19 @@ Frame (manifest) là số frame của video; Frame trong dataset và Box là s�
 | `7h_9_9_22_7be451118b-89322a` | 112 | 36 | 40 | chỉ duyệt frame |
 | `YTSave_to_YouTube_Media_YnJ0_5ef620f586` | 337 | 337 | 1280 | vẽ ground truth + duyệt frame |
 
+### Video mới (Khoa, thêm 2026-11-18/19) và split Dataset V3
+
+Chưa có trong bảng 24 video và tổng bên dưới. Dùng làm val/test của Dataset V3 (xem `SPEC.md` mục 1).
+
+| Video | Frame | Box | Split V3 |
+|---|---|---|---|
+| `v8c7e8101c8-7b74ac` | 339 | 3922 | val |
+| `v3dce772186-3ae664` | 272 | 2648 | val |
+| `v2a8d0a189d-f982f4` | 330 | 3970 | test |
+| `mixed-1a758e` | 215 | 4430 | test |
+
+24 video cũ và 3 dataset ngoài đều thuộc train V3.
+
 Tổng: 24 video · 4437 frame (manifest) · 3557 frame trong dataset · 48371 box.
 
 ## Dataset ngoài
