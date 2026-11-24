@@ -32,3 +32,20 @@ Frame (manifest) là số frame của video; Frame trong dataset và Box là s�
 | `YTSave_to_YouTube_Media_YnJ0_5ef620f586` | 337 | 337 | 1280 | vẽ ground truth + duyệt frame |
 
 Tổng: 24 video · 4437 frame (manifest) · 3557 frame trong dataset · 48371 box.
+
+## Dataset ngoài
+
+Không phải video của nhóm, không có `manifest.csv`/`review_B.csv` nên không tính vào bảng và tổng ở trên; chỉ có `dataset_B/` (ảnh, nhãn YOLO, `dataset_index.csv`).
+
+| Dataset | Frame | Box | Chia gốc (train / valid / test) | Nguồn | Ghi chú |
+|---|---|---|---|---|---|
+| `cph.v1i.yolo26` | 1581 | 4990 | 996 / 250 / 335 | [Roboflow Universe: yydkb-o5xmy/cph](https://universe.roboflow.com/yydkb-o5xmy/cph) | giấy phép CC BY 4.0; export 2026-11-24; lớp `0: plate`; 14 frame không có box; giữ chia gốc ở cột `split_source` |
+| `bienso.v1i.yolo26` | 361 | 1430 | 0 / 361 / 0 | [Roboflow Universe: phms-workspace-d7dba/bienso-lszhg](https://universe.roboflow.com/phms-workspace-d7dba/bienso-lszhg) | giấy phép CC BY 4.0; export 2026-11-24 từ bản v1 (2026-11-19) trong workspace riêng; chỉ có tập valid; lớp `0: plate`; 4 frame không có box |
+
+## Tổng toàn bộ dataset thu được
+
+| | Frame (manifest/gốc) | Frame trong dataset | Box |
+|---|---|---|---|
+| 24 video của nhóm | 4437 | 3557 | 48371 |
+| Dataset ngoài (`cph.v1i.yolo26`, `bienso.v1i.yolo26`) | 1942 | 1942 | 6420 |
+| **Tổng** | **6379** | **5499** | **54791** |
