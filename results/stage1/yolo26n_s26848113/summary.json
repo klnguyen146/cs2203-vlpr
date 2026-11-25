@@ -1,0 +1,120 @@
+{
+  "run_id": "full_stage1_img1920_s26848113",
+  "run_plan": "full",
+  "seed": 26848113,
+  "model_weights": "yolo26n.pt",
+  "imgsz": 1920,
+  "epochs": 100,
+  "patience": 20,
+  "batch": 16,
+  "fliplr": 0.0,
+  "scale": 0.3,
+  "nms": false,
+  "class_names": {
+    "0": "plate"
+  },
+  "dataset_counts": {
+    "train": 5461,
+    "val": 611,
+    "test": 545
+  },
+  "dataset_version": "v3",
+  "dataset_sha256": "aa1cf2851b5d4ecc226feef2d1b915982c6035827309f0a95a4f1f81171141f6",
+  "notebook_version": "stage1_plate_detector_vi_v3",
+  "ultralytics_version": "8.4.215",
+  "chosen_conf": 0.2,
+  "match_iou": 0.5,
+  "size_edges_px": [
+    20,
+    28
+  ],
+  "val_map": {
+    "map50": 0.6584935419763781,
+    "map50_95": 0.3987289605948818,
+    "precision": 0.8493065555452425,
+    "recall": 0.5700152207001522
+  },
+  "val_at_chosen": {
+    "images": 611.0,
+    "gt_boxes": 6570.0,
+    "precision": 0.9530144353240871,
+    "recall": 0.5124809741248098,
+    "f1": 0.6665346926655449,
+    "fp_per_image": 0.27168576104746317,
+    "dup_per_image": 0.23076923076923078,
+    "fn": 3203.0,
+    "empty_images": 0.0,
+    "fp_on_empty_images": 0.0,
+    "recall <20": 0.10659025787965616,
+    "recall 20-27": 0.3160377358490566,
+    "recall >=28": 0.7821559245707852
+  },
+  "test_map": {
+    "map50": 0.6359018666939427,
+    "map50_95": 0.34910492760635947,
+    "precision": 0.869423360259427,
+    "recall": 0.5741666666666667
+  },
+  "test_at_chosen": {
+    "images": 545.0,
+    "gt_boxes": 8400.0,
+    "precision": 0.9455219001961211,
+    "recall": 0.516547619047619,
+    "f1": 0.6681037801216414,
+    "fp_per_image": 0.45871559633027525,
+    "dup_per_image": 0.14678899082568808,
+    "fn": 4061.0,
+    "empty_images": 0.0,
+    "fp_on_empty_images": 0.0,
+    "recall <20": 0.35714285714285715,
+    "recall 20-27": 0.7904347826086957,
+    "recall >=28": 0.9139072847682119
+  },
+  "test_by_group": {
+    "mixed": {
+      "images": 215.0,
+      "gt_boxes": 4430.0,
+      "precision": 0.9534526854,
+      "recall": 0.4207674944,
+      "f1": 0.5838684417,
+      "fp_per_image": 0.423255814,
+      "dup_per_image": 0.1255813953,
+      "fn": 2566.0,
+      "empty_images": 0.0,
+      "fp_on_empty_images": 0.0,
+      "recall <20": 0.2866628176,
+      "recall 20-27": 0.868852459,
+      "recall >=28": 0.9276437848
+    },
+    "v2a8d0a189d": {
+      "images": 330.0,
+      "gt_boxes": 3970.0,
+      "precision": 0.9396355353,
+      "recall": 0.6234256927,
+      "f1": 0.7495457299,
+      "fp_per_image": 0.4818181818,
+      "dup_per_image": 0.1606060606,
+      "fn": 1495.0,
+      "empty_images": 0.0,
+      "fp_on_empty_images": 0.0,
+      "recall <20": 0.4644112478,
+      "recall 20-27": 0.7441217151,
+      "recall >=28": 0.9062821833
+    }
+  },
+  "speed_at_chosen": {
+    "images": 200,
+    "ms_preprocess": 8.178946115031067,
+    "ms_inference": 11.032141840014447,
+    "ms_postprocess": 0.5153746000041792,
+    "ms_total": 19.726462555049693,
+    "fps": 50.69332614549354,
+    "device": "NVIDIA A100-SXM4-40GB"
+  },
+  "epochs_trained": 47,
+  "gpu_name": "NVIDIA A100-SXM4-40GB",
+  "framework_versions": {
+    "torch": "2.14.1+cu130",
+    "ultralytics": "8.4.215"
+  }
+}

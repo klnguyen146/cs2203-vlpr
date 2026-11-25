@@ -1,0 +1,120 @@
+{
+  "run_id": "full_stage1_img1920_s145",
+  "run_plan": "full",
+  "seed": 145,
+  "model_weights": "yolo26s.pt",
+  "imgsz": 1920,
+  "epochs": 100,
+  "patience": 20,
+  "batch": 16,
+  "fliplr": 0.0,
+  "scale": 0.3,
+  "nms": false,
+  "class_names": {
+    "0": "plate"
+  },
+  "dataset_counts": {
+    "train": 5461,
+    "val": 611,
+    "test": 545
+  },
+  "dataset_version": "v3",
+  "dataset_sha256": "aa1cf2851b5d4ecc226feef2d1b915982c6035827309f0a95a4f1f81171141f6",
+  "notebook_version": "stage1_plate_detector_vi_v3",
+  "ultralytics_version": "8.4.215",
+  "chosen_conf": 0.1,
+  "match_iou": 0.5,
+  "size_edges_px": [
+    20,
+    28
+  ],
+  "val_map": {
+    "map50": 0.7008436523290871,
+    "map50_95": 0.43090973277745076,
+    "precision": 0.8381820782294475,
+    "recall": 0.6125864770244078
+  },
+  "val_at_chosen": {
+    "images": 611.0,
+    "gt_boxes": 6570.0,
+    "precision": 0.9150921921238334,
+    "recall": 0.6118721461187214,
+    "f1": 0.733375900757092,
+    "fp_per_image": 0.6104746317512275,
+    "dup_per_image": 0.27823240589198034,
+    "fn": 2550.0,
+    "empty_images": 0.0,
+    "fp_on_empty_images": 0.0,
+    "recall <20": 0.2343839541547278,
+    "recall 20-27": 0.4528301886792453,
+    "recall >=28": 0.8542077117928512
+  },
+  "test_map": {
+    "map50": 0.6950775648019452,
+    "map50_95": 0.37946757840384227,
+    "precision": 0.9012084563447439,
+    "recall": 0.596209026850383
+  },
+  "test_at_chosen": {
+    "images": 545.0,
+    "gt_boxes": 8400.0,
+    "precision": 0.9368400469299961,
+    "recall": 0.5703571428571429,
+    "f1": 0.7090424744709191,
+    "fp_per_image": 0.5926605504587156,
+    "dup_per_image": 0.13761467889908258,
+    "fn": 3609.0,
+    "empty_images": 0.0,
+    "fp_on_empty_images": 0.0,
+    "recall <20": 0.4005226480836237,
+    "recall 20-27": 0.9069565217391304,
+    "recall >=28": 0.9596026490066225
+  },
+  "test_by_group": {
+    "mixed": {
+      "images": 215.0,
+      "gt_boxes": 4430.0,
+      "precision": 0.9064502349,
+      "recall": 0.479006772,
+      "f1": 0.6267907252,
+      "fp_per_image": 1.0186046512,
+      "dup_per_image": 0.1860465116,
+      "fn": 2308.0,
+      "empty_images": 0.0,
+      "fp_on_empty_images": 0.0,
+      "recall <20": 0.3521939954,
+      "recall 20-27": 0.9227166276,
+      "recall >=28": 0.9424860853
+    },
+    "v2a8d0a189d": {
+      "images": 330.0,
+      "gt_boxes": 3970.0,
+      "precision": 0.9624954922,
+      "recall": 0.6722921914,
+      "f1": 0.7916357704,
+      "fp_per_image": 0.3151515152,
+      "dup_per_image": 0.1060606061,
+      "fn": 1301.0,
+      "empty_images": 0.0,
+      "fp_on_empty_images": 0.0,
+      "recall <20": 0.4740773286,
+      "recall 20-27": 0.897648686,
+      "recall >=28": 0.9691040165
+    }
+  },
+  "speed_at_chosen": {
+    "images": 200,
+    "ms_preprocess": 8.240893235000328,
+    "ms_inference": 24.382003879999274,
+    "ms_postprocess": 0.5225474000019403,
+    "ms_total": 33.14544451500154,
+    "fps": 30.17005849921254,
+    "device": "NVIDIA L4"
+  },
+  "epochs_trained": 34,
+  "gpu_name": "NVIDIA L4",
+  "framework_versions": {
+    "torch": "2.14.1+cu130",
+    "ultralytics": "8.4.215"
+  }
+}
