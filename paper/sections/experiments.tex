@@ -2,7 +2,7 @@
 \label{sec:experiments}
 
 \subsection{Thống kê bộ dữ liệu}
-\Cref{tab:data} trình bày quy mô số lượng ảnh và hộp giới hạn theo từng phân tập; \cref{tab:size} thống kê tỷ lệ phân bố kích thước biển số theo chiều rộng trên ảnh gốc. Số liệu cho thấy sự khác biệt rõ rệt về phân bố kích thước giữa tập kiểm định và tập kiểm thử: trong tập test, tới 68,2\% số biển số có chiều rộng dưới 20 px, trong khi tỷ lệ này ở tập val chỉ là 26,6\%. Do đó, độ phủ tổng thể giữa hai tập không thể so sánh trực tiếp mà cần được đọc cùng bảng phân rã theo kích thước (xem \cref{sec:discussion}).
+\Cref{tab:data} thống kê số lượng ảnh và hộp giới hạn theo từng phân tập; \cref{tab:size} cho thấy phân bố kích thước biển số theo chiều rộng trên ảnh gốc. Phân bố kích thước giữa tập kiểm định và tập kiểm thử chênh lệch khá rõ: ở tập test, có tới 68,2\% số biển số rộng dưới 20 px, trong khi ở tập val tỷ lệ này chỉ là 26,6\%. Vì vậy, không thể so sánh trực tiếp độ phủ tổng thể giữa hai tập mà cần đối chiếu kèm bảng tách theo từng nhóm kích thước (xem \cref{sec:discussion}).
 
 \begin{table}[t]
   \centering
@@ -53,7 +53,7 @@
   \end{tabular}
 \end{table}
 
-Tính trên toàn bộ dữ liệu, trung bình mỗi khung hình xuất hiện 10,5 biển số (trung vị 9, cực đại 54 biển số trong một khung hình), phản ánh mật độ giao thông rất cao. Riêng tập test có mật độ trung bình 15,4 biển số/ảnh, cao hơn đáng kể so với tập train (10,0) và tập val (10,8). Ngoài ra, \cref{tab:letterbox} chỉ ra rằng ngay cả khi đã nâng độ phân giải đầu vào lên 1920 px, phân vị thứ 5 của chiều rộng biển số trên tập test (6,2 px) vẫn nhỏ hơn bước nhảy đặc trưng nhỏ nhất (stride 8) của mạng; nhóm biển số cực nhỏ ở cự ly rất xa này sẽ là thách thức lớn nhất đối với bộ phát hiện.
+Tính trên toàn bộ dữ liệu, mỗi khung hình có trung bình 10,5 biển số (trung vị 9, nhiều nhất là 54 biển số trong một ảnh), cho thấy mật độ phương tiện rất đông. Riêng tập test có mật độ trung bình 15,4 biển số/ảnh, cao hơn hẳn so với tập train (10,0) và tập val (10,8). Ngoài ra, \cref{tab:letterbox} cho thấy ngay cả khi đã nâng độ phân giải đầu vào lên 1920 px, phân vị thứ 5 của chiều rộng biển số trên tập test (6,2 px) vẫn nhỏ hơn bước nhảy đặc trưng nhỏ nhất (stride 8) của mạng; nhóm biển số quá nhỏ ở xa này là phần khó phát hiện nhất.
 
 \begin{figure}[t]
   \centering
@@ -62,15 +62,15 @@ Tính trên toàn bộ dữ liệu, trung bình mỗi khung hình xuất hiện 
   \includegraphics[width=0.48\columnwidth]{v2a8d0a189d_f000130905.jpg}\\[2pt]
   \includegraphics[width=0.48\columnwidth]{mixed_f000000225.jpg}\hfill
   \includegraphics[width=0.48\columnwidth]{mixed_f000000660.jpg}
-  \caption{Một số khung hình mẫu từ tập kiểm thử (chưa hiển thị hộp dự đoán): hai ảnh hàng trên thuộc video \texttt{v2a8d0a189d}, hai ảnh hàng dưới thuộc nguồn \texttt{mixed}.}
+  \caption{Một số khung hình mẫu từ tập kiểm thử (chưa vẽ hộp dự đoán): hai ảnh hàng trên thuộc video \texttt{v2a8d0a189d}, hai ảnh hàng dưới thuộc nguồn \texttt{mixed}.}
   \label{fig:samples}
 \end{figure}
 
 \subsection{Thiết lập huấn luyện}
-Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện \texttt{yolo26n.pt} trên thư viện Ultralytics phiên bản \texttt{8.4.215} với các siêu tham số: độ phân giải đầu vào \texttt{imgsz}=1920, kích thước lô (batch size) bằng 16, huấn luyện tối đa 100 epoch kèm cơ chế dừng sớm (early stopping) với độ kiên nhẫn \texttt{patience}=20, tắt lật ngang (\texttt{fliplr}=0), biên độ co giãn tỉ lệ \texttt{scale}=0,3; các siêu tham số còn lại giữ theo cấu hình mặc định của Ultralytics. Quá trình huấn luyện được thực thi trên nền tảng Google Colab với cơ chế đồng bộ checkpoint định kỳ lên Google Drive; thông tin cụ thể về thiết bị GPU, giá trị hạt giống ngẫu nhiên (seed) và số epoch hội tụ thực tế là: GPU NVIDIA A100-SXM4-40GB, seed 26848113, và quá trình huấn luyện dừng sớm ở epoch 47/100.
+Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện \texttt{yolo26n.pt} trên Ultralytics phiên bản \texttt{8.4.215} với các tham số: độ phân giải đầu vào \texttt{imgsz}=1920, batch size bằng 16, huấn luyện tối đa 100 epoch kèm dừng sớm (early stopping) với \texttt{patience}=20, tắt lật ngang (\texttt{fliplr}=0), biên độ co giãn tỉ lệ \texttt{scale}=0,3; các tham số còn lại giữ mặc định theo Ultralytics. Mô hình được huấn luyện trên Google Colab, định kỳ đồng bộ checkpoint lên Google Drive, sử dụng GPU NVIDIA A100-SXM4-40GB với seed 26848113 và dừng sớm ở epoch 47/100.
 
 \subsection{Kết quả định lượng}
-\Cref{tab:main} tổng hợp kết quả đánh giá trên tập val (tại ngưỡng $\tau$ đã chọn) và tập test (đánh giá một lần duy nhất). \Cref{tab:bysize} trình bày chi tiết độ phủ (recall) khi phân rã theo ba nhóm kích thước biển số.
+\Cref{tab:main} tổng hợp kết quả trên tập val (tại ngưỡng $\tau$ đã chọn) và tập test (chỉ đo một lần). \Cref{tab:bysize} tách độ phủ (recall) theo ba nhóm kích thước biển số, còn \cref{fig:recallwidth} biểu diễn chi tiết hơn theo từng bước 1 px.
 
 \begin{table}[t]
   \centering
@@ -106,7 +106,16 @@ Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện 
   \end{tabular}
 \end{table}
 
-Bên cạnh đó, \cref{tab:scene} phân tách kết quả trên tập test theo từng nguồn cảnh quay nhằm làm rõ sự khác biệt hiệu năng giữa luồng video camera cố định (\texttt{v2a8d0a189d}) và tập ảnh đa nguồn (\texttt{mixed}); \cref{tab:speed} báo cáo tốc độ suy luận thực tế với kích thước lô bằng 1 (batch size 1).
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/recall_by_width_px.png}
+  \caption{Độ phủ cộng dồn $R_{\ge k}$ (đường liền, trục trái) theo chiều rộng biển số trên ảnh gốc với bước 1 px, trên tập val (trái) và test (phải) tại $\tau=0{,}2$, ngưỡng IoU khớp 0,5. Cột xám (trục phải) là số hộp nhãn trong từng nhóm 1 px; nhóm cuối gộp mọi biển số rộng từ 28 px trở lên.}
+  \label{fig:recallwidth}
+\end{figure*}
+
+Để quan sát sự thay đổi độ phủ theo kích thước mà không phụ thuộc vào hai mốc chia 20 và 28 px, \cref{fig:recallwidth} vẽ độ phủ cộng dồn $R_{\ge k}$ (tức độ phủ tính trên mọi biển số rộng ít nhất $k$ px trên ảnh gốc, với $k$ tăng từng 1 px). Đường cộng dồn này ít dao động hơn so với độ phủ tính riêng cho từng nhóm 1 px, bởi nhiều nhóm 1 px có khá ít mẫu. Trên tập test, $R_{\ge k}$ tăng đều từ 0,517 (toàn bộ biển số) lên 0,714 tại $k=10$, 0,861 tại $k=20$ và 0,914 tại $k=28$; các biển số rộng dưới 6 px (1\,254 hộp, chiếm 14,9\% tập test) gần như không phát hiện được (chỉ trúng 16 hộp). Trên tập val, đường cong gần như đi ngang tới $k=11$ vì val hầu như không có biển số dưới 8 px, sau đó đạt 0,659 tại $k=20$ và 0,782 tại $k=28$, thấp hơn tập test ở mọi mốc $k$.
+
+Ngoài ra, \cref{tab:scene} tách kết quả trên tập test theo từng nguồn cảnh quay để so sánh giữa video camera cố định (\texttt{v2a8d0a189d}) và tập ảnh gom từ nhiều nguồn (\texttt{mixed}); \cref{tab:speed} ghi lại tốc độ suy luận thực tế với batch size bằng 1.
 
 \begin{table}[t]
   \centering
@@ -136,4 +145,4 @@ Bên cạnh đó, \cref{tab:scene} phân tách kết quả trên tập test theo
 \end{table}
 
 \subsection{Phân tích lỗi}
-Trên tập val tại $\tau=0{,}2$, mô hình bỏ sót 3\,203 hộp (48,7\% thuộc nhóm $<20$ px, 27,2\% thuộc nhóm $20$--$27$ px và 24,2\% thuộc nhóm $\ge 28$ px), kèm 0,272 hộp dương tính giả và 0,231 hộp trùng trên mỗi ảnh. Quan sát các lô ảnh dự đoán của Ultralytics trên val (hiển thị ở ngưỡng mặc định của thư viện, không phải $\tau$) cho thấy bộ phát hiện bắt tốt các phương tiện ở gần camera và các xe máy đang di chuyển, nhưng bỏ sót phần lớn các biển số nhỏ của xe đỗ sát lề và phương tiện ở xa, vốn tập trung ở nửa trên khung hình và được gán nhãn đầy đủ. Một số xe máy đang chạy chỉ được phát hiện với độ tin cậy thấp (0,3--0,5), nên bị loại khi nâng ngưỡng. Đây là nhận xét định tính từ một số ảnh mẫu, chưa phải thống kê phân loại lỗi có kiểm đếm.
+Trên tập val tại $\tau=0{,}2$, mô hình bỏ sót 3\,203 hộp (48,7\% thuộc nhóm $<20$ px, 27,2\% thuộc nhóm $20$--$27$ px và 24,2\% thuộc nhóm $\ge 28$ px), kèm trung bình 0,272 hộp dương tính giả và 0,231 hộp dự đoán trùng trên mỗi ảnh. Khi xem trực tiếp các ảnh dự đoán trên tập val do Ultralytics xuất ra (vẽ ở ngưỡng mặc định của thư viện chứ không phải $\tau$), chúng tôi thấy mô hình bắt tốt các xe ở gần camera và xe máy đang chạy, nhưng bỏ sót nhiều biển số nhỏ của xe đỗ sát lề đường hoặc xe ở xa (thường nằm ở nửa trên khung hình và vẫn được gán nhãn đầy đủ). Một số xe máy đang di chuyển chỉ đạt độ tin cậy thấp (0,3--0,5) nên sẽ bị loại nếu tăng ngưỡng lọc. Đây là quan sát định tính trên một số ảnh mẫu chứ chưa phải thống kê đếm lỗi chi tiết. Khi chia theo từng bước 1 px (\cref{fig:recallwidth}), tập val còn xuất hiện hai nhóm có độ phủ thấp bất thường: nhóm 11 px (396 hộp, độ phủ 0,005) và nhóm 25 px (377 hộp, độ phủ 0,122). Hai nhóm này chỉ chiếm 11,8\% tổng số hộp nhãn nhưng lại chiếm tới 22,6\% số hộp bị bỏ sót trên tập val, tạo ra hai điểm gãy rõ rệt trên đường cong val tại $k=12$ và $k=26$; nguyên nhân cụ thể (do đặc điểm cảnh quay hay sai số lúc gán nhãn) hiện chưa được kiểm tra sâu hơn.
