@@ -13,7 +13,7 @@ Notebook train/đánh giá chạy độc lập trên một file `.ipynb`, không
 | 3 | Stage 2 | Train và đánh giá bộ đọc ký tự | Đã bỏ (hết thời gian) |
 | 4 | Demo (`scripts/demo.py`) | App localhost: Stage 1 trên ảnh | Đã chốt |
 
-## 1. Dữ liệu Stage 1 (Dataset V2)
+## 1. Dữ liệu Stage 1
 
 Dựng bằng `scripts/build_stage1_dataset.py` (logic ở `src/lpr/stage1_dataset.py`), chạy local, rồi nén nội dung thư mục `--out` thành `stage1_dataset.zip` và upload lên `MyDrive/cs2203-vlpr/stage1/`.
 
@@ -44,7 +44,7 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 ## 2. Stage 1 — detect biển số
 
 - **Model:** YOLO26n (`yolo26n.pt`, suy luận NMS-free `nms=False` (nhánh one-to-one của head, chỉ lọc theo `conf`, không có NMS IoU); `ultralytics==8.4.215` pin cứng để mọi phiên resume chạy cùng code; phiên bản ghi trong `config.json`), một class `plate`, box thẳng (AABB).
-- **Train:** `imgsz=1920` (độ phân giải gốc của frame), batch 16, 100 epochs, early stopping patience 20. 50-70% box là biển dưới 20 px ảnh gốc; ở 960/1280 các biển này chỉ còn khoảng 6-13 px, sát hoặc dưới stride nhỏ nhất (8) của detector, nên không thu nhỏ ảnh. Cần GPU nhiều bộ nhớ (vd G4).
+- **Train:** `imgsz=1920` (độ phân giải gốc của frame), batch 16, 100 epochs, early stopping patience 20. 27-68% box (tuỳ phân tập; 46,8% toàn bộ V3) là biển dưới 20 px ảnh gốc; ở 960/1280 các biển này chỉ còn khoảng 6-13 px, sát hoặc dưới stride nhỏ nhất (8) của detector, nên không thu nhỏ ảnh. Cần GPU nhiều bộ nhớ (vd G4).
 - **Augmentation:** mặc định Ultralytics, trừ: tắt flip ngang (`fliplr=0`); `scale=0.3` thay vì 0.5, vì 0.5 thu nhỏ ảnh tới 50% làm biển 13 px còn khoảng 6 px.
 - **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc được, dù hệ thống không còn bước đọc ký tự).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.

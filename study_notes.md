@@ -389,17 +389,17 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
      - Tham số `nms` của `predict`/`val`/`train` mặc định là `None` = NMS ngoài (`cfg/default.yaml`), và khi đó nhánh one-to-many được dùng, `iou` có tác dụng. Chỉ `nms=False` mới chọn nhánh one-to-one; lúc này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, **bỏ qua `iou`** (`utils/nms.py`).
      - Notebook (`NMS = False`, truyền `nms=NMS` vào train, val, predict, đo tốc độ) và demo đều dùng NMS-free. Vì vậy **không còn `NMS_IOU_GRID`, `CHOSEN_NMS_IOU`**; chỉ quét và chọn `conf`. `config.json` và `summary.json` ghi `nms: false`.
    - *Việc cần nhớ khi vấn đáp:* mAP, P, R và ms/ảnh của nhóm là số của nhánh one-to-one, nên khác số của chế độ NMS mặc định. Không so trực tiếp với benchmark của Ultralytics nếu chưa nói rõ chế độ.
-   - *Chưa kiểm chứng bằng chạy thật:* `nms=False` mới được xác nhận qua đọc source và kiểm tra cú pháp notebook (chưa có kết quả chạy trên Colab được ghi lại trong repo). Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Trên Colab, chạy smoke test (`RUN_PLAN="smoke"`) trước, và kiểm tra `predict(..., nms=False)` cho cùng một ảnh với `iou=0.3` và `0.9`: số box phải giống nhau.
+   - *Đã kiểm chứng bằng chạy thật:* run `full_stage1_img1920_s26848113` (A100, `nms: false` ghi trong `config.json`/`summary.json`) chạy trọn vẹn: train dừng sớm ở epoch 47, test 19,7 ms/ảnh. Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Chưa so với chế độ NMS mặc định nên chưa biết chế độ nào cho mAP/recall tốt hơn.
 2. ★ **Loại bỏ DFL (Distribution Focal Loss):** Đơn giản hóa nhánh hồi quy tọa độ bounding box, giúp việc xuất mô hình (export) sang ONNX, TensorRT, CoreML hay TFLite thuận lợi hơn và ít phụ thuộc vào các toán tử đặc thù.
 3. ★ **Hàm mất mát ProgLoss + Gán nhãn STAL:**
    - *ProgLoss:* Tự động điều chỉnh trọng số giữa các thành phần loss (phân lớp, tọa độ box, loss phụ trợ) theo tiến độ epoch.
-   - *STAL (Small-Target-Aware Label Assignment):* Cơ chế gán nhãn trong lúc train có ưu tiên giữ lại các mẫu dương (positive samples) cho vật thể kích thước nhỏ — gắn kết trực tiếp với đặc thù dữ liệu của nhóm (50–70% biển số nhỏ hơn 20 px).
+   - *STAL (Small-Target-Aware Label Assignment):* Cơ chế gán nhãn trong lúc train có ưu tiên giữ lại các mẫu dương (positive samples) cho vật thể kích thước nhỏ — gắn kết trực tiếp với đặc thù dữ liệu của nhóm (46,8% biển số nhỏ hơn 20 px trên toàn bộ V3; 68% ở tập test).
 4. **Bộ tối ưu MuSGD:** Sự kết hợp giữa SGD truyền thống và thuật toán Muon, giúp mô hình hội tụ nhanh và ổn định hơn.
 
 **Các câu hỏi giảng viên có thể đặt ra ở phần này:**
 - *YOLO26 có gì mới so với YOLOv8 / YOLO11?* (Nêu 4 cải tiến trên).
 - *Vì sao chọn bản `n` (YOLO26n)?* (Xem mục "Vì sao dùng bản n" ngay bên dưới.)
-- *Cơ chế STAL hỗ trợ gì cho bài toán của nhóm?* (Giải thích STAL và liên hệ với thống kê 50–70% biển số `< 20 px`).
+- *Cơ chế STAL hỗ trợ gì cho bài toán của nhóm?* (Giải thích STAL và liên hệ với thống kê 46,8% biển số `< 20 px` (68% ở test)).
 - *NMS-free nghĩa là gì, và tham số `iou` trong code của nhóm còn ý nghĩa không?* (Xem lưu ý ở điểm số 1 phía trên).
 
 #### Vì sao dùng bản `n` (YOLO26n)?
@@ -417,7 +417,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 6. **Nhiều thí nghiệm lặp lại được:** bản nhỏ cho phép thử nhiều cấu hình (`imgsz`, `scale`, ngưỡng) trong thời gian hạn chế trước hạn nộp 27/11.
 
 **Đánh đổi / điểm yếu cần thừa nhận (giảng viên rất dễ hỏi xoáy):**
-- Bản `n` có **dung lượng thấp hơn**, thường kém `s/m` về mAP, đặc biệt ở vật thể nhỏ và khó. Với dữ liệu có 50-70% biển dưới 20 px, đây là nhóm model nhỏ dễ yếu nhất. Chưa có số liệu chứng minh `n` đủ tốt so với `s`.
+- Bản `n` có **dung lượng thấp hơn**, thường kém `s/m` về mAP, đặc biệt ở vật thể nhỏ và khó. Với dữ liệu có 46,8% biển dưới 20 px (68% ở test), đây là nhóm model nhỏ dễ yếu nhất. Chưa có số liệu chứng minh `n` đủ tốt so với `s`.
 - **Không có ablation** `n` vs `s` (hoặc `m`) trong dự án. Nếu bị hỏi "sao biết bản lớn hơn không tốt hơn?", câu trả lời trung thực là: chưa thử, đây là hạn chế và hướng mở rộng.
 - Điểm nghẽn có thể là **độ phân giải/stride** (đã xử lý bằng `imgsz=1920`) hơn là dung lượng model; nhưng đó vẫn là giả thuyết, cần số liệu recall nhóm `<20 px` để bảo vệ.
 
@@ -479,7 +479,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ### B. Nhóm câu hỏi về Mô hình và Huấn luyện
 
 **Câu 7. Tại sao nhóm lại đặt `imgsz=1920` thay vì mức chuẩn `640` thường thấy của YOLO?**
-> **Trả lời:** Qua thống kê dữ liệu gốc (Full HD 1920x1080), có tới **50–70% biển số có cạnh ngắn dưới 20 pixel**. Nếu thu nhỏ ảnh đầu vào về `640`, `960` hay `1280`, kích thước các biển số này chỉ còn khoảng `4–13 pixel` — tức là nhỏ hơn hoặc xấp xỉ bước nhảy nhỏ nhất (**stride = 8**) của mạng Backbone. Khi đó đặc trưng của biển số gần như biến mất trên feature map và mô hình không thể học tốt. Do đó nhóm giữ nguyên độ phân giải gốc `imgsz=1920`.
+> **Trả lời:** Qua thống kê dữ liệu gốc (Full HD 1920x1080), có tới **46,8% biển số (68% ở tập test) có chiều rộng dưới 20 pixel**. Nếu thu nhỏ ảnh đầu vào về `640`, `960` hay `1280`, kích thước các biển số này chỉ còn khoảng `4–13 pixel` — tức là nhỏ hơn hoặc xấp xỉ bước nhảy nhỏ nhất (**stride = 8**) của mạng Backbone. Khi đó đặc trưng của biển số gần như biến mất trên feature map và mô hình không thể học tốt. Do đó nhóm giữ nguyên độ phân giải gốc `imgsz=1920`.
 
 **Câu 8. Tại sao trong cấu hình augmentation lại đặt `fliplr=0` và `scale=0.3`?**
 > **Trả lời:**
