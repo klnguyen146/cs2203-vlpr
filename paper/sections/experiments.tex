@@ -67,7 +67,7 @@ Tính trên toàn bộ dữ liệu, mỗi khung hình có trung bình 10,5 biể
 \end{figure}
 
 \subsection{Thiết lập huấn luyện}
-Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện \texttt{yolo26n.pt} trên Ultralytics phiên bản \texttt{8.4.215} với các tham số: độ phân giải đầu vào \texttt{imgsz}=1920, batch size bằng 16, huấn luyện tối đa 100 epoch kèm dừng sớm (early stopping) với \texttt{patience}=20, tắt lật ngang (\texttt{fliplr}=0), biên độ co giãn tỉ lệ \texttt{scale}=0,3; các tham số còn lại giữ mặc định theo Ultralytics. Mô hình được huấn luyện trên Google Colab, định kỳ đồng bộ checkpoint lên Google Drive, sử dụng GPU NVIDIA A100-SXM4-40GB với seed 26848113 và dừng sớm ở epoch 47/100.
+Mô hình YOLO26s được khởi tạo từ trọng số tiền huấn luyện \texttt{yolo26s.pt} trên Ultralytics phiên bản \texttt{8.4.215} với các tham số: độ phân giải đầu vào \texttt{imgsz}=1920, batch size bằng 16, huấn luyện tối đa 100 epoch kèm dừng sớm (early stopping) với \texttt{patience}=20, tắt lật ngang (\texttt{fliplr}=0), biên độ co giãn tỉ lệ \texttt{scale}=0,3; các tham số còn lại giữ mặc định theo Ultralytics. Mô hình được huấn luyện trên Google Colab, định kỳ đồng bộ checkpoint lên Google Drive, sử dụng GPU NVIDIA L4 với seed 145 và dừng sớm ở epoch 34/100.
 
 \subsection{Kết quả định lượng}
 \Cref{tab:main} tổng hợp kết quả trên tập val (tại ngưỡng $\tau$ đã chọn) và tập test (chỉ đo một lần). \Cref{tab:bysize} tách độ phủ (recall) theo ba nhóm kích thước biển số, còn \cref{fig:recallwidth} biểu diễn chi tiết hơn theo từng bước 1 px.
@@ -80,12 +80,12 @@ Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện 
     \toprule
     Chỉ số & Val & Test \\
     \midrule
-    mAP50            & 0,658 & 0,636 \\
-    mAP50--95        & 0,399 & 0,349 \\
-    Precision tại $\tau$ & 0,953 & 0,946 \\
-    Recall tại $\tau$    & 0,512 & 0,517 \\
-    $F_1$ tại $\tau$     & 0,667 & 0,668 \\
-    FP / khung hình      & 0,272 & 0,459 \\
+    mAP50            & 0,701 & 0,695 \\
+    mAP50--95        & 0,431 & 0,379 \\
+    Precision tại $\tau$ & 0,947 & 0,959 \\
+    Recall tại $\tau$    & 0,552 & 0,522 \\
+    $F_1$ tại $\tau$     & 0,698 & 0,676 \\
+    FP / khung hình      & 0,336 & 0,343 \\
     \midrule
     Ngưỡng $\tau$ đã chọn & \multicolumn{2}{c}{0,2} \\
     \bottomrule
@@ -100,8 +100,8 @@ Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện 
     \toprule
     Phân tập & $<20$ px & $20$--$27$ px & $\ge 28$ px \\
     \midrule
-    Val  & 0,107 & 0,316 & 0,782 \\
-    Test & 0,357 & 0,790 & 0,914 \\
+    Val  & 0,159 & 0,389 & 0,804 \\
+    Test & 0,341 & 0,872 & 0,941 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -113,7 +113,7 @@ Mô hình YOLO26n được khởi tạo từ trọng số tiền huấn luyện 
   \label{fig:recallwidth}
 \end{figure*}
 
-Để quan sát sự thay đổi độ phủ theo kích thước mà không phụ thuộc vào hai mốc chia 20 và 28 px, \cref{fig:recallwidth} vẽ độ phủ cộng dồn $R_{\ge k}$ (tức độ phủ tính trên mọi biển số rộng ít nhất $k$ px trên ảnh gốc, với $k$ tăng từng 1 px). Đường cộng dồn này ít dao động hơn so với độ phủ tính riêng cho từng nhóm 1 px, bởi nhiều nhóm 1 px có khá ít mẫu. Trên tập test, $R_{\ge k}$ tăng đều từ 0,517 (toàn bộ biển số) lên 0,714 tại $k=10$, 0,861 tại $k=20$ và 0,914 tại $k=28$; các biển số rộng dưới 6 px (1\,254 hộp, chiếm 14,9\% tập test) gần như không phát hiện được (chỉ trúng 16 hộp). Trên tập val, đường cong gần như đi ngang tới $k=11$ vì val hầu như không có biển số dưới 8 px, sau đó đạt 0,659 tại $k=20$ và 0,782 tại $k=28$, thấp hơn tập test ở mọi mốc $k$.
+Để quan sát sự thay đổi độ phủ theo kích thước mà không phụ thuộc vào hai mốc chia 20 và 28 px, \cref{fig:recallwidth} vẽ độ phủ cộng dồn $R_{\ge k}$ (tức độ phủ tính trên mọi biển số rộng ít nhất $k$ px trên ảnh gốc, với $k$ tăng từng 1 px). Đường cộng dồn này ít dao động hơn so với độ phủ tính riêng cho từng nhóm 1 px, bởi nhiều nhóm 1 px có khá ít mẫu. Trên tập test, $R_{\ge k}$ tăng đều từ 0,522 (toàn bộ biển số) lên 0,758 tại $k=10$, 0,911 tại $k=20$ và 0,941 tại $k=28$; các biển số rộng dưới 6 px (1\,254 hộp, chiếm 14,9\% tập test) gần như không phát hiện được (chỉ trúng 7 hộp). Trên tập val, đường cong gần như đi ngang tới $k=11$ vì val hầu như không có biển số dưới 8 px, sau đó đạt 0,695 tại $k=20$ và 0,804 tại $k=28$, thấp hơn tập test từ $k=5$ trở đi.
 
 Ngoài ra, \cref{tab:scene} tách kết quả trên tập test theo từng nguồn cảnh quay để so sánh giữa video camera cố định (\texttt{v2a8d0a189d}) và tập ảnh gom từ nhiều nguồn (\texttt{mixed}); \cref{tab:speed} ghi lại tốc độ suy luận thực tế với batch size bằng 1.
 
@@ -125,8 +125,8 @@ Ngoài ra, \cref{tab:scene} tách kết quả trên tập test theo từng ngu�
     \toprule
     Nguồn cảnh & Số ảnh & Precision & Recall & FP/ảnh \\
     \midrule
-    \texttt{v2a8d0a189d} & 330 & 0,940 & 0,623 & 0,482 \\
-    \texttt{mixed}       & 215 & 0,953 & 0,421 & 0,423 \\
+    \texttt{v2a8d0a189d} & 330 & 0,977 & 0,616 & 0,173 \\
+    \texttt{mixed}       & 215 & 0,937 & 0,437 & 0,605 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -137,12 +137,12 @@ Ngoài ra, \cref{tab:scene} tách kết quả trên tập test theo từng ngu�
   \label{tab:speed}
   \begin{tabular}{lc}
     \toprule
-    Thiết bị GPU & NVIDIA A100-SXM4-40GB \\
-    Độ trễ trung bình (ms / ảnh) & 19,7 \\
-    Tốc độ khung hình (FPS) & 50,7 \\
+    Thiết bị GPU & NVIDIA L4 \\
+    Độ trễ trung bình (ms / ảnh) & 34,1 \\
+    Tốc độ khung hình (FPS) & 29,3 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \subsection{Phân tích lỗi}
-Trên tập val tại $\tau=0{,}2$, mô hình bỏ sót 3\,203 hộp (48,7\% thuộc nhóm $<20$ px, 27,2\% thuộc nhóm $20$--$27$ px và 24,2\% thuộc nhóm $\ge 28$ px), kèm trung bình 0,272 hộp dương tính giả và 0,231 hộp dự đoán trùng trên mỗi ảnh. Khi xem trực tiếp các ảnh dự đoán trên tập val do Ultralytics xuất ra (vẽ ở ngưỡng mặc định của thư viện chứ không phải $\tau$), chúng tôi thấy mô hình bắt tốt các xe ở gần camera và xe máy đang chạy, nhưng bỏ sót nhiều biển số nhỏ của xe đỗ sát lề đường hoặc xe ở xa (thường nằm ở nửa trên khung hình và vẫn được gán nhãn đầy đủ). Một số xe máy đang di chuyển chỉ đạt độ tin cậy thấp (0,3--0,5) nên sẽ bị loại nếu tăng ngưỡng lọc. Đây là quan sát định tính trên một số ảnh mẫu chứ chưa phải thống kê đếm lỗi chi tiết. Khi chia theo từng bước 1 px (\cref{fig:recallwidth}), tập val còn xuất hiện hai nhóm có độ phủ thấp bất thường: nhóm 11 px (396 hộp, độ phủ 0,005) và nhóm 25 px (377 hộp, độ phủ 0,122). Hai nhóm này chỉ chiếm 11,8\% tổng số hộp nhãn nhưng lại chiếm tới 22,6\% số hộp bị bỏ sót trên tập val, tạo ra hai điểm gãy rõ rệt trên đường cong val tại $k=12$ và $k=26$; nguyên nhân cụ thể (do đặc điểm cảnh quay hay sai số lúc gán nhãn) hiện chưa được kiểm tra sâu hơn.
+Trên tập val tại $\tau=0{,}2$, mô hình bỏ sót 2\,941 hộp (49,9\% thuộc nhóm $<20$ px, 26,4\% thuộc nhóm $20$--$27$ px và 23,7\% thuộc nhóm $\ge 28$ px), kèm trung bình 0,336 hộp dương tính giả và 0,144 hộp dự đoán trùng trên mỗi ảnh. Khi xem trực tiếp các ảnh dự đoán trên tập val do Ultralytics xuất ra (vẽ ở ngưỡng mặc định của thư viện chứ không phải $\tau$), chúng tôi thấy mô hình bắt tốt các xe ở gần camera và xe máy đang chạy, nhưng bỏ sót nhiều biển số nhỏ của xe đỗ sát lề đường hoặc xe ở xa (thường nằm ở nửa trên khung hình và vẫn được gán nhãn đầy đủ). Một số xe máy đang di chuyển chỉ đạt độ tin cậy thấp (0,3--0,5) nên sẽ bị loại nếu tăng ngưỡng lọc. Đây là quan sát định tính trên một số ảnh mẫu chứ chưa phải thống kê đếm lỗi chi tiết. Khi chia theo từng bước 1 px (\cref{fig:recallwidth}), tập val còn xuất hiện hai nhóm có độ phủ thấp bất thường: nhóm 11 px (396 hộp, độ phủ 0,015) và nhóm 25 px (377 hộp, độ phủ 0,143). Hai nhóm này chỉ chiếm 11,8\% tổng số hộp nhãn nhưng lại chiếm tới 24,2\% số hộp bị bỏ sót trên tập val, tạo ra hai điểm gãy rõ rệt trên đường cong val tại $k=12$ và $k=26$; nguyên nhân cụ thể (do đặc điểm cảnh quay hay sai số lúc gán nhãn) hiện chưa được kiểm tra sâu hơn.

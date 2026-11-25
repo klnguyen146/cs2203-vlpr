@@ -93,7 +93,7 @@ def build_app(model, cfg):
 
     with gr.Blocks(title="Demo Stage 1 -- detect biển số") as app:
         gr.Markdown(
-            f"## Demo Stage 1: detect biển số (YOLO26n)\n"
+            f"## Demo Stage 1: detect biển số (YOLO26s)\n"
             f"Run `{cfg['run_id']}`, imgsz cố định {cfg['imgsz']} như lúc train. "
             f"Ngưỡng là giá trị đã khóa trên val: conf {cfg['conf']}; suy luận NMS-free nên không có NMS IoU."
         )

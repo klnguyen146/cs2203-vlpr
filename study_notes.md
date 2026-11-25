@@ -8,7 +8,7 @@
 
 **Nguồn đối chiếu:** `SPEC.md`, `src/lpr/stage1_dataset.py`, `src/lpr/demo.py`, `src/lpr/config.py`, `src/lpr/device.py`, `notebooks/stage1_plate_detector_vi.ipynb` (đã đối chiếu toàn bộ cell code thực thi gồm `train_stage1`, `predict_split`, `match_image`, `score_predictions`, `sweep_validation`, `measure_speed`, `write_summary`). Các mục đánh dấu ★ là nội dung trọng tâm cần ưu tiên nắm chắc.
 
-**Phạm vi (cập nhật 2026-11-25, theo `main` sau PR #41):** pipeline gồm Dữ liệu V3 -> Stage 1 (YOLO26n, suy luận NMS-free) -> Demo localhost chỉ detect. **Stage 2 (đọc ký tự) đã bỏ do hết thời gian** (`SPEC.md`, PR #40): nhóm chỉ giao bài toán *phát hiện biển số*, coi đây là bước trung gian quan trọng của ALPR. Demo **không crop biển, không đọc ký tự**; đừng nói với giảng viên rằng pipeline đã end-to-end.
+**Phạm vi (cập nhật 2026-11-25, theo `main` sau PR #41):** pipeline gồm Dữ liệu V3 -> Stage 1 (YOLO26s, suy luận NMS-free) -> Demo localhost chỉ detect. **Stage 2 (đọc ký tự) đã bỏ do hết thời gian** (`SPEC.md`, PR #40): nhóm chỉ giao bài toán *phát hiện biển số*, coi đây là bước trung gian quan trọng của ALPR. Demo **không crop biển, không đọc ký tự**; đừng nói với giảng viên rằng pipeline đã end-to-end.
 
 ---
 
@@ -24,7 +24,7 @@
 ```mermaid
 flowchart LR
     A["Dữ liệu thô từ Video/Ảnh<br/>(nhiều độ phân giải)"] --> B["Chuẩn bị Dataset V3<br/>(Check hợp lệ, Dedup MD5+dHash,<br/>Chia 8:1:1 theo cảnh)"]
-    B --> C["Huấn luyện YOLO26n<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
+    B --> C["Huấn luyện YOLO26s<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
     C --> D["Quét ngưỡng trên tập VAL<br/>(Chốt CHOSEN_CONF)"]
     D --> E["Đo tập TEST 1 lần duy nhất<br/>& Khóa vào summary.json"]
     E --> F["Demo Gradio<br/>(Vẽ box + conf, bảng toạ độ)"]
@@ -134,8 +134,8 @@ flowchart TD
 
 **Mô hình**
 - ★ **YOLO:** Họ mô hình phát hiện vật thể một giai đoạn (one-stage detector) với cấu trúc 3 phần: *Backbone* (trích xuất đặc trưng), *Neck* (trộn đặc trưng đa tỉ lệ), và *Head* (dự đoán tọa độ + phân lớp). Thiết kế anchor-free giúp mô hình suy luận nhanh và đơn giản.
-- **YOLO26n:** Phiên bản *nano* — nhẹ và nhanh nhất trong họ `n / s / m / l / x`.
-- ★ **Học chuyển giao (Transfer learning / Fine-tuning):** Khởi tạo từ trọng số `yolo26n.pt` đã huấn luyện sẵn trên tập COCO thay vì train từ đầu (from scratch).
+- **YOLO26s:** Phiên bản *small* — lớn hơn `n` (nano), nhỏ hơn `m / l / x` trong họ `n / s / m / l / x`.
+- ★ **Học chuyển giao (Transfer learning / Fine-tuning):** Khởi tạo từ trọng số `yolo26s.pt` đã huấn luyện sẵn trên tập COCO thay vì train từ đầu (from scratch).
 - ★ **Bước nhảy đặc trưng (Stride 8 / 16 / 32) và bản đồ đặc trưng đa tỉ lệ:** Giải thích lý do vật thể nhỏ rất dễ bị mất thông tin ở các tầng sâu (stride lớn).
 - **Kỹ thuật phát hiện vật thể nhỏ (Small object detection):** Tăng độ phân giải đầu vào (`imgsz`), cắt nhỏ ảnh (tiling / SAHI), điều chỉnh tăng cường dữ liệu.
 
@@ -180,7 +180,7 @@ Trường hợp 2: Giữ nguyên imgsz = 1920 (độ phân giải gốc)
 ```mermaid
 flowchart LR
     subgraph TrainPhase ["1. Pha Huấn luyện (state: training -> train_done)"]
-        T1["Tập TRAIN"] --> T2["Fine-tune YOLO26n<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
+        T1["Tập TRAIN"] --> T2["Fine-tune YOLO26s<br/>(imgsz=1920, fliplr=0, scale=0.3)"]
         T2 --> T3["Lưu last.pt & best.pt<br/>+ config.json"]
     end
 
@@ -395,7 +395,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
      - Tham số `nms` của `predict`/`val`/`train` mặc định là `None` = NMS ngoài (`cfg/default.yaml`), và khi đó nhánh one-to-many được dùng, `iou` có tác dụng. Chỉ `nms=False` mới chọn nhánh one-to-one; lúc này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, **bỏ qua `iou`** (`utils/nms.py`).
      - Notebook (`NMS = False`, truyền `nms=NMS` vào train, val, predict, đo tốc độ) và demo đều dùng NMS-free. Vì vậy **không còn `NMS_IOU_GRID`, `CHOSEN_NMS_IOU`**; chỉ quét và chọn `conf`. `config.json` và `summary.json` ghi `nms: false`.
    - *Việc cần nhớ khi vấn đáp:* mAP, P, R và ms/ảnh của nhóm là số của nhánh one-to-one, nên khác số của chế độ NMS mặc định. Không so trực tiếp với benchmark của Ultralytics nếu chưa nói rõ chế độ.
-   - *Đã kiểm chứng bằng chạy thật:* run `full_stage1_img1920_s26848113` (A100, `nms: false` ghi trong `config.json`/`summary.json`) chạy trọn vẹn: train dừng sớm ở epoch 47, test 19,7 ms/ảnh. Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Chưa so với chế độ NMS mặc định nên chưa biết chế độ nào cho mAP/recall tốt hơn.
+   - *Đã kiểm chứng bằng chạy thật:* run `full_stage1_img1920_s145` (L4, `nms: false` ghi trong `config.json`/`summary.json`) chạy trọn vẹn: train dừng sớm ở epoch 34, test 34,1 ms/ảnh. Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Chưa so với chế độ NMS mặc định nên chưa biết chế độ nào cho mAP/recall tốt hơn.
 2. ★ **Loại bỏ DFL (Distribution Focal Loss):** Đơn giản hóa nhánh hồi quy tọa độ bounding box, giúp việc xuất mô hình (export) sang ONNX, TensorRT, CoreML hay TFLite thuận lợi hơn và ít phụ thuộc vào các toán tử đặc thù.
 3. ★ **Hàm mất mát ProgLoss + Gán nhãn STAL:**
    - *ProgLoss:* Tự động điều chỉnh trọng số giữa các thành phần loss (phân lớp, tọa độ box, loss phụ trợ) theo tiến độ epoch.
@@ -404,33 +404,32 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 **Các câu hỏi giảng viên có thể đặt ra ở phần này:**
 - *YOLO26 có gì mới so với YOLOv8 / YOLO11?* (Nêu 4 cải tiến trên).
-- *Vì sao chọn bản `n` (YOLO26n)?* (Xem mục "Vì sao dùng bản n" ngay bên dưới.)
+- *Vì sao chọn bản `s` (YOLO26s)?* (Xem mục "Vì sao dùng bản s" ngay bên dưới.)
 - *Cơ chế STAL hỗ trợ gì cho bài toán của nhóm?* (Giải thích STAL và liên hệ với thống kê 46,8% biển số `< 20 px` (68% ở test)).
 - *NMS-free nghĩa là gì, và tham số `iou` trong code của nhóm còn ý nghĩa không?* (Xem lưu ý ở điểm số 1 phía trên).
 
-#### Vì sao dùng bản `n` (YOLO26n)?
+#### Vì sao dùng bản `s` (YOLO26s)?
 
-> **Cảnh báo trước:** `SPEC.md`, notebook và lịch sử commit chỉ ghi *chọn* `yolo26n.pt`, **không ghi lý do** và không có thí nghiệm so sánh với `s/m/l`. Các lý do bên dưới là suy luận hợp lý từ cấu hình đã chốt, chưa phải quyết định có tài liệu. Trước khi vấn đáp, hãy tự xác nhận với nhóm (Linh, Khoa) lý do thật, và nếu lý do thật chỉ là "chọn bản nhỏ nhất cho nhanh" thì cứ nói thẳng như vậy rồi nêu các điểm dưới đây như phân tích bổ sung.
+> **Cảnh báo trước:** `SPEC.md`, notebook và lịch sử commit chỉ ghi *chọn* `yolo26s.pt`, **không ghi lý do** và paper không có thí nghiệm so sánh với `n/m/l`. Các lý do bên dưới là suy luận hợp lý từ cấu hình đã chốt, chưa phải quyết định có tài liệu. Trước khi vấn đáp, hãy tự xác nhận với nhóm (Linh, Khoa) lý do thật, rồi nêu các điểm dưới đây như phân tích bổ sung.
 
-**Họ YOLO26 chia theo kích thước:** `n` (nano) < `s` < `m` < `l` < `x`. Bản càng lớn thì càng nhiều tham số, nhiều phép tính (FLOPs), thường chính xác hơn nhưng chậm hơn và tốn bộ nhớ hơn. `n` là bản nhỏ nhất, nhanh nhất.
+**Họ YOLO26 chia theo kích thước:** `n` (nano) < `s` < `m` < `l` < `x`. Bản càng lớn thì càng nhiều tham số, nhiều phép tính (FLOPs), thường chính xác hơn nhưng chậm hơn và tốn bộ nhớ hơn. `s` là bước trung gian: chính xác hơn `n` mà vẫn đủ nhẹ để train ở `imgsz=1920`.
 
 **Các lý do có cơ sở trong repo:**
-1. **Chi phí tính toán ở `imgsz=1920` rất lớn.** Chi phí xử lý ảnh tỉ lệ với số pixel: 1920² so với 640² là gấp **9 lần**. SPEC ghi rõ bước train cần "GPU nhiều bộ nhớ (vd G4)" với batch 16; bản `n` giúp train được trong giới hạn GPU Colab. Bản `m/l` ở 1920 sẽ dễ tràn VRAM hoặc phải giảm batch. (Commit `eaef698` cũng phải chia nhỏ predict để tránh CUDA OOM ngay cả với bản `n`.)
-2. **Ngân sách thời gian Colab.** 100 epochs ở 1920 px đã nặng; Colab hay ngắt phiên (nên mới có resume, `last.pt`). Bản nhỏ giảm thời gian mỗi epoch và rủi ro mất phiên.
-3. **Tốc độ suy luận cho demo và triển khai.** Bài toán là nhận diện biển số trên video giao thông; ms/ảnh và FPS là chỉ số được báo cáo (`speed_at_chosen`). Bản `n` có lợi thế rõ nhất ở chỉ số này, và demo chạy được trên máy cá nhân (CUDA/MPS/CPU, `device.py`).
-4. **Bài toán chỉ có 1 lớp (`plate`).** Biển số có hình dạng đơn giản, lặp lại (chữ nhật, nền đồng nhất), nên không cần dung lượng mô hình lớn như bài toán 80 lớp của COCO.
-5. **Đã có pretrained COCO** (`yolo26n.pt`) nên fine-tune bản nhỏ vẫn hội tụ tốt.
-6. **Nhiều thí nghiệm lặp lại được:** bản nhỏ cho phép thử nhiều cấu hình (`imgsz`, `scale`, ngưỡng) trong thời gian hạn chế trước hạn nộp 27/11.
+1. **Biển nhỏ cần dung lượng mô hình.** Dữ liệu có 46,8% biển dưới 20 px (68% ở test); bản `s` có nhiều tham số hơn nên có chỗ học đặc trưng của vật thể rất nhỏ tốt hơn bản `n`.
+2. **Chi phí tính toán ở `imgsz=1920` vẫn chấp nhận được.** 1920² so với 640² là gấp **9 lần** số pixel, nhưng với batch 16, bản `s` vẫn train được trên GPU L4 của Colab (run `s145`: 34 epoch, khoảng 20 200 s). Bản `m/l` ở 1920 sẽ dễ tràn VRAM hoặc phải giảm batch. (Commit `eaef698` chia nhỏ predict để tránh CUDA OOM.)
+3. **Tốc độ vẫn đủ cho video.** Đo trên L4, batch 1: 34,1 ms/ảnh (29,3 FPS), xấp xỉ luồng video 25--30 khung hình/giây; demo chạy được trên máy cá nhân (CUDA/MPS/CPU, `device.py`) nhưng chậm hơn bản `n`.
+4. **Bài toán chỉ có 1 lớp (`plate`)** nên không cần model quá lớn như bài toán 80 lớp của COCO.
+5. **Đã có pretrained COCO** (`yolo26s.pt`) nên fine-tune hội tụ tốt.
 
 **Đánh đổi / điểm yếu cần thừa nhận (giảng viên rất dễ hỏi xoáy):**
-- Bản `n` có **dung lượng thấp hơn**, thường kém `s/m` về mAP, đặc biệt ở vật thể nhỏ và khó. Với dữ liệu có 46,8% biển dưới 20 px (68% ở test), đây là nhóm model nhỏ dễ yếu nhất. Chưa có số liệu chứng minh `n` đủ tốt so với `s`.
-- **Không có ablation** `n` vs `s` (hoặc `m`) trong dự án. Nếu bị hỏi "sao biết bản lớn hơn không tốt hơn?", câu trả lời trung thực là: chưa thử, đây là hạn chế và hướng mở rộng.
-- Điểm nghẽn có thể là **độ phân giải/stride** (đã xử lý bằng `imgsz=1920`) hơn là dung lượng model. Số liệu recall theo px trên test ủng hộ một phần: biển `< 6 px` gần như không bắt được (1,3%) dù đã ở 1920, recall tăng đều theo độ rộng và đạt 0.5 ở 12 px. Nhưng chưa có ablation `n` vs `s` nên vẫn không tách được phần nào do stride, phần nào do dung lượng model; và val khó hơn test ở cùng kích thước, nên kích thước không phải yếu tố duy nhất.
+- **Không có ablation** `n` vs `s` (hay `m`) trong paper. Nếu bị hỏi "sao biết bản `s` là lựa chọn tốt?", câu trả lời trung thực là: chưa so sánh có kiểm soát (cùng seed, cùng dữ liệu), đây là hạn chế đã nêu trong mục Hạn chế của paper.
+- **Chậm hơn bản `n`**: 29,3 FPS trên L4 chỉ vừa đủ cho video 25--30 fps; trên CPU hoặc thiết bị biên chưa đo.
+- Điểm nghẽn có thể là **độ phân giải/stride** hơn là dung lượng model. Số liệu recall theo px trên test: biển `< 6 px` gần như không bắt được (7/1 254, tức 0,6%) dù đã ở 1920; recall từng nhóm 1 px vượt 0,5 từ 12 px. Chưa có ablation nên không tách được phần do stride và phần do dung lượng model; val khó hơn test ở cùng kích thước nên kích thước không phải yếu tố duy nhất.
 
 **Cách trả lời mẫu (ngắn gọn, trung thực):**
-> "Nhóm chọn bản nano vì chúng em train ở độ phân giải gốc 1920 để giữ các biển nhỏ dưới 20 px, nên chi phí tính toán và VRAM đã gấp khoảng 9 lần so với 640. Bản nano cho phép train được trong giới hạn GPU Colab, lặp lại thí nghiệm nhanh, và có tốc độ suy luận tốt cho demo. Bài toán chỉ có một lớp biển số nên không cần model quá lớn. Hạn chế là bản nano có dung lượng thấp hơn, và nhóm chưa chạy ablation với bản `s` để định lượng mức đánh đổi; đây là việc có thể làm tiếp nếu còn thời gian."
+> "Nhóm dùng bản small (`yolo26s`) vì dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng mô hình lớn hơn bản nano, nhưng vẫn train được ở độ phân giải gốc 1920 với batch 16 trên GPU Colab L4 và đạt khoảng 29 FPS. Bài toán chỉ có một lớp biển số nên không cần model lớn hơn nữa. Hạn chế là nhóm chưa chạy ablation có kiểm soát giữa các cỡ `n/s/m`, nên chưa định lượng được mức đánh đổi; đây là hướng mở rộng."
 
-**Việc nên làm trước ngày vấn đáp (nếu còn GPU/thời gian):** train thử `yolo26s` với cùng cấu hình, so sánh mAP, recall nhóm `<20 px`, ms/ảnh với `yolo26n`. Chỉ cần một bảng nhỏ là đủ biến điểm yếu thành điểm mạnh. Nhớ chọn ngưỡng trên val và đo test một lần, như với bản `n`.
+**Việc nên làm trước ngày vấn đáp (nếu còn GPU/thời gian):** nếu muốn trả lời chắc hơn, train thêm `yolo26n` hoặc `yolo26m` với cùng cấu hình và seed 145, so sánh mAP, recall nhóm `<20 px`, ms/ảnh với `yolo26s`; chọn ngưỡng trên val và đo test một lần như run hiện tại. Chỉ làm khi còn thời gian, không đưa vào paper nếu chưa kịp cập nhật toàn bộ.
 
 ---
 
@@ -492,11 +491,11 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > - **`fliplr=0` (Tắt lật ảnh ngang):** Việc lật ngược ảnh theo chiều ngang sẽ làm chuỗi ký tự và bố cục trên biển số bị phản chiếu gương, tạo ra các mẫu không tồn tại trong thực tế.
 > - **`scale=0.3` (Giảm biên độ thu phóng từ 0.5 xuống 0.3):** Mặc định của Ultralytics là `scale=0.5` (có thể thu nhỏ ảnh xuống còn 50%). Với các biển số vốn chỉ rộng khoảng 13 px, nếu bị thu nhỏ thêm 50% trong lúc augment thì chỉ còn ~6 px, trở thành nhiễu không thể nhận diện. Giữ `scale=0.3` giúp vừa đa dạng hóa kích thước vừa không làm biển số nhỏ bị biến mất.
 
-**Câu 9. Tại sao lại khởi tạo từ trọng số pretrained `yolo26n.pt`?**
-> **Trả lời:** Đây là kỹ thuật **học chuyển giao (Transfer Learning)**. Trọng số `yolo26n.pt` đã được huấn luyện trên tập dữ liệu lớn COCO nên các tầng Backbone đã học sẵn khả năng trích xuất các đặc trưng thị giác cơ bản như cạnh, góc, màu sắc và kết cấu. Nhờ fine-tune từ trọng số này, mô hình hội tụ nhanh hơn rất nhiều và đạt độ chính xác tốt dù tập dữ liệu biển số của nhóm có quy mô vừa phải.
+**Câu 9. Tại sao lại khởi tạo từ trọng số pretrained `yolo26s.pt`?**
+> **Trả lời:** Đây là kỹ thuật **học chuyển giao (Transfer Learning)**. Trọng số `yolo26s.pt` đã được huấn luyện trên tập dữ liệu lớn COCO nên các tầng Backbone đã học sẵn khả năng trích xuất các đặc trưng thị giác cơ bản như cạnh, góc, màu sắc và kết cấu. Nhờ fine-tune từ trọng số này, mô hình hội tụ nhanh hơn rất nhiều và đạt độ chính xác tốt dù tập dữ liệu biển số của nhóm có quy mô vừa phải.
 
-**Câu 9b. Tại sao dùng bản `n` (nano) mà không dùng `s/m/l`?**
-> **Trả lời:** Xem mục "Vì sao dùng bản `n`" ở Phần 1, mục 2b. Tóm tắt: train ở `imgsz=1920` tốn gấp ~9 lần tính toán so với 640 nên cần model nhẹ để vừa VRAM và thời gian Colab; bài toán chỉ 1 lớp; cần tốc độ suy luận tốt cho demo. Thừa nhận hạn chế: dung lượng thấp hơn và dự án chưa có ablation với bản `s`. Lưu ý: repo không ghi lý do gốc, hãy xác nhận với nhóm trước khi trả lời.
+**Câu 9b. Tại sao dùng bản `s` (small) mà không dùng `n` hay `m/l`?**
+> **Trả lời:** Xem mục "Vì sao dùng bản `s`" ở Phần 1, mục 2b. Tóm tắt: dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng hơn bản `n`; train ở `imgsz=1920` vẫn vừa VRAM của GPU Colab L4 với batch 16, còn `m/l` dễ tràn; tốc độ đo được 29,3 FPS (batch 1, L4). Thừa nhận hạn chế: dự án chưa có ablation có kiểm soát giữa các cỡ model. Lưu ý: repo không ghi lý do gốc, hãy xác nhận với nhóm trước khi trả lời.
 
 **Câu 10. Tại sao phải khóa cứng phiên bản thư viện `ultralytics==8.4.215`?**
 > **Trả lời:** Do nhóm huấn luyện trên Google Colab, mỗi khi mở phiên làm việc mới (session) thì môi trường lại được cài đặt lại từ đầu. Giữa các bản cập nhật nhỏ `8.4.x` của Ultralytics có thể thay đổi giá trị tham số mặc định hoặc hành vi suy luận (quan trọng với YOLO26 vì cách chọn nhánh NMS-free/one-to-many phụ thuộc tham số `nms` và code của head), hoặc cấu trúc lưu trữ trong file checkpoint `.pt`. Demo cũng pin cùng bản (`pyproject.toml`, nhóm `[demo]`) để suy luận y hệt lúc train. Việc khóa cứng phiên bản `8.4.215` đảm bảo quá trình huấn luyện nối tiếp (resume) qua nhiều ngày không bị lỗi tương thích và kết quả đánh giá hoàn toàn tái lập được.
@@ -606,7 +605,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > **Trả lời:**
 > - Thứ nhất, hàm gọi `model.predict(path, ...)` trên **từng đường dẫn ảnh đơn lẻ** trong vòng lặp (tối đa 200 ảnh test) để ép mô hình chạy ở chế độ **`batch=1` thực sự** (nếu truyền cả list đường dẫn vào 1 lần, Ultralytics sẽ gom thành batch lớn làm sai lệch độ trễ).
 > - Thứ hai, code **bỏ qua 10 bức ảnh đầu tiên (`warmup=10`)** vì ở những lần chạy đầu, GPU và PyTorch còn tốn thời gian khởi tạo CUDA kernels và cấp phát bộ nhớ đệm nên thời gian cao bất thường.
-> - Thứ ba, thay vì đo thời gian bao gồm cả bước đọc file ảnh từ ổ đĩa, code lấy trực tiếp từ điển `.speed` nội bộ của Ultralytics gồm 3 khâu trên RAM/GPU: `ms_preprocess` (letterbox, chuẩn hóa tensor) + `ms_inference` (chạy qua mạng YOLO26n) + `ms_postprocess` (lọc ngưỡng và chuyển đổi tọa độ box), từ đó tính `ms_total` và `fps = 1000.0 / ms_total`.
+> - Thứ ba, thay vì đo thời gian bao gồm cả bước đọc file ảnh từ ổ đĩa, code lấy trực tiếp từ điển `.speed` nội bộ của Ultralytics gồm 3 khâu trên RAM/GPU: `ms_preprocess` (letterbox, chuẩn hóa tensor) + `ms_inference` (chạy qua mạng YOLO26s) + `ms_postprocess` (lọc ngưỡng và chuyển đổi tọa độ box), từ đó tính `ms_total` và `fps = 1000.0 / ms_total`.
 
 ---
 
@@ -622,7 +621,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 **Câu 30. (Hỏi xoáy về biểu diễn hình học) Camera giao thông thường lắp trên cao hoặc lệch góc nhìn chéo xuống đường làm biển số bị nghiêng/xoay. Tại sao nhóm chỉ dùng khung chữ nhật đứng AABB (`cx, cy, w, h`) mà không dùng khung xoay OBB (Oriented Bounding Box) hay đa giác 4 đỉnh (Polygon)?**
 > **Trả lời:**
 > - Với góc lắp đặt camera giám sát giao thông thông thường, góc nghiêng (roll angle) của biển số trong mặt phẳng ảnh là khá nhỏ, nên khung chữ nhật thẳng AABB vẫn ôm sát biển số với phần diện tích nền dư ở 4 góc không đáng kể.
-> - Về mặt kỹ thuật, sử dụng AABB giúp quy trình gán nhãn trên CVAT nhanh và ít sai số chủ quan hơn, đồng thời mô hình YOLO26n chỉ cần hồi quy 4 tham số tọa độ chuẩn thay vì phải học thêm tham số góc xoay $\theta$ (vốn hay gặp vấn đề bất liên tục tại biên góc xoay trong OBB), nhờ đó mô hình nhẹ hơn và hội tụ ổn định hơn cho nhiệm vụ phát hiện vùng biển số ở Stage 1.
+> - Về mặt kỹ thuật, sử dụng AABB giúp quy trình gán nhãn trên CVAT nhanh và ít sai số chủ quan hơn, đồng thời mô hình YOLO26s chỉ cần hồi quy 4 tham số tọa độ chuẩn thay vì phải học thêm tham số góc xoay $\theta$ (vốn hay gặp vấn đề bất liên tục tại biên góc xoay trong OBB), nhờ đó mô hình nhẹ hơn và hội tụ ổn định hơn cho nhiệm vụ phát hiện vùng biển số ở Stage 1.
 
 **Câu 31. ★ (Hỏi xoáy về lỗ hổng thuật toán Union-Find) Trong hàm `dedup`, nhóm dùng cấu trúc Union-Find có tính chất bắc cầu: nếu ảnh $A$ gần giống ảnh $B$ (`dHash <= 6`), và ảnh $B$ gần giống ảnh $C$ (`dHash <= 6`), thì $A, B, C$ sẽ bị gom vào cùng 1 cụm. Vậy nếu một chiếc xe đang chạy chậm qua 50 frame liên tiếp, liệu tính bắc cầu có gom nhầm cả 50 frame đó thành 1 ảnh duy nhất không?**
 > **Trả lời:**
@@ -642,7 +641,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 **Câu 33. (Hỏi xoáy về VRAM và Batch Size) Ảnh đầu vào `imgsz=1920` có diện tích điểm ảnh lớn gấp $3 \times 3 = 9$ lần so với mức `640` chuẩn. Nhóm đặt `BATCH_SIZE = 16` ở `imgsz=1920` thì chạy trên GPU nào của Colab? Nếu máy chấm bài hoặc phiên Colab chỉ cấp GPU Tesla T4 (15GB VRAM) và bị lỗi `CUDA Out of Memory (OOM)` khi train thì xử lý thế nào?**
 > **Trả lời:**
-> - Để train `imgsz=1920` với `batch=16`, dù đã dùng phiên bản nhẹ nhất `YOLO26n` và cơ chế tính toán độ chính xác hỗn hợp (`AMP / FP16` tự động của Ultralytics), vẫn cần GPU có bộ nhớ VRAM lớn trên Colab (như NVIDIA L4/G4 24GB hoặc A100 40GB như đã nêu trong `SPEC.md`).
+> - Để train `imgsz=1920` với `batch=16`, dù đã dùng phiên bản nhỏ `YOLO26s` và cơ chế tính toán độ chính xác hỗn hợp (`AMP / FP16` tự động của Ultralytics), vẫn cần GPU có bộ nhớ VRAM lớn trên Colab (như NVIDIA L4/G4 24GB hoặc A100 40GB như đã nêu trong `SPEC.md`).
 > - Nếu chạy trên GPU có VRAM nhỏ hơn (như Tesla T4 15GB) và gặp lỗi `CUDA OOM` lúc train, cách xử lý đúng là **giảm `BATCH_SIZE` xuống `8` hoặc `4`** (khi đó Ultralytics sẽ tự động điều chỉnh bước nhảy tích lũy gradient `accumulate = max(round(64 / batch), 1)` và co giãn learning rate tương ứng để giữ ổn định quá trình tối ưu). Tuyệt đối **không giảm `imgsz` xuống 640** vì sẽ làm mất khả năng học các biển số nhỏ `< 20 px`.
 
 **Câu 34. (Hỏi xoáy về các Augmentation khác) Ngoài hai tham số nhóm đã chỉnh là `fliplr=0.0` và `scale=0.3`, còn các kỹ thuật augmentation khác như `flipud` (lật dọc), `mosaic`, `hsv` đang hoạt động như thế nào trong quá trình train?**
@@ -722,14 +721,14 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ## Phần 5. Paper và trạng thái hiện tại (2026-11-25)
 
 - **Paper** nằm ở `paper/` (IEEEtran, tiếng Việt, ~8 trang), đã merge vào `main` (PR #41). Dịch bằng `pdflatex -> bibtex -> pdflatex x2` (cần `/Library/TeX/texbin` trong PATH). `hyperref` dùng `hidelinks` để PDF không có khung màu quanh trích dẫn.
-- **Kết quả V3 đã điền vào paper** (các section không còn ô `\tbd`), lấy từ `summary.json` của run `full_stage1_img1920_s26848113`.
-- **Số liệu bỏ túi** (conf 0.2, NMS-free, A100):
+- **Kết quả V3 đã điền vào paper** (các section không còn ô `\tbd`), lấy từ `summary.json` của run `full_stage1_img1920_s145` (YOLO26s, seed 145, NVIDIA L4, dừng sớm epoch 34; hình `paper/figures/recall_by_width_px.png` cũng lấy từ run này). Không còn dùng run seed 26848113 (YOLO26n).
+- **Số liệu bỏ túi** (conf 0.2, NMS-free, L4):
 
   | | mAP50 | mAP50-95 | P | R | F1 | FP/ảnh | Recall <20 / 20–27 / >=28 |
   |---|---|---|---|---|---|---|---|
-  | val | 0.658 | 0.399 | 0.953 | 0.512 | 0.667 | 0.27 | 0.107 / 0.316 / 0.782 |
-  | test | 0.636 | 0.349 | 0.946 | 0.517 | 0.668 | 0.46 | 0.357 / 0.790 / 0.914 |
+  | val | 0.701 | 0.431 | 0.947 | 0.552 | 0.698 | 0.34 | 0.159 / 0.389 / 0.804 |
+  | test | 0.695 | 0.379 | 0.959 | 0.522 | 0.676 | 0.34 | 0.341 / 0.872 / 0.941 |
 
-  Test theo cảnh: `v2a8d0a189d` R 0.623, `mixed` R 0.421. Tốc độ 19.7 ms/ảnh (50.7 FPS, batch 1). Recall cộng dồn test: `>=20 px` 0.861, `>=28 px` 0.914; biển `< 6 px` gần như không bắt được.
-- **Việc còn lại:** cân nhắc đưa hình `recall_by_width_px.png` (recall cộng dồn theo độ rộng, notebook mục 6.1) vào paper; kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
+  Test theo cảnh: `v2a8d0a189d` P 0.977, R 0.616, FP/ảnh 0.17; `mixed` P 0.937, R 0.437, FP/ảnh 0.60. Tốc độ 34.1 ms/ảnh (29.3 FPS, batch 1). Recall cộng dồn test: `>=10 px` 0.758, `>=20 px` 0.911, `>=28 px` 0.941; biển `< 6 px` gần như không bắt được (7/1254).
+- **Việc còn lại:** kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
 - **Cách nói về hạn chế:** val ít cảnh, test lệch biển nhỏ, một seed duy nhất, chỉ phát hiện (không đọc ký tự).
