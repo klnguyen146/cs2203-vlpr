@@ -4,7 +4,7 @@ from pathlib import Path
 
 # thư mục run Stage 1 (chứa best.pt và summary.json); mặc định cố định run seed 145 (YOLO26s, conf 0.1)
 ROOT = Path(__file__).resolve().parents[2]
-STAGE1_RUN_DIR = Path(os.environ.get("LPR_STAGE1_RUN_DIR", ROOT / "full_stage1_img1920_s145"))
+STAGE1_RUN_DIR = Path(os.environ.get("LPR_STAGE1_RUN_DIR", ROOT / "results" / "stage1" / "yolo26s_s145"))
 
 # demo localhost
 DEMO_HOST = os.environ.get("LPR_DEMO_HOST", "127.0.0.1")
