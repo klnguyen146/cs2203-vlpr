@@ -1,4 +1,4 @@
-"""python -m lpr.review {demo,build,assign,serve,merge,report,filter}"""
+"""python -m lpr.review {demo,build,assign,serve,merge,report,filter,suggest}"""
 import argparse
 import json
 from pathlib import Path
@@ -8,8 +8,9 @@ from .build import assign, build
 from .fetch import FetchError, fetch, missing_images
 from .demo import make_demo
 from .merge import merge
-from .schema import DEFAULT_WORK, read_csv
+from .schema import DEFAULT_WORK, SUGGEST_WEIGHTS, read_csv
 from .report import write_unsure_report
+from .suggest import detect_tiled, suggest, yolo_predict
 from .server import serve
 
 
@@ -60,6 +61,21 @@ def main():
     x.add_argument("--out", help="thư mục đích: sao chép dataset đã lọc vào <out>/<video>/dataset_<user>/ (mặc định: thư mục *_filtered cạnh bản gốc)")
     x.add_argument("--keep-empty", action="store_true", help="giữ frame không còn box nào (nhãn rỗng); mặc định bỏ frame đó")
     x.add_argument("--dry-run", action="store_true", help="chỉ thống kê, không ghi file")
+    g = sp.add_parser("suggest", help="gợi ý biển bị detector bỏ sót bằng model YOLO chạy toàn frame (ghi suggestions.json)")
+    g.add_argument("--work", required=True, help="thư mục kết quả của một video (output/<video>)")
+    g.add_argument("--user", required=True, help="người dùng có frame cần gợi ý (A hoặc B); chạy lần lượt cho từng người")
+    g.add_argument("--weights", default=str(SUGGEST_WEIGHTS), help="file .pt của detector biển (mặc định: models/suggest_plate/best.pt, đổi bằng env LPR_SUGGEST_WEIGHTS)")
+    g.add_argument("--images-root", help="thư mục gốc Stage 2 trên máy này (mặc định: env LPR_STAGE2_ROOT hoặc thư mục nhớ trong workspace.json)")
+    g.add_argument("--offset", type=int, default=0, help="bỏ N frame đầu (theo sample_id) trước khi lấy --limit")
+    g.add_argument("--limit", type=int, help="chỉ xử lý N frame (theo sample_id, sau --offset)")
+    g.add_argument("--conf", type=float, default=0.05, help="confidence tối thiểu của gợi ý (0-1)")
+    g.add_argument("--imgsz", type=int, default=640, help="imgsz của model; với --tile nên bằng cạnh ô")
+    g.add_argument("--tile", type=int, default=640, help="cạnh ô cắt frame (px); 0 = chạy cả frame một lần")
+    g.add_argument("--overlap", type=float, default=0.25, help="độ chồng giữa hai ô (0-1)")
+    g.add_argument("--iou", type=float, default=0.3, help="bỏ gợi ý trùng box có sẵn từ IoU này")
+    g.add_argument("--min-width", type=float, default=6, help="bỏ gợi ý rộng dưới ngưỡng này (px)")
+    g.add_argument("--eval", action="store_true", help="không ghi file; chấm theo biển bạn đã tự thêm để chọn --conf")
+    g.add_argument("--dry-run", action="store_true", help="chỉ đếm gợi ý, không ghi suggestions.json")
     args = ap.parse_args()
 
     if args.cmd == "demo":
@@ -104,6 +120,15 @@ def main():
             tot = {k: sum(r[k] for r in res) for k in ("boxes_in", "boxes_out", "frames_in", "frames_out")}
             print(f"Tổng {len(res)} dataset: box {tot['boxes_in']} -> {tot['boxes_out']}, frame {tot['frames_in']} -> {tot['frames_out']}"
                   + (" (dry-run, chưa ghi)" if args.dry_run else ""))
+    elif args.cmd == "suggest":
+        predict = yolo_predict(args.weights, args.conf, args.imgsz)
+        res = suggest(args.work, args.user, lambda img: detect_tiled(predict, img, args.tile, args.overlap), args.images_root, args.limit,
+                      args.iou, args.min_width, args.conf, args.eval, args.dry_run, offset=args.offset)
+        print(f"{res['frames']} frame, {res['suggestions']} gợi ý" + (f", thiếu ảnh {res['missing_images']} frame" if res["missing_images"] else ""))
+        for e in res.get("eval", []):
+            print(f"conf >= {e['conf']}: tìm lại {e['hit']}/{e['gt']} biển bị sót (recall {e['recall']:.0%}), gợi ý thừa {e['extra_per_frame']:.1f}/frame")
+        if res.get("file"):
+            print(f"Đã ghi {res['file']} -- mở lại frame trong giao diện, chọn gợi ý nét đứt rồi bấm A.")
     elif args.cmd == "report":
         print(write_unsure_report(args.work, args.user))
 
