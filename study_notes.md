@@ -334,12 +334,12 @@ Ngoài các chỉ số học thuật chuẩn ở trên, code của nhóm còn đ
   - Tính riêng công thức $\text{Recall} = \frac{TP}{TP + FN}$ cho từng nhóm biển số theo **chiều rộng** box trên ảnh gốc (`w_px`):
     - Nhóm **`< 20 px`** (xe ở rất xa, biển cực nhỏ): Recall thấp nhất, dùng để chỉ ra giới hạn vật lý của mô hình.
     - Nhóm **`20–27 px`** (xe ở cự ly trung bình) và **`>= 28 px`** (xe ở gần, biển rõ nét): Recall cao hơn hẳn.
-  - **Số thật của nhóm (conf 0.2):** val `0.107 / 0.316 / 0.782`; test `0.357 / 0.790 / 0.914` (thứ tự `<20 / 20–27 / >=28`). Ở cùng nhóm kích thước, val khó hơn test nhiều.
+  - **Số thật của nhóm (conf 0.1):** val `0.234 / 0.453 / 0.854`; test `0.401 / 0.907 / 0.960` (thứ tự `<20 / 20–27 / >=28`). Ở cùng nhóm kích thước, val khó hơn test nhiều.
 - ★ **Recall theo từng px độ rộng và recall cộng dồn (notebook mục 6.1, `recall_by_width_px.csv`):**
   - Chia GT thành nhóm 1 px (`<1`, `1`, …, `27`, `>=28`), tính recall từng nhóm ở ngưỡng đã khóa; chạy lại trên `best.pt`, không train lại, không đổi `summary.json`.
   - **Recall cộng dồn ở mốc k** = recall của mọi biển rộng `>= k px`. Mượt hơn recall theo px (nhóm 1 px ít mẫu thì số nhảy lung tung) và trả lời thẳng câu "chỉ xét biển từ k px trở lên thì bắt được bao nhiêu %".
-  - **Test:** biển `< 6 px` (1254 box, 15% test) gần như không bắt được (16/1254 = 1,3%); recall theo px đạt 0.5 ở 12 px, khoảng 0.75–0.8 từ 19–20 px. Cộng dồn: `>=10 px` 0.714, `>=20 px` 0.861, `>=28 px` 0.914.
-  - **Val:** recall theo px chỉ vượt 0.5 từ 27 px; cộng dồn `>=20 px` 0.659, `>=28 px` 0.782. Hai nhóm bất thường: 11 px (396 box, recall 0.005) và 25 px (377 box, recall 0.122) -- chưa rõ nguyên nhân, cần xem ảnh lỗi val ở mục 5.3 trước khi giải thích.
+  - **Test:** biển `< 6 px` (1254 box, 15% test) gần như không bắt được (15/1254 = 1,2%); recall theo px đạt 0.5 ở 11 px. Cộng dồn: `>=10 px` 0.809, `>=20 px` 0.937, `>=28 px` 0.960.
+  - **Val:** recall theo px chỉ vượt 0.5 từ 20 px; cộng dồn `>=20 px` 0.748, `>=28 px` 0.854. Hai nhóm bất thường: 11 px (396 box, recall 0.025) và 25 px (377 box, recall 0.170) -- chưa rõ nguyên nhân, cần xem ảnh lỗi val ở mục 5.3 trước khi giải thích.
 - **Các thông số đo tốc độ suy luận:**
   - **`ms/ảnh` (Latency — Độ trễ tính bằng mili-giây):** Thời gian từ lúc đưa 1 bức ảnh vào mô hình đến lúc nhận được tọa độ box (đo ở `batch=1`). Ví dụ `25 ms/ảnh` (0.025 giây).
   - **`FPS` (Frames Per Second — Số khung hình/giây):** $\text{FPS} = \frac{1000}{\text{ms/ảnh}}$. Ví dụ `25 ms/ảnh` tương đương `1000 / 25 = 40 FPS` (chạy mượt hơn chuẩn video thời gian thực 30 FPS).
@@ -395,7 +395,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
      - Tham số `nms` của `predict`/`val`/`train` mặc định là `None` = NMS ngoài (`cfg/default.yaml`), và khi đó nhánh one-to-many được dùng, `iou` có tác dụng. Chỉ `nms=False` mới chọn nhánh one-to-one; lúc này `non_max_suppression` chỉ lọc theo `conf` và `max_det`, **bỏ qua `iou`** (`utils/nms.py`).
      - Notebook (`NMS = False`, truyền `nms=NMS` vào train, val, predict, đo tốc độ) và demo đều dùng NMS-free. Vì vậy **không còn `NMS_IOU_GRID`, `CHOSEN_NMS_IOU`**; chỉ quét và chọn `conf`. `config.json` và `summary.json` ghi `nms: false`.
    - *Việc cần nhớ khi vấn đáp:* mAP, P, R và ms/ảnh của nhóm là số của nhánh one-to-one, nên khác số của chế độ NMS mặc định. Không so trực tiếp với benchmark của Ultralytics nếu chưa nói rõ chế độ.
-   - *Đã kiểm chứng bằng chạy thật:* run `full_stage1_img1920_s145` (L4, `nms: false` ghi trong `config.json`/`summary.json`) chạy trọn vẹn: train dừng sớm ở epoch 34, test 34,1 ms/ảnh. Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Chưa so với chế độ NMS mặc định nên chưa biết chế độ nào cho mAP/recall tốt hơn.
+   - *Đã kiểm chứng bằng chạy thật:* run `full_stage1_img1920_s145` (L4, `nms: false` ghi trong `config.json`/`summary.json`) chạy trọn vẹn: train dừng sớm ở epoch 34, test 33,1 ms/ảnh. Lỗi segfault khi chạy local là do conda `base` và torch cùng nạp OpenMP; gọi thẳng `.venv/bin/python` (xem `README.md`) và `scripts/demo.py` đặt `KMP_DUPLICATE_LIB_OK` để tránh. Chưa so với chế độ NMS mặc định nên chưa biết chế độ nào cho mAP/recall tốt hơn.
 2. ★ **Loại bỏ DFL (Distribution Focal Loss):** Đơn giản hóa nhánh hồi quy tọa độ bounding box, giúp việc xuất mô hình (export) sang ONNX, TensorRT, CoreML hay TFLite thuận lợi hơn và ít phụ thuộc vào các toán tử đặc thù.
 3. ★ **Hàm mất mát ProgLoss + Gán nhãn STAL:**
    - *ProgLoss:* Tự động điều chỉnh trọng số giữa các thành phần loss (phân lớp, tọa độ box, loss phụ trợ) theo tiến độ epoch.
@@ -417,17 +417,17 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 **Các lý do có cơ sở trong repo:**
 1. **Biển nhỏ cần dung lượng mô hình.** Dữ liệu có 46,8% biển dưới 20 px (68% ở test); bản `s` có nhiều tham số hơn nên có chỗ học đặc trưng của vật thể rất nhỏ tốt hơn bản `n`.
 2. **Chi phí tính toán ở `imgsz=1920` vẫn chấp nhận được.** 1920² so với 640² là gấp **9 lần** số pixel, nhưng với batch 16, bản `s` vẫn train được trên GPU L4 của Colab (run `s145`: 34 epoch, khoảng 20 200 s). Bản `m/l` ở 1920 sẽ dễ tràn VRAM hoặc phải giảm batch. (Commit `eaef698` chia nhỏ predict để tránh CUDA OOM.)
-3. **Tốc độ vẫn đủ cho video.** Đo trên L4, batch 1: 34,1 ms/ảnh (29,3 FPS), xấp xỉ luồng video 25--30 khung hình/giây; demo chạy được trên máy cá nhân (CUDA/MPS/CPU, `device.py`) nhưng chậm hơn bản `n`.
+3. **Tốc độ vẫn đủ cho video.** Đo trên L4, batch 1: 33,1 ms/ảnh (30,2 FPS), xấp xỉ luồng video 25--30 khung hình/giây; demo chạy được trên máy cá nhân (CUDA/MPS/CPU, `device.py`) nhưng chậm hơn bản `n`.
 4. **Bài toán chỉ có 1 lớp (`plate`)** nên không cần model quá lớn như bài toán 80 lớp của COCO.
 5. **Đã có pretrained COCO** (`yolo26s.pt`) nên fine-tune hội tụ tốt.
 
 **Đánh đổi / điểm yếu cần thừa nhận (giảng viên rất dễ hỏi xoáy):**
 - **Không có ablation** `n` vs `s` (hay `m`) trong paper. Nếu bị hỏi "sao biết bản `s` là lựa chọn tốt?", câu trả lời trung thực là: chưa so sánh có kiểm soát (cùng seed, cùng dữ liệu), đây là hạn chế đã nêu trong mục Hạn chế của paper.
-- **Chậm hơn bản `n`**: 29,3 FPS trên L4 chỉ vừa đủ cho video 25--30 fps; trên CPU hoặc thiết bị biên chưa đo.
-- Điểm nghẽn có thể là **độ phân giải/stride** hơn là dung lượng model. Số liệu recall theo px trên test: biển `< 6 px` gần như không bắt được (7/1 254, tức 0,6%) dù đã ở 1920; recall từng nhóm 1 px vượt 0,5 từ 12 px. Chưa có ablation nên không tách được phần do stride và phần do dung lượng model; val khó hơn test ở cùng kích thước nên kích thước không phải yếu tố duy nhất.
+- **Chậm hơn bản `n`**: 30,2 FPS trên L4 chỉ vừa đủ cho video 25--30 fps; trên CPU hoặc thiết bị biên chưa đo.
+- Điểm nghẽn có thể là **độ phân giải/stride** hơn là dung lượng model. Số liệu recall theo px trên test: biển `< 6 px` gần như không bắt được (15/1 254, tức 1,2%) dù đã ở 1920; recall từng nhóm 1 px vượt 0,5 từ 11 px. Chưa có ablation nên không tách được phần do stride và phần do dung lượng model; val khó hơn test ở cùng kích thước nên kích thước không phải yếu tố duy nhất.
 
 **Cách trả lời mẫu (ngắn gọn, trung thực):**
-> "Nhóm dùng bản small (`yolo26s`) vì dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng mô hình lớn hơn bản nano, nhưng vẫn train được ở độ phân giải gốc 1920 với batch 16 trên GPU Colab L4 và đạt khoảng 29 FPS. Bài toán chỉ có một lớp biển số nên không cần model lớn hơn nữa. Hạn chế là nhóm chưa chạy ablation có kiểm soát giữa các cỡ `n/s/m`, nên chưa định lượng được mức đánh đổi; đây là hướng mở rộng."
+> "Nhóm dùng bản small (`yolo26s`) vì dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng mô hình lớn hơn bản nano, nhưng vẫn train được ở độ phân giải gốc 1920 với batch 16 trên GPU Colab L4 và đạt khoảng 30 FPS. Bài toán chỉ có một lớp biển số nên không cần model lớn hơn nữa. Hạn chế là nhóm chưa chạy ablation có kiểm soát giữa các cỡ `n/s/m`, nên chưa định lượng được mức đánh đổi; đây là hướng mở rộng."
 
 **Việc nên làm trước ngày vấn đáp (nếu còn GPU/thời gian):** nếu muốn trả lời chắc hơn, train thêm `yolo26n` hoặc `yolo26m` với cùng cấu hình và seed 145, so sánh mAP, recall nhóm `<20 px`, ms/ảnh với `yolo26s`; chọn ngưỡng trên val và đo test một lần như run hiện tại. Chỉ làm khi còn thời gian, không đưa vào paper nếu chưa kịp cập nhật toàn bộ.
 
@@ -495,7 +495,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 > **Trả lời:** Đây là kỹ thuật **học chuyển giao (Transfer Learning)**. Trọng số `yolo26s.pt` đã được huấn luyện trên tập dữ liệu lớn COCO nên các tầng Backbone đã học sẵn khả năng trích xuất các đặc trưng thị giác cơ bản như cạnh, góc, màu sắc và kết cấu. Nhờ fine-tune từ trọng số này, mô hình hội tụ nhanh hơn rất nhiều và đạt độ chính xác tốt dù tập dữ liệu biển số của nhóm có quy mô vừa phải.
 
 **Câu 9b. Tại sao dùng bản `s` (small) mà không dùng `n` hay `m/l`?**
-> **Trả lời:** Xem mục "Vì sao dùng bản `s`" ở Phần 1, mục 2b. Tóm tắt: dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng hơn bản `n`; train ở `imgsz=1920` vẫn vừa VRAM của GPU Colab L4 với batch 16, còn `m/l` dễ tràn; tốc độ đo được 29,3 FPS (batch 1, L4). Thừa nhận hạn chế: dự án chưa có ablation có kiểm soát giữa các cỡ model. Lưu ý: repo không ghi lý do gốc, hãy xác nhận với nhóm trước khi trả lời.
+> **Trả lời:** Xem mục "Vì sao dùng bản `s`" ở Phần 1, mục 2b. Tóm tắt: dữ liệu có gần một nửa biển dưới 20 px nên cần dung lượng hơn bản `n`; train ở `imgsz=1920` vẫn vừa VRAM của GPU Colab L4 với batch 16, còn `m/l` dễ tràn; tốc độ đo được 30,2 FPS (batch 1, L4). Thừa nhận hạn chế: dự án chưa có ablation có kiểm soát giữa các cỡ model. Lưu ý: repo không ghi lý do gốc, hãy xác nhận với nhóm trước khi trả lời.
 
 **Câu 10. Tại sao phải khóa cứng phiên bản thư viện `ultralytics==8.4.215`?**
 > **Trả lời:** Do nhóm huấn luyện trên Google Colab, mỗi khi mở phiên làm việc mới (session) thì môi trường lại được cài đặt lại từ đầu. Giữa các bản cập nhật nhỏ `8.4.x` của Ultralytics có thể thay đổi giá trị tham số mặc định hoặc hành vi suy luận (quan trọng với YOLO26 vì cách chọn nhánh NMS-free/one-to-many phụ thuộc tham số `nms` và code của head), hoặc cấu trúc lưu trữ trong file checkpoint `.pt`. Demo cũng pin cùng bản (`pyproject.toml`, nhóm `[demo]`) để suy luận y hệt lúc train. Việc khóa cứng phiên bản `8.4.215` đảm bảo quá trình huấn luyện nối tiếp (resume) qua nhiều ngày không bị lỗi tương thích và kết quả đánh giá hoàn toàn tái lập được.
@@ -668,10 +668,10 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 **Câu 37. (Hỏi xoáy về tiêu chí chọn `CHOSEN_CONF`) Trong bảng `val_sweep.csv` ở mục 5.2, không có dòng nào đạt điểm tuyệt đối cả: dòng có `Recall` cao thì `FP/frame` tăng, dòng có `FP/frame = 0` thì `Recall <20` giảm mạnh. Khi giảng viên hỏi *"Tại sao em lại chọn đúng con số `CHOSEN_CONF` này mà không chọn dòng ngay trên hoặc ngay dưới?"*, em lập luận thế nào?**
 > **Trả lời:**
-> - Nhóm khóa **`conf = 0.2`**, chọn thủ công trên `val`, theo **điểm cân bằng giữa báo nhầm và độ phủ**, **không** chọn theo F1 cực đại:
->   1. **Vì sao không chọn `0.1` (dòng ngay trên):** `0.1` có F1 cao nhất (0.696) và recall 0.560, nhưng `fp_per_image` gần gấp đôi (0.53 so với 0.27) và box trùng tăng (0.36 so với 0.23 mỗi ảnh). Đổi gần gấp đôi báo nhầm để lấy thêm khoảng 5 điểm recall là không đáng.
->   2. **Vì sao không chọn `0.3` (dòng ngay dưới):** FP chỉ giảm thêm từ 0.27 xuống 0.18 mỗi ảnh, nhưng recall giảm từ 0.512 xuống 0.476, và `recall <20` (vốn đã thấp, 0.107) còn 0.078. Từ `0.6–0.8` recall `<20` gần như về 0.
->   3. **Lưu ý trung thực:** val/test không có ảnh nền nên `fp_on_empty_images` luôn bằng 0, không dùng được làm tiêu chí. Ngưỡng được chọn trên val có 2 cảnh và khó hơn test ở cùng kích thước biển, nên đây là lựa chọn có lập luận, không phải tối ưu chắc chắn.
+> - Nhóm khóa **`conf = 0.1`**, chọn thủ công trên `val` từ bảng quét `val_sweep.csv`. **Lưu ý:** repo không ghi lý do gốc của lựa chọn này; hãy xác nhận với nhóm trước khi vấn đáp. Các số liệu có thể nói chắc:
+>   1. **Vì sao `0.1`:** đây là dòng có recall cao nhất (0.612) và F1 lớn nhất (0.733) trong lưới; `recall <20` đạt 0.234 so với 0.159 ở `0.2`. Với bài toán biển nhỏ chiếm đa số, giữ được thêm biển ở xa là mục tiêu chính của bước phát hiện.
+>   2. **Cái giá phải trả (nói thẳng):** FP/ảnh tăng từ 0.336 (ở `0.2`) lên 0.610, box trùng từ 0.144 lên 0.278 mỗi ảnh; precision giảm từ 0.947 xuống 0.915. Với ứng dụng cần precision cao (như xử phạt vi phạm) nên chọn ngưỡng cao hơn; `0.1` hợp với ứng dụng ưu tiên recall (thu phí, thống kê lưu lượng).
+>   3. **Lưu ý trung thực:** `0.1` nằm ở mép dưới của lưới (`CONF_GRID` bắt đầu từ 0.1), nên chưa biết ngưỡng thấp hơn có tốt hơn không. Val/test không có ảnh nền nên `fp_on_empty_images` luôn bằng 0, không dùng được làm tiêu chí. Val chỉ có 2 cảnh và khó hơn test ở cùng kích thước biển, nên đây là lựa chọn có lập luận, không phải tối ưu chắc chắn.
 
 **Câu 38. (Hỏi phản biện về giới hạn của mô hình — Failure Cases) Hãy nêu thẳng thắn những tình huống giao thông thực tế tại Việt Nam mà mô hình Stage 1 của nhóm vẫn sẽ thất bại (bỏ sót `FN` hoặc báo nhầm `FP`) và hướng khắc phục trong tương lai?**
 > **Trả lời:**
@@ -722,13 +722,13 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 - **Paper** nằm ở `paper/` (IEEEtran, tiếng Việt, ~8 trang), đã merge vào `main` (PR #41). Dịch bằng `pdflatex -> bibtex -> pdflatex x2` (cần `/Library/TeX/texbin` trong PATH). `hyperref` dùng `hidelinks` để PDF không có khung màu quanh trích dẫn.
 - **Kết quả V3 đã điền vào paper** (các section không còn ô `\tbd`), lấy từ `summary.json` của run `full_stage1_img1920_s145` (YOLO26s, seed 145, NVIDIA L4, dừng sớm epoch 34; hình `paper/figures/recall_by_width_px.png` cũng lấy từ run này). Không còn dùng run seed 26848113 (YOLO26n).
-- **Số liệu bỏ túi** (conf 0.2, NMS-free, L4):
+- **Số liệu bỏ túi** (conf 0.1, NMS-free, L4):
 
   | | mAP50 | mAP50-95 | P | R | F1 | FP/ảnh | Recall <20 / 20–27 / >=28 |
   |---|---|---|---|---|---|---|---|
-  | val | 0.701 | 0.431 | 0.947 | 0.552 | 0.698 | 0.34 | 0.159 / 0.389 / 0.804 |
-  | test | 0.695 | 0.379 | 0.959 | 0.522 | 0.676 | 0.34 | 0.341 / 0.872 / 0.941 |
+  | val | 0.701 | 0.431 | 0.915 | 0.612 | 0.733 | 0.61 | 0.234 / 0.453 / 0.854 |
+  | test | 0.695 | 0.379 | 0.937 | 0.570 | 0.709 | 0.59 | 0.401 / 0.907 / 0.960 |
 
-  Test theo cảnh: `v2a8d0a189d` P 0.977, R 0.616, FP/ảnh 0.17; `mixed` P 0.937, R 0.437, FP/ảnh 0.60. Tốc độ 34.1 ms/ảnh (29.3 FPS, batch 1). Recall cộng dồn test: `>=10 px` 0.758, `>=20 px` 0.911, `>=28 px` 0.941; biển `< 6 px` gần như không bắt được (7/1254).
+  Test theo cảnh: `v2a8d0a189d` P 0.962, R 0.672, FP/ảnh 0.32; `mixed` P 0.906, R 0.479, FP/ảnh 1.02. Tốc độ 33.1 ms/ảnh (30.2 FPS, batch 1). Recall cộng dồn test: `>=10 px` 0.809, `>=20 px` 0.937, `>=28 px` 0.960; biển `< 6 px` gần như không bắt được (15/1254).
 - **Việc còn lại:** kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
 - **Cách nói về hạn chế:** val ít cảnh, test lệch biển nhỏ, một seed duy nhất, chỉ phát hiện (không đọc ký tự).
