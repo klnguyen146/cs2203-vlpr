@@ -1,0 +1,25 @@
+{
+  "run_id": "full_stage1_img1920_s26848113",
+  "run_plan": "full",
+  "seed": 26848113,
+  "model_weights": "yolo26n.pt",
+  "imgsz": 1920,
+  "epochs": 100,
+  "patience": 20,
+  "batch": 16,
+  "fliplr": 0.0,
+  "scale": 0.3,
+  "nms": false,
+  "class_names": {
+    "0": "plate"
+  },
+  "dataset_counts": {
+    "train": 5461,
+    "val": 611,
+    "test": 545
+  },
+  "dataset_version": "v3",
+  "dataset_sha256": "aa1cf2851b5d4ecc226feef2d1b915982c6035827309f0a95a4f1f81171141f6",
+  "notebook_version": "stage1_plate_detector_vi_v3",
+  "ultralytics_version": "8.4.215"
+}

@@ -1,0 +1,1 @@
+session=2026-11-24T17:04:46+00:00; python=3.13.16; platform=Linux-6.6.159+-x86_64-with-glibc2.39; torch=2.14.1+cu130; ultralytics=8.4.215; device=cuda; gpu=NVIDIA A100-SXM4-40GB; workers=12
