@@ -55,7 +55,7 @@ uv pip install -e ".[demo]"
 
 Gọi thẳng `.venv/bin/python` (không dùng `python` trần): trên macOS, nếu shell đang ở conda `base` thì `python` trỏ về conda và bước dự đoán bị segfault do xung đột OpenMP (giao diện báo "Connection to the server was lost").
 
-Demo mặc định dùng run **seed 145** (YOLO26s, `conf` 0.1) ở `full_stage1_img1920_s145/` (thư mục gitignored, chép từ Drive: cần `weights/best.pt` và `summary.json`). Dùng run khác bằng env `LPR_STAGE1_RUN_DIR=<thư mục run>`. Mở http://127.0.0.1:7860, tải ảnh lên hoặc dán từ clipboard; ngưỡng mặc định lấy từ `summary.json`.
+Demo mặc định dùng run **seed 145** (YOLO26s, `conf` 0.1) ở `results/stage1/yolo26s_s145/` (đã có sẵn trong repo: `best.pt` và `summary.json`). Dùng run khác bằng env `LPR_STAGE1_RUN_DIR=<thư mục run>`. Mở http://127.0.0.1:7860, tải ảnh lên hoặc dán từ clipboard; ngưỡng mặc định lấy từ `summary.json`.
 
 ## Công cụ duyệt nhãn: mở tool và gợi ý biển bị sót
 

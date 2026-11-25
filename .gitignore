@@ -11,6 +11,8 @@ runs/
 real_test/
 *.pt
 !models/suggest_plate/best.pt
+# trọng số demo Stage 1 (YOLO26s seed 145, ~20 MB) để chạy demo ngay sau khi clone
+!results/stage1/yolo26s_s145/best.pt
 *.onnx
 *.zip
 
