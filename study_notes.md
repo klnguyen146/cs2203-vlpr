@@ -331,9 +331,15 @@ Ngoài các chỉ số học thuật chuẩn ở trên, code của nhóm còn đ
 - **`duplicate_boxes` (Số khung dự đoán bị trùng trên cùng 1 biển số):**
   - Đếm số lần mô hình vẽ từ 2 khung trở lên đè lên cùng một biển số thật. Với suy luận NMS-free (nhánh one-to-one) con số này kỳ vọng rất thấp; nếu cao là dấu hiệu head xuất dự đoán dư.
 - ★ **`Recall` phân theo 3 nhóm kích thước (`< 20 px`, `20–27 px`, `>= 28 px`):**
-  - Tính riêng công thức $\text{Recall} = \frac{TP}{TP + FN}$ cho từng nhóm biển số theo độ dài cạnh ngắn:
-    - Nhóm **`< 20 px`** (xe ở rất xa, biển cực nhỏ): Thường có Recall thấp nhất, dùng để chỉ ra giới hạn vật lý của mô hình.
-    - Nhóm **`20–27 px`** (xe ở cự ly trung bình) và **`>= 28 px`** (xe ở gần, biển rõ nét): Thường đạt Recall rất cao.
+  - Tính riêng công thức $\text{Recall} = \frac{TP}{TP + FN}$ cho từng nhóm biển số theo **chiều rộng** box trên ảnh gốc (`w_px`):
+    - Nhóm **`< 20 px`** (xe ở rất xa, biển cực nhỏ): Recall thấp nhất, dùng để chỉ ra giới hạn vật lý của mô hình.
+    - Nhóm **`20–27 px`** (xe ở cự ly trung bình) và **`>= 28 px`** (xe ở gần, biển rõ nét): Recall cao hơn hẳn.
+  - **Số thật của nhóm (conf 0.2):** val `0.107 / 0.316 / 0.782`; test `0.357 / 0.790 / 0.914` (thứ tự `<20 / 20–27 / >=28`). Ở cùng nhóm kích thước, val khó hơn test nhiều.
+- ★ **Recall theo từng px độ rộng và recall cộng dồn (notebook mục 6.1, `recall_by_width_px.csv`):**
+  - Chia GT thành nhóm 1 px (`<1`, `1`, …, `27`, `>=28`), tính recall từng nhóm ở ngưỡng đã khóa; chạy lại trên `best.pt`, không train lại, không đổi `summary.json`.
+  - **Recall cộng dồn ở mốc k** = recall của mọi biển rộng `>= k px`. Mượt hơn recall theo px (nhóm 1 px ít mẫu thì số nhảy lung tung) và trả lời thẳng câu "chỉ xét biển từ k px trở lên thì bắt được bao nhiêu %".
+  - **Test:** biển `< 6 px` (1254 box, 15% test) gần như không bắt được (16/1254 = 1,3%); recall theo px đạt 0.5 ở 12 px, khoảng 0.75–0.8 từ 19–20 px. Cộng dồn: `>=10 px` 0.714, `>=20 px` 0.861, `>=28 px` 0.914.
+  - **Val:** recall theo px chỉ vượt 0.5 từ 27 px; cộng dồn `>=20 px` 0.659, `>=28 px` 0.782. Hai nhóm bất thường: 11 px (396 box, recall 0.005) và 25 px (377 box, recall 0.122) -- chưa rõ nguyên nhân, cần xem ảnh lỗi val ở mục 5.3 trước khi giải thích.
 - **Các thông số đo tốc độ suy luận:**
   - **`ms/ảnh` (Latency — Độ trễ tính bằng mili-giây):** Thời gian từ lúc đưa 1 bức ảnh vào mô hình đến lúc nhận được tọa độ box (đo ở `batch=1`). Ví dụ `25 ms/ảnh` (0.025 giây).
   - **`FPS` (Frames Per Second — Số khung hình/giây):** $\text{FPS} = \frac{1000}{\text{ms/ảnh}}$. Ví dụ `25 ms/ảnh` tương đương `1000 / 25 = 40 FPS` (chạy mượt hơn chuẩn video thời gian thực 30 FPS).
@@ -419,7 +425,7 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 **Đánh đổi / điểm yếu cần thừa nhận (giảng viên rất dễ hỏi xoáy):**
 - Bản `n` có **dung lượng thấp hơn**, thường kém `s/m` về mAP, đặc biệt ở vật thể nhỏ và khó. Với dữ liệu có 50-70% biển dưới 20 px, đây là nhóm model nhỏ dễ yếu nhất. Chưa có số liệu chứng minh `n` đủ tốt so với `s`.
 - **Không có ablation** `n` vs `s` (hoặc `m`) trong dự án. Nếu bị hỏi "sao biết bản lớn hơn không tốt hơn?", câu trả lời trung thực là: chưa thử, đây là hạn chế và hướng mở rộng.
-- Điểm nghẽn có thể là **độ phân giải/stride** (đã xử lý bằng `imgsz=1920`) hơn là dung lượng model; nhưng đó vẫn là giả thuyết, cần số liệu recall nhóm `<20 px` để bảo vệ.
+- Điểm nghẽn có thể là **độ phân giải/stride** (đã xử lý bằng `imgsz=1920`) hơn là dung lượng model. Số liệu recall theo px trên test ủng hộ một phần: biển `< 6 px` gần như không bắt được (1,3%) dù đã ở 1920, recall tăng đều theo độ rộng và đạt 0.5 ở 12 px. Nhưng chưa có ablation `n` vs `s` nên vẫn không tách được phần nào do stride, phần nào do dung lượng model; và val khó hơn test ở cùng kích thước, nên kích thước không phải yếu tố duy nhất.
 
 **Cách trả lời mẫu (ngắn gọn, trung thực):**
 > "Nhóm chọn bản nano vì chúng em train ở độ phân giải gốc 1920 để giữ các biển nhỏ dưới 20 px, nên chi phí tính toán và VRAM đã gấp khoảng 9 lần so với 640. Bản nano cho phép train được trong giới hạn GPU Colab, lặp lại thí nghiệm nhanh, và có tốc độ suy luận tốt cho demo. Bài toán chỉ có một lớp biển số nên không cần model quá lớn. Hạn chế là bản nano có dung lượng thấp hơn, và nhóm chưa chạy ablation với bản `s` để định lượng mức đánh đổi; đây là việc có thể làm tiếp nếu còn thời gian."
@@ -663,9 +669,10 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 
 **Câu 37. (Hỏi xoáy về tiêu chí chọn `CHOSEN_CONF`) Trong bảng `val_sweep.csv` ở mục 5.2, không có dòng nào đạt điểm tuyệt đối cả: dòng có `Recall` cao thì `FP/frame` tăng, dòng có `FP/frame = 0` thì `Recall <20` giảm mạnh. Khi giảng viên hỏi *"Tại sao em lại chọn đúng con số `CHOSEN_CONF` này mà không chọn dòng ngay trên hoặc ngay dưới?"*, em lập luận thế nào?**
 > **Trả lời:**
-> - Nhóm không chọn ngưỡng theo cảm tính mà chọn theo **điểm cân bằng (elbow point) giữa độ sạch báo nhầm và độ phủ biển nhỏ**:
->   1. **Ràng buộc 1 (Kiểm soát báo nhầm):** Loại bỏ các mức `conf` quá thấp (như `0.1`, `0.2`) khiến `fp_on_empty_images` (báo nhầm trên ảnh không có xe) và `fp_per_image` tăng vọt.
->   2. **Ràng buộc 2 (Bảo toàn độ phủ):** Trong các mức `conf` có `fp_per_image` thấp ổn định, nhóm chọn mức đạt **`F1-score` cao nhất** trên tập `val` đồng thời giữ được **`recall >=28` và `recall 20-27` ở mức cao**, trước khi `recall <20` bị rơi tự do ở các ngưỡng quá khắt khe (`0.6–0.8`).
+> - Nhóm khóa **`conf = 0.2`**, chọn thủ công trên `val`, theo **điểm cân bằng giữa báo nhầm và độ phủ**, **không** chọn theo F1 cực đại:
+>   1. **Vì sao không chọn `0.1` (dòng ngay trên):** `0.1` có F1 cao nhất (0.696) và recall 0.560, nhưng `fp_per_image` gần gấp đôi (0.53 so với 0.27) và box trùng tăng (0.36 so với 0.23 mỗi ảnh). Đổi gần gấp đôi báo nhầm để lấy thêm khoảng 5 điểm recall là không đáng.
+>   2. **Vì sao không chọn `0.3` (dòng ngay dưới):** FP chỉ giảm thêm từ 0.27 xuống 0.18 mỗi ảnh, nhưng recall giảm từ 0.512 xuống 0.476, và `recall <20` (vốn đã thấp, 0.107) còn 0.078. Từ `0.6–0.8` recall `<20` gần như về 0.
+>   3. **Lưu ý trung thực:** val/test không có ảnh nền nên `fp_on_empty_images` luôn bằng 0, không dùng được làm tiêu chí. Ngưỡng được chọn trên val có 2 cảnh và khó hơn test ở cùng kích thước biển, nên đây là lựa chọn có lập luận, không phải tối ưu chắc chắn.
 
 **Câu 38. (Hỏi phản biện về giới hạn của mô hình — Failure Cases) Hãy nêu thẳng thắn những tình huống giao thông thực tế tại Việt Nam mà mô hình Stage 1 của nhóm vẫn sẽ thất bại (bỏ sót `FN` hoặc báo nhầm `FP`) và hướng khắc phục trong tương lai?**
 > **Trả lời:**
@@ -715,6 +722,14 @@ So sánh cơ chế suy luận của YOLO cũ vs. YOLO26 (End-to-End NMS-free):
 ## Phần 5. Paper và trạng thái hiện tại (2026-11-25)
 
 - **Paper** nằm ở `paper/` (IEEEtran, tiếng Việt, ~8 trang), đã merge vào `main` (PR #41). Dịch bằng `pdflatex -> bibtex -> pdflatex x2` (cần `/Library/TeX/texbin` trong PATH). `hyperref` dùng `hidelinks` để PDF không có khung màu quanh trích dẫn.
-- **Ô đỏ `\tbd`** là chỗ chờ kết quả huấn luyện V3: mAP50, mAP50-95, P/R tại ngưỡng, recall theo 3 nhóm kích thước, theo cảnh, tốc độ, phân tích lỗi, câu kết quả trong abstract/conclusion. Có `summary.json` là điền được ngay.
-- **Việc còn lại:** huấn luyện V3 và điền kết quả; thêm hình learning curve và ảnh lỗi; kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
+- **Kết quả V3 đã điền vào paper** (các section không còn ô `\tbd`), lấy từ `summary.json` của run `full_stage1_img1920_s26848113`.
+- **Số liệu bỏ túi** (conf 0.2, NMS-free, A100):
+
+  | | mAP50 | mAP50-95 | P | R | F1 | FP/ảnh | Recall <20 / 20–27 / >=28 |
+  |---|---|---|---|---|---|---|---|
+  | val | 0.658 | 0.399 | 0.953 | 0.512 | 0.667 | 0.27 | 0.107 / 0.316 / 0.782 |
+  | test | 0.636 | 0.349 | 0.946 | 0.517 | 0.668 | 0.46 | 0.357 / 0.790 / 0.914 |
+
+  Test theo cảnh: `v2a8d0a189d` R 0.623, `mixed` R 0.421. Tốc độ 19.7 ms/ảnh (50.7 FPS, batch 1). Recall cộng dồn test: `>=20 px` 0.861, `>=28 px` 0.914; biển `< 6 px` gần như không bắt được.
+- **Việc còn lại:** cân nhắc đưa hình `recall_by_width_px.png` (recall cộng dồn theo độ rộng, notebook mục 6.1) vào paper; kiểm tra lại danh sách tác giả của vài tài liệu tham khảo (Du, Lubna, Laroca, Xu); nộp đủ 3 phần (code, slides, paper) trước 2026-11-27.
 - **Cách nói về hạn chế:** val ít cảnh, test lệch biển nhỏ, một seed duy nhất, chỉ phát hiện (không đọc ký tự).
