@@ -300,6 +300,15 @@ async function loadDone(){F.ctx='done';renderOpt();const all=(await api('frames'
 function openDone(i){F.ctx='done';F.list=D.items;F.i=i;T='frame';renderOpt();showFrame()}
 const warnV=()=>F.v.vehicles.filter(h=>h.warn);
 const WHY=r=>r.startsWith('small:')?['nhỏ/conf thấp (tự loại theo ngưỡng)','ngưỡng']:r.startsWith('same_pos:')?['theo biển cùng vị trí','cùng vị trí']:r.startsWith('fp_pos:')?['theo biển giả cùng vị trí','biển giả']:['',''];
+let SUGX=new Set();try{SUGX=new Set(JSON.parse(localStorage.getItem('sugdismiss')||'[]'))}catch(e){}
+const sugKey=(v,b)=>v.sample_id+':'+b.map(Math.round).join(',');
+let SUGR={};try{SUGR=JSON.parse(localStorage.getItem('sugregions')||'{}')}catch(e){}
+const sugVid=v=>v.sample_id.replace(/_f\d+$/,'');
+const sugRegSave=()=>{try{localStorage.setItem('sugregions',JSON.stringify(SUGR))}catch(e){}};
+const iouB=(a,b)=>{const w=Math.min(a[2],b[2])-Math.max(a[0],b[0]),h=Math.min(a[3],b[3])-Math.max(a[1],b[1]);if(w<=0||h<=0)return 0;const i=w*h;return i/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-i)};
+const sugReg=(v,b)=>(SUGR[sugVid(v)]||[]).some(r=>iouB(r,b)>=.5);      // IoU >= 0.5 với vùng đã bỏ ở mọi frame
+const sugSave=()=>{try{localStorage.setItem('sugdismiss',JSON.stringify([...SUGX]))}catch(e){}};
+const sugOpen=v=>v.suggestions.map((b,i)=>({b,i})).filter(({b})=>!SUGX.has(sugKey(v,b))&&!sugReg(v,b)).filter(({b})=>!v.plates.some(p=>{const w=Math.min(b[2],p.bbox[2])-Math.max(b[0],p.bbox[0]),h=Math.min(b[3],p.bbox[3])-Math.max(b[1],p.bbox[1]);if(w<=0||h<=0)return false;const a=w*h;return a/((b[2]-b[0])*(b[3]-b[1])+(p.bbox[2]-p.bbox[0])*(p.bbox[3]-p.bbox[1])-a)>=.5}));      // gợi ý đã nhận thì trùng biển mới thêm -> ẩn
 const pwh=b=>`${Math.round(b[2]-b[0])}×${Math.round(b[3]-b[1])}`;      // kích thước biển (px ảnh gốc)
 function badge(x,t,px,py,col,k){const fs=13/k;x.font=`bold ${fs}px system-ui`;const w=x.measureText(t).width+6/k;x.fillStyle=col;x.fillRect(px,py-fs-2/k,w,fs+3/k);x.fillStyle='#000';x.fillText(t,px+3/k,py-2/k)}
 let HV=(()=>{try{return localStorage.getItem('hideVeh')=='1'}catch(e){return false}})();   // ẩn khung xe cam trên ảnh frame
@@ -313,19 +322,31 @@ async function showFrame(){const sid=F.list[F.i].sample_id;F.v=await api('frame/
    box(x,h.bbox,need?'#ff922b':done?'#868e96':'#868e96',need?4:1.5,k,!!done);x.globalAlpha=1;
    if(h.warn){const L=LET[warnV().indexOf(h)];badge(x,need?'Xe '+L+' ?':'Xe '+L+' ✓',h.bbox[0],h.bbox[1],need?'#ff922b':'#adb5bd',k)}});
   v.plates.forEach((p,i)=>{const hot=p.id==F.selP||p.id==F.hover;box(x,p.bbox,COL[p.status]||'#fff',hot?4:2,k);badge(x,`${i+1} · ${pwh(p.bbox)}`,p.bbox[0],p.bbox[1],COL[p.status]||'#fff',k)});
-  v.suggestions.forEach(b=>box(x,b,'#e599f7',2,k,true));
+  sugOpen(v).forEach(({b,i},n)=>{const hot=i==F.selS||i==F.hovS;box(x,b,'#e599f7',hot?4:2,k,true);badge(x,'G'+(n+1),b[0],b[1],'#e599f7',k)});
   [F.selV,F.hover].forEach(id=>{const h=id&&v.vehicles.find(h=>h.id==id);h&&box(x,h.bbox,'#fff',3,k,true)});
   if(FV.dr)box(x,FV.dr,'#fff',2,k,true)};
  FV.onclick=pt=>{const v=F.v,inb=(b)=>pt[0]>=b[0]&&pt[0]<=b[2]&&pt[1]>=b[1]&&pt[1]<=b[3];
   const hit=v.plates.filter(p=>inb(p.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];
   F.selP=F.selV=null;F.selS=null;
-  if(hit)F.selP=hit.id;else{const sg=v.suggestions.findIndex(inb);if(sg>=0)F.selS=sg;else if(!HV){const h=v.vehicles.filter(h=>inb(h.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];F.selV=h&&h.id}}
+  if(hit)F.selP=hit.id;else{const sg=sugOpen(v).find(o=>inb(o.b));if(sg)F.selS=sg.i;else if(!HV){const h=v.vehicles.filter(h=>inb(h.bbox)).sort((a,b)=>(a.bbox[2]-a.bbox[0])-(b.bbox[2]-b.bbox[0]))[0];F.selV=h&&h.id}}
   sidePanel();FV.paint()};
  FV.ondraw=async b=>{await api('manual',{sample_id:sid,bbox:b});F.draw=false;FV.draw=false;FV.c.style.cursor='';await reloadFrame()};
  FV.load('/img/'+sid,()=>{FV.fit();FV.paint()});sidePanel()}
 let FV=null;
 async function reloadFrame(){const k=FV.k,ox=FV.ox,oy=FV.oy,sid=F.v.sample_id;F.v=await api('frame/'+sid);sidePanel();FV.k=k;FV.ox=ox;FV.oy=oy;FV.paint();refresh()}
 const hov=id=>{F.hover=id;FV.paint()};
+const hovS=i=>{F.hovS=i;FV.paint()};
+const selS=i=>{F.selS=i;F.selP=F.selV=null;sidePanel();FV.paint()};
+async function acceptAllSug(){const v=F.v,so=sugOpen(v);if(!so.length)return;for(const o of so)await api('manual',{sample_id:v.sample_id,bbox:v.suggestions[o.i],source:'suggestion'});F.selS=F.hovS=null;toast(`Đã nhận ${so.length} gợi ý`);await reloadFrame()}
+function dismissSug(i){const v=F.v;SUGX.add(sugKey(v,v.suggestions[i]));sugSave();F.selS=F.hovS=null;sidePanel();FV.paint()}
+async function sugMatches(b){const out=[];for(const f of await api('frames')){const v=await api('frame/'+f.sample_id);let best=null,bi=0;for(const o of sugOpen(v)){const u=iouB(o.b,b);if(u>=.5&&u>bi){best=o.b;bi=u}}if(best)out.push({sid:f.sample_id,box:best})}return out}      // gợi ý còn mở, cùng vị trí (IoU >= 0.5), mỗi frame lấy một box
+async function acceptSugEverywhere(i){const b=F.v.suggestions[i];toast('Đang tìm gợi ý cùng vị trí trên các frame...');const m=await sugMatches(b);if(!m.length)return toast('Không có gợi ý nào khác ở vị trí này');
+ if(!confirm(`Nhận ${m.length} gợi ý cùng vị trí này trên ${m.length} frame của video?\nMỗi gợi ý thành một biển Giữ (không xem từng cái). Muốn bỏ thì xóa từng biển ở danh sách biển.`))return;
+ for(const x of m)await api('manual',{sample_id:x.sid,bbox:x.box,source:'suggestion'});F.selS=F.hovS=null;toast(`Đã nhận ${m.length} gợi ý trên ${m.length} frame`);await reloadFrame()}
+function dismissSugEverywhere(i){const v=F.v,k=sugVid(v),b=v.suggestions[i].map(Math.round);(SUGR[k]=SUGR[k]||[]).push(b);sugRegSave();F.selS=F.hovS=null;toast('Đã bỏ gợi ý ở vị trí này trên mọi frame của video (chỉ ẩn trên máy này)');sidePanel();FV.paint()}
+function showSugAgain(){const v=F.v;delete SUGR[sugVid(v)];sugRegSave();sidePanel();FV.paint();toast('Đã hiện lại các gợi ý đã bỏ')}
+function dismissAllSug(){const v=F.v,so=sugOpen(v);so.forEach(o=>SUGX.add(sugKey(v,o.b)));sugSave();F.selS=F.hovS=null;toast(`Đã bỏ ${so.length} gợi ý (chỉ ẩn trên máy này)`);sidePanel();FV.paint()}
+async function acceptSug(i){const v=F.v;await api('manual',{sample_id:v.sample_id,bbox:v.suggestions[i],source:'suggestion'});F.selS=F.hovS=null;await reloadFrame()}
 const selP=id=>{F.selP=id;F.selV=null;sidePanel();FV.paint()};
 const selV=id=>{F.selV=id;F.selP=null;sidePanel();FV.paint()};
 async function setPlate(id,st){await api('plate',{ids:[id],status:st});await reloadFrame()}
@@ -374,12 +395,13 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
   <h4>Biển trong frame (${v.plates.length}) <span class="hint">Y giữ · N loại · F cần sửa · U chưa chắc</span></h4>
   ${v.plates.map(row).join('')||'<div class="hint">Chưa có box biển nào.'+(v.blind?'':' Nếu thấy biển, bấm Vẽ biển.')+'</div>'}
   <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${v.blind?'':`<button class="mini" onclick="toggleDraw()">${F.draw?'Đang vẽ (bấm để tắt)':'+ Thêm biển bị sót (M)'}</button>`}${manKeep.length?`<button class="mini on" title="Tự dò và gán cả ${manKeep.length} biển vẽ tay của frame này sang mọi frame khác trong video có xe đậu đúng vị trí đó (phím P)" onclick="propManual()">⇉ Lan truyền ${manKeep.length} biển vẽ tay (P)</button>`:''}<button class="mini" title="Chép các biển vẽ tay từ frame liền trước sang frame này (phím C)" onclick="copyPrevManual()">⎘ Chép vẽ tay frame trước (C)</button><button class="mini ${HV?'on':''}" title="Ẩn hoặc hiện các khung xe màu cam trên ảnh để dễ nhìn và vẽ biển (phím H)" onclick="toggleVehBox()">${HV?'Hiện box xe (H)':'Ẩn box xe (H)'}</button></div>
+  ${(()=>{const so=sugOpen(v),nr=(SUGR[sugVid(v)]||[]).length,rg=nr?`<div class="hint" style="margin:4px 0">Đang ẩn ${nr} vị trí gợi ý trên mọi frame của video này <button class="mini" onclick="showSugAgain()">Hiện lại</button></div>`:'';return rg+(so.length?`<h4>Gợi ý biển bị sót (${so.length}) <span class="hint">Nhận = thêm vào danh sách biển (mặc định Giữ)</span></h4><div style="display:flex;gap:4px;margin-bottom:4px"><button class="mini" title="Nhận hết (L)" onclick="acceptAllSug()">Nhận hết ${so.length} (L)</button><button class="mini" onclick="dismissAllSug()">Bỏ hết</button></div>`+so.map(({b,i},n)=>`<div class="row ${i==F.selS?'sel':''}" onmouseenter="hovS(${i})" onmouseleave="hovS(null)" onclick="selS(${i})"><span class="bd" style="background:#e599f7;color:#000">G${n+1}</span><span style="flex:1">Gợi ý · ${pwh(b)}px</span><button class="mini" title="Nhận gợi ý này (Y/A)" onclick="event.stopPropagation();acceptSug(${i})">Nhận</button><button class="mini" title="Bỏ gợi ý này" onclick="event.stopPropagation();dismissSug(${i})">Bỏ</button><button class="mini" title="Bỏ mọi gợi ý ở vị trí này trên tất cả frame của video (đèn đỏ, vật cố định)" onclick="event.stopPropagation();dismissSugEverywhere(${i})">Bỏ mọi frame</button><button class="mini" title="Nhận mọi gợi ý ở vị trí này trên tất cả frame của video (xe dừng, biển nằm yên)" onclick="event.stopPropagation();acceptSugEverywhere(${i})">Nhận mọi frame</button></div>`).join(''):'')})()}
   <h4 style="display:flex;align-items:center;gap:6px"><span>Xe chưa thấy biển (${wv.length}) <span class="hint">${okV} xe khác đã có biển</span></span><button class="mini ${HV?'on':''}" style="margin-left:auto" onclick="toggleVehBox()">${HV?'Hiện khung cam (H)':'Ẩn khung cam (H)'}</button></h4>
   ${wv.map(vrow).join('')||'<div class="hint">Mọi xe đều đã có biển.</div>'}
   <h4>Cả frame</h4><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="mini" onclick="frameMark('needs_fix')">Chuyển CVAT (cần sửa)</button><button class="mini" onclick="frameMark('rejected')">Loại frame…</button>${v.frame_status&&v.frame_status!='approved'?`<button class="mini" onclick="frameMark('')">Bỏ đánh dấu</button>`:''}</div>
   ${v.frame_reason?`<div class="hint">Lý do: ${v.frame_reason}</div>`:''}
   <h4>Chú thích màu</h4><div class="lg"><span><i class="sw" style="border-color:#fff"></i>biển chưa duyệt</span><span><i class="sw" style="border-color:#3fb950"></i>giữ</span><span><i class="sw" style="border-color:#f85149"></i>loại</span><span><i class="sw" style="border-color:#d29922"></i>cần sửa</span><span><i class="sw" style="border-color:#58a6ff"></i>chưa chắc</span><span><i class="sw" style="border-color:#ff922b"></i>xe chưa thấy biển</span><span><i class="sw" style="border-color:#868e96"></i>xe đã xử lý</span></div>
-  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · M vẽ biển · H ẩn/hiện khung xe · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
+  <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · L nhận hết gợi ý · M vẽ biển · H ẩn/hiện khung xe · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
 
 const SKIP_VN={unresolved:'còn biển chưa chấm hoặc đang "Chưa chắc"',needs_fix:'còn biển "Cần sửa" (F)',rejected:'frame đã bị loại',no_plates_left:'không còn biển nào được giữ (Y)'};
 function dsExplain(d){const sk=Object.entries(d.skipped||{});const lines=sk.map(([k,v])=>`<li>${v} frame: ${SKIP_VN[k]||k}</li>`).join('');
@@ -493,11 +515,20 @@ function dataHtml(){const cur=WS.items.find(w=>w.name==WS.current),sv=srcSaved()
    <div class="pathrow"><input type="text" id="drf" value="${esc(sv.fallback)}" placeholder="/đường/dẫn/thư mục/Stage2 đã tải sẵn"><button class="mini" onclick="openBrowse('drf')">Chọn thư mục…</button></div>
    <button class="big" id="wdrive" onclick="openFolder()" style="width:auto;padding:8px 18px">Tải về và nạp</button></div>
   <div id="wres">${res}</div><pre class="log" id="wlog" style="display:none"></pre>
+  ${ST.has_session?`<div style="margin-top:8px"><button class="mini on" id="wsug" title="Chạy model best.pt (models/suggest_plate) trên các video vừa nạp, ghi gợi ý biển bị sót cho frame của từng user (A, B); mở frame để thấy gợi ý nét đứt (G1, G2...)" onclick="runSuggest()">Chạy gợi ý biển bị sót (best.pt)</button> <span class="hint">(lần lượt user A, user B) cho ${WS.last&&WS.last.workspaces?WS.last.workspaces.length+' video vừa nạp':'video đang mở'}; cần ultralytics, có thể mất vài phút</span><div id="sres"></div></div>`:''}
   <div style="margin-top:8px"><b>${ST.has_session?`Đang duyệt: ${cur?cur.frames+' frame':''}${cur&&cur.stage2?` <span class="hint" style="word-break:break-all">· ${cur.stage2}</span>`:''}`:'Chưa nạp thư mục nào'}</b></div></div>`}
 function onSrc(){const k=document.querySelector('input[name=dm]:checked').value;$('#pl').style.display=k=='local'?'':'none';$('#pd').style.display=k=='drive'?'':'none'}
 async function loadData(){renderOpt();await wsLoad();DT_ROOT=(WS.items.find(w=>w.name==WS.current)||{}).stage2||'';
  $('#main').innerHTML=`<div class="dgrid"><div>${dataHtml()}</div><div class="dright">${guideHtml()}</div></div>`;onSrc();rcCheck();dsNote()}
 async function pollJob(logId){for(;;){const j=await api('job');const lg=$('#'+logId);if(lg){lg.style.display=j.log.length?'block':'none';lg.textContent=j.log.join('\n');lg.scrollTop=lg.scrollHeight}if(!j.running)return j;await new Promise(r=>setTimeout(r,700))}}
+async function runSuggest(){const names=(WS.last&&WS.last.workspaces)||[WS.current];const b=$('#wsug');
+ const r=await fetch('/api/suggest-run',{method:'POST',body:JSON.stringify({workspaces:names})}).then(x=>x.json());
+ if(r.error){$('#sres').innerHTML=`<div class="card todo" style="margin-top:6px"><b class="blk">✗ ${r.error}</b></div>`;return}
+ if(!r.started){toast('Đang có một tác vụ chạy');return}
+ b.disabled=true;$('#sres').innerHTML='<div class="hint" style="margin-top:6px">Đang chạy gợi ý...</div>';
+ const j=await pollJob('wlog');b.disabled=false;
+ $('#sres').innerHTML=j.error?`<div class="card todo" style="margin-top:6px"><b class="blk">✗ Thất bại</b><div class="hint">${esc(j.error)}</div></div>`
+  :`<div class="card ok" style="margin-top:6px"><b class="okm">✓ Xong</b><div class="hint">${(j.result.summary||[]).map(esc).join('<br>')}</div><div class="hint">Mở lại frame để thấy gợi ý nét đứt (nhận bằng A/Y/L).</div></div>`}
 async function openFolder(){const mode=document.querySelector('input[name=dm]:checked').value;
  const body=mode=='drive'?{mode,remote:$('#drm').value.trim(),shared:$('#drs').checked,dest:$('#drd').value.trim(),fallback:$('#drf').value.trim(),remotes:DSEL}:{mode,folder:$('#wsrc').value.trim()};
  if(mode=='local'&&!body.folder){toast('Chọn thư mục trước');return}
@@ -1302,6 +1333,7 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
   if(k=='['||k=='ArrowLeft')return nav(-1);if(k==']'||k=='ArrowRight')return nav(1);
   if(k=='Enter')return approve();
   if(K=='G')return keepAll();
+  if(K=='L')return acceptAllSug();
   if(K=='M')return toggleDraw();
   if(K=='H')return toggleVehBox();
   if(K=='P')return propManual();
@@ -1310,6 +1342,7 @@ document.addEventListener('keydown',async e=>{if((e.metaKey||e.ctrlKey)&&e.key.t
   if(K=='D'&&F.selP)return redrawPlate(F.selP);
   const st={Y:'keep',N:'false_positive',F:'needs_fix',U:'unsure',E:'ambiguous'}[K];
   if(st&&F.selP)return setPlate(F.selP,st);
+  if(K=='Y'&&F.selS!=null)return acceptSug(F.selS);
   if(K=='A'&&F.selS!=null){const b=v.suggestions[F.selS];await api('manual',{sample_id:v.sample_id,bbox:b,source:'suggestion'});F.selS=null;return reloadFrame()}
   const rs={1:'no_plate_visible',2:'plate_too_small',3:'ambiguous'}[k];
   if(rs&&F.selV)return setVeh(F.selV,rs)}});

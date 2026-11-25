@@ -20,6 +20,7 @@ from .pick import pick_folder
 from .report import write_unsure_report
 from .schema import DEFAULT_WORK, OUTPUT_DIR, RULE_VERSION
 from .session import Session
+from .suggest import owners, run_subprocess
 
 STATIC = Path(__file__).parent / "static"
 DEFAULT_DEST = Path(__file__).resolve().parents[3] / "data" / "stage2"      # nơi tải mặc định khi lấy từ Drive
@@ -223,7 +224,7 @@ def make_handler(H_):
                 return self._send({"error": "Nội dung yêu cầu không phải JSON hợp lệ."}, code=400)
             if p == "/api/pick-folder":     # hộp thoại có thể mở rất lâu: không giữ khóa lưu kết quả
                 return self._send(pick_folder(body.get("start", ""), body.get("prompt", "Chọn thư mục")))
-            if p == "/api/open-folder":
+            if p in ("/api/open-folder", "/api/suggest-run"):
                 return self._workspace_action(p, body)
             if p == "/api/settings":
                 cfg = settings.save(H_.user, body.get("settings"))
@@ -390,7 +391,29 @@ def make_handler(H_):
             except Exception as e:
                 self._send({"error": repr(e)}, code=500)
 
+        def _suggest_action(self, body):
+            """Chạy suggest (best.pt) nền cho các video đã nạp của người dùng; giao diện đọc lại suggestions.json khi mở frame."""
+            names = [str(n) for n in body.get("workspaces") or []]
+            dirs = [workspace.OUTPUT / n for n in names]
+            if not dirs or any(Path(n).name != n or not (d / "manifest.csv").exists() for n, d in zip(names, dirs)):
+                return self._send({"error": "Chưa có video nào để chạy gợi ý -- nạp thư mục video trước."}, code=400)
+
+            def run(log):
+                S = H_.S
+                out = []
+                for n, d in zip(names, dirs):
+                    log(f"== {n}")
+                    root = S.images_root if S and S.work == d else None
+                    for u in owners(d):     # lần lượt từng người dùng (A, B...) để frame của ai cũng có gợi ý
+                        log(f"-- user {u}")
+                        out.append(f"{n} / {u}: {run_subprocess(d, u, log, root)}")
+                return {"summary": out}
+
+            self._send({"started": H_.job.start(run)})
+
         def _workspace_action(self, p, body):
+            if p == "/api/suggest-run":
+                return self._suggest_action(body)
             try:
                 def run(log):
                     if body.get("mode") == "drive":     # tải thư mục từ Drive về máy rồi nạp; lỗi thì dùng thư mục local dự phòng

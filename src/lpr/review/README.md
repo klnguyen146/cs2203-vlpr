@@ -300,6 +300,7 @@ dataset_A/
 | `fetch` | Lấy `plates.json` hoặc ảnh | `--what meta\|images`, `--from drive\|local`, `--source`, `--dest`, `--shared-with-me`, `--fallback-local` |
 | `merge` | Gộp hai người, kiểm tra, xuất dataset | `--stage2-root`, `--force` |
 | `report` | Ghi `unsure_report` | `--user A` |
+| `suggest` | Gợi ý biển bị detector sót bằng `models/suggest_plate/best.pt` (ghi `suggestions.json`); cũng có nút ở tab Dữ liệu | `--work <video>`, `--user A\|B`, `--weights`, `--limit`, `--conf`, `--eval` |
 | `filter [đường dẫn...]` | Bỏ box nhỏ hơn ngưỡng khỏi `dataset_<user>/`; ghi sang `dataset_<user>_filtered/` cạnh bản gốc (hoặc `--out <thư mục>` để chép vào `<thư mục>/<video>/dataset_<user>/`), không sửa bản gốc. Không có đường dẫn thì quét mọi thư mục trong `output/`. Frame hết box bị bỏ (trừ khi `--keep-empty`) | `--min-width`, `--min-height`, `--min-area` (pixel ảnh gốc), `--min-conf` (0-1); cần ít nhất một, `--out`, `--keep-empty`, `--dry-run` |
 
 Chọn mẫu ngẫu nhiên, **không dựa vào quality**. Train/val/test chia theo video (băm tên video) để không rò rỉ. `--blind-dir` là tập không thiên lệch, lấy đều theo thời gian từ `<camera>/*.jpg`, gán không có box nháp.
@@ -308,7 +309,7 @@ Chọn mẫu ngẫu nhiên, **không dựa vào quality**. Train/val/test chia t
 
 - **Camera** suy ra từ tiền tố tên video (`17h30_4_9_22_...` thành `17h30`), xem `CAMERA_FROM_NAME` trong `build.py`. Sửa nếu camera nằm chỗ khác; việc này ảnh hưởng chia việc và chia tầng.
 - **Loại xe và track:** công cụ đọc `vehicles[].class_name` và `track_id` từ `plates.json`; track của biển lấy qua `vehicle_index`.
-- **Gợi ý box** bằng detector hạ ngưỡng chưa có sẵn: giao diện đọc `review_work/suggestions.json` (`{sample_id: [[x1,y1,x2,y2], ...]}`) nếu bạn tạo file này (ví dụ ở Colab). Chọn gợi ý (nét đứt) rồi bấm `A`.
+- **Gợi ý biển bị sót:** lệnh `suggest` chạy model YOLO một lớp (`models/suggest_plate/best.pt`) trên toàn frame, không phụ thuộc xe, confidence thấp, cắt frame thành ô chồng nhau (`--tile`, mặc định 640 px) để biển nhỏ không bị co, rồi ghi `suggestions.json` (`{sample_id: [[x1,y1,x2,y2], ...]}`) vào thư mục kết quả của video. Chỉ giữ box chưa trùng (IoU < `--iou`) box detector hoặc box bạn đã vẽ. Giao diện đọc lại file khi nó đổi nên không cần mở lại phiên: ở panel bên phải có danh sách G1, G2... với Nhận/Bỏ từng cái, Nhận hết (`L`), Nhận/Bỏ mọi frame cùng vị trí; hoặc chọn gợi ý nét đứt rồi bấm `A`/`Y`. Cần cài `ultralytics`. Chọn `--conf` bằng `--eval` (chấm theo các biển bạn đã tự thêm, không ghi file). Ví dụ: `data/suggest_model/venv/bin/python scripts/review.py suggest --work src/lpr/review/output/<video> --user B --limit 60 --eval` (dùng python của venv có `ultralytics`, không dùng conda: torch và opencv xung đột libomp gây segfault) (không truyền `--weights` thì dùng `models/suggest_plate/best.pt`).
 - **Các ngưỡng** (tỷ lệ cạnh, kích thước tối thiểu, xe tối thiểu để cảnh báo...) là giá trị tạm trong `scoring.py` và `schema.py`, chốt lại sau pilot 50 frame.
 - **Chưa làm:** tính độ nét/độ sáng, nhất quán theo track, gom frame gần trùng, lệnh đồng bộ lên `dataset_verified/` trên Drive (hiện chép tay), tự chia train/val/test cho dataset.
 - **Chưa kiểm chứng với Drive thật:** luồng rclone đã thử với `rclone` giả và thư mục local; cần thử với tài khoản Google thật.

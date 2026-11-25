@@ -1,4 +1,4 @@
-"""Chạy công cụ duyệt nhãn không cần cài package: python scripts/review.py {demo,build,assign,serve,merge,report}.
+"""Chạy công cụ duyệt nhãn không cần cài package: python scripts/review.py {demo,build,assign,serve,merge,report,filter,suggest}.
 
 Chỉ cần opencv-python và numpy (không kéo ultralytics/torch như `pip install -e .`).
 """

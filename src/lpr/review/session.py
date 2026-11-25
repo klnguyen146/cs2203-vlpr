@@ -41,8 +41,7 @@ class Session:
         if stale:
             raise SystemExit(f"manifest/assignments/detections trong {self.work} không khớp nhau (vd {stale[0]}). "
                              "Dựng lại bằng build rồi assign vào một thư mục --work mới.")
-        sug = self.work / "suggestions.json"      # gợi ý box từ detector hạ ngưỡng (chuẩn bị ở Colab)
-        self.suggestions = json.loads(sug.read_text(encoding="utf-8")) if sug.exists() else {}
+        self._sug = (None, {})      # (thời điểm sửa suggestions.json, nội dung); xem suggestions_for
         self.store = ReviewStore(self.work / f"review_{user}.csv", user)
         self._flags, self._img = {}, {}
         self.settings, self._hidden_base, self._exact, self._still = settings.load(user), None, None, None
@@ -327,6 +326,20 @@ class Session:
             return "approved", "", "", True
         return "", "", "", False
 
+    def suggestions_for(self, sid):
+        """Gợi ý box biển bị sót của frame, từ suggestions.json (lệnh `suggest`); đọc lại khi file đổi nên không cần mở lại phiên."""
+        f = self.work / "suggestions.json"
+        try:
+            stamp = f.stat().st_mtime_ns
+        except OSError:
+            stamp = None
+        if stamp != self._sug[0]:
+            try:
+                self._sug = (stamp, json.loads(f.read_text(encoding="utf-8")) if stamp else {})
+            except (OSError, ValueError):
+                self._sug = (stamp, {})
+        return self._sug[1].get(sid, [])
+
     def frame_view(self, sid):
         m, d = self.manifest[sid], self.det[sid]
         plates = self.plates(sid)
@@ -338,7 +351,7 @@ class Session:
             vehicles.append({"id": vid, "bbox": v["bbox"], "cls": v.get("cls", "car"), "warn": i in unc,
                              "reason": self.store.get("vehicle", vid) and self.store.get("vehicle", vid)["status"] or ""})
         fst, frs, _, fauto = self.frame_state(sid, plates)
-        sug = self.suggestions.get(sid, [])
+        sug = self.suggestions_for(sid)
         return {"sample_id": sid, "w": int(m["width"]), "h": int(m["height"]), "camera": m["camera"],
                 "role": self.role[sid], "blind": self.blind(sid), "plates": plates, "vehicles": vehicles,
                 "suggestions": sug, "frame_status": fst, "frame_reason": frs, "frame_auto": fauto,

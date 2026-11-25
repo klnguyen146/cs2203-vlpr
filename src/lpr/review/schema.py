@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 OUTPUT_DIR = Path(os.environ.get("LPR_REVIEW_OUTPUT") or Path(__file__).parent / "output")   # đổi được để chạy thử
+SUGGEST_WEIGHTS = Path(os.environ.get("LPR_SUGGEST_WEIGHTS") or Path(__file__).resolve().parents[3] / "models" / "suggest_plate" / "best.pt")   # model gợi ý biển bị sót, lệnh suggest dùng mặc định
 DEFAULT_WORK = OUTPUT_DIR / "review_work"   # nơi lưu mọi kết quả duyệt (đã nằm trong .gitignore)
 RULE_VERSION = "rules_v0"
 PLATE_MIN_WIDTH = 12        # khớp PLATE_MIN_WIDTH của v4.2; dưới mức này không gán

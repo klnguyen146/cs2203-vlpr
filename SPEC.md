@@ -65,7 +65,7 @@ Bỏ vì hết thời gian trước hạn nộp. Phạm vi sản phẩm, slides 
 
 - **App:** Gradio chạy local (`scripts/demo.py`, logic ở `src/lpr/demo.py`), cài bằng `pip install -e ".[demo]"`. Không có Stage 2 nên demo chỉ detect biển, không crop hay đọc ký tự.
 - **Đầu vào:** chỉ ảnh, tải từ máy hoặc dán từ clipboard; không webcam/video, không đóng gói ảnh mẫu.
-- **Model và ngưỡng:** `best.pt` và `summary.json` của run Stage 1 chép vào `weights/stage1/` (gitignored), đổi chỗ bằng env `LPR_STAGE1_RUN_DIR`; `conf` mặc định là `chosen_conf` trong `summary.json` (cần `nms` = false), `--conf` để ghi đè khi chạy; suy luận NMS-free; giao diện không có slider.
+- **Model và ngưỡng:** mặc định dùng run seed 145 ở `full_stage1_img1920_s145/` (gitignored; cần `weights/best.pt` và `summary.json`), đổi chỗ bằng env `LPR_STAGE1_RUN_DIR`; `conf` mặc định là `chosen_conf` trong `summary.json` (cần `nms` = false), `--conf` để ghi đè khi chạy; suy luận NMS-free; giao diện không có slider.
 - **imgsz:** lấy từ `summary.json` (1920, như lúc train), không cho đổi.
 - **Đầu ra:** ảnh vẽ box kèm conf, bảng toạ độ box, số biển, thời gian suy luận và device.
 

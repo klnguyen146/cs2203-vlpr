@@ -1,6 +1,6 @@
 """Demo Stage 1 trên localhost: upload hoặc dán ảnh, hiện box biển số.
 
-Chạy: python scripts/demo.py   (model ở weights/stage1/, đổi bằng env LPR_STAGE1_RUN_DIR)
+Chạy: python scripts/demo.py   (model ở full_stage1_img1920_s145/, đổi bằng env LPR_STAGE1_RUN_DIR)
 """
 import argparse
 import os
