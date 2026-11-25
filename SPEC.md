@@ -37,7 +37,7 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 | test | 545 (8,2%) | 0 | 8400 | 15,4 | 5726 / 1157 / 1517 | `v2a8d0a189d-f982f4` (330), `mixed-1a758e` (215) |
 
 - Val/test do người dùng chỉ định theo video (`--val-source`, `--test-source`), không chia ngẫu nhiên; ba bộ Roboflow đều vào train.
-- Val chỉ có 2 cảnh (SPEC yêu cầu >=3 để chọn ngưỡng ổn định); test thiên về biển nhỏ (<20 px chiếm 68%, val 27%). Kết quả thực tế: recall tổng val/test gần bằng nhau (0.512/0.517), nhưng ở cùng nhóm kích thước val khó hơn test nhiều (xem mục 2), nên kích thước không giải thích hết độ khó của val.
+- Val chỉ có 2 cảnh (SPEC yêu cầu >=3 để chọn ngưỡng ổn định); test thiên về biển nhỏ (<20 px chiếm 68%, val 27%). Kết quả thực tế: recall tổng val/test chênh nhau không nhiều (0.612/0.570), nhưng ở cùng nhóm kích thước val khó hơn test nhiều (xem mục 2), nên kích thước không giải thích hết độ khó của val.
 - `mixed-1a758e` là ảnh 640x480 gộp từ nhiều nguồn, coi là một cảnh.
 - Lệnh dựng: `build_stage1_dataset.py --source <31 thư mục> --val-source v8c7e8101c8-7b74ac --val-source v3dce772186-3ae664 --test-source v2a8d0a189d-f982f4 --test-source mixed-1a758e --version v3 --out data/stage1_v3`; nén nội dung thành `stage1_dataset.zip` đưa lên Drive.
 
@@ -49,11 +49,11 @@ Dựng ngày 2026-11-24 từ hai file zip tải Drive (`dataset_vlpr.zip`, `data
 - **Báo cáo:** vì biển nhỏ chiếm đa số, ngoài số tổng cần báo kèm recall theo nhóm kích thước (nhóm >=20/>=28 px là biển đủ lớn để đọc được, dù hệ thống không còn bước đọc ký tự).
 - **Checkpoint:** lưu lên Drive để resume khi Colab ngắt phiên; `best.pt` chọn theo val.
 - **Ngưỡng đầu ra:** chỉ `conf`, chọn thủ công trên **val** từ bảng quét (precision, recall, FP/frame, FN, box trùng, FP trên frame nền, recall theo nhóm kích thước). Test chỉ đo một lần sau khi khóa ngưỡng; `summary.json` đã ghi thì không đo lại.
-- **Kết quả run `full_stage1_img1920_s145` (V3, seed 145, YOLO26s, NVIDIA L4, dừng sớm epoch 34):** khóa `conf=0.2` trên val (cân bằng recall với FP và box trùng, không chọn theo F1 cực đại; `conf=0.1` cho recall 0.612, F1 0.733 nhưng FP/ảnh gần gấp đôi, 0.610 so với 0.336). Val: P 0.947, R 0.552, F1 0.698; test (đo một lần): P 0.959, R 0.522, F1 0.676, FP/ảnh 0.343, 34.1 ms/ảnh (29.3 FPS). Recall test theo cảnh: `v2a8d0a189d` 0.616, `mixed` 0.437. Val/test không có ảnh nền nên FP trên frame nền chưa đo được.
-- **Recall theo nhóm kích thước (conf 0.2):** val <20 / 20-27 / >=28 px: 0.107 / 0.316 / 0.782; test: 0.357 / 0.790 / 0.914.
+- **Kết quả run `full_stage1_img1920_s145` (V3, seed 145, YOLO26s, NVIDIA L4, dừng sớm epoch 34):** khóa `conf=0.1` trên val (bảng quét: recall cao nhất 0.612 và F1 lớn nhất 0.733 trong lưới; đổi lại FP/ảnh 0.610 so với 0.336 ở `conf=0.2`, box trùng 0.278 so với 0.144). Val: P 0.915, R 0.612, F1 0.733; test (đo một lần): P 0.937, R 0.570, F1 0.709, FP/ảnh 0.593, 33.1 ms/ảnh (30.2 FPS). Recall test theo cảnh: `v2a8d0a189d` 0.672, `mixed` 0.479. Val/test không có ảnh nền nên FP trên frame nền chưa đo được.
+- **Recall theo nhóm kích thước (conf 0.1):** val <20 / 20-27 / >=28 px: 0.234 / 0.453 / 0.854; test: 0.401 / 0.907 / 0.960.
 - **Recall theo từng px độ rộng** (notebook mục 6.1, `recall_by_width_px.csv`/`.png`, chạy lại trên `best.pt` đã khóa, không train lại, không đổi `summary.json`):
-  - Test: biển <6 px (1254 box, 15% test) gần như không bắt được (16/1254); recall theo px đạt 0.5 ở 12 px, khoảng 0.75-0.8 từ 19-20 px. Recall cộng dồn (mọi biển >= k px): >=10 px 0.714, >=20 px 0.861, >=28 px 0.914.
-  - Val: recall theo px chỉ vượt 0.5 từ 27 px; cộng dồn >=20 px 0.659, >=28 px 0.782. Hai nhóm bất thường: 11 px (396 box, recall 0.005) và 25 px (377 box, recall 0.122) -- chưa rõ nguyên nhân, cần xem ảnh lỗi val (mục 5.3).
+  - Test: biển <6 px (1254 box, 15% test) gần như không bắt được (15/1254); recall theo px đạt 0.5 ở 11 px. Recall cộng dồn (mọi biển >= k px): >=10 px 0.809, >=20 px 0.937, >=28 px 0.960.
+  - Val: recall theo px chỉ vượt 0.5 từ 20 px; cộng dồn >=20 px 0.748, >=28 px 0.854. Hai nhóm bất thường: 11 px (396 box, recall 0.025) và 25 px (377 box, recall 0.170) -- chưa rõ nguyên nhân, cần xem ảnh lỗi val (mục 5.3).
   - Ở cùng kích thước, val khó hơn test rõ rệt, nên ngưỡng `conf` được chọn trên một val có phân bố độ khó khác test.
 - **Metric:** mAP50, mAP50-95 (Ultralytics); precision, recall, F1, FP/frame, FN tại ngưỡng đã chọn (`*_at_chosen`), tốc độ suy luận (ms/ảnh, FPS, batch 1, kèm tên GPU) trên test (`speed_at_chosen`), kèm recall theo nhóm kích thước và theo từng cảnh; recall theo từng px độ rộng và recall cộng dồn (>= k px) cho val/test ở ngưỡng đã khóa (`recall_by_width_px.csv`, chỉ để báo cáo). Precision/recall do Ultralytics in kèm mAP lấy tại conf có F1 lớn nhất, không dùng để báo cáo ở ngưỡng đã chọn.
 
