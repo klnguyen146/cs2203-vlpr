@@ -144,5 +144,41 @@ Ngoài ra, \cref{tab:scene} tách kết quả trên tập test theo từng ngu�
   \end{tabular}
 \end{table}
 
+\subsection{So sánh YOLO26n và YOLO26s}
+\label{sec:modelcmp}
+Để làm rõ lựa chọn kích thước mô hình ở \cref{sec:model_choice}, chúng tôi đối chiếu hai lần huấn luyện cùng bộ dữ liệu V3, cùng \texttt{imgsz}=1920, cùng cấu hình tăng cường dữ liệu và cùng quy trình chọn \texttt{best.pt} trên val; chỉ khác trọng số khởi tạo (\texttt{yolo26n.pt} so với \texttt{yolo26s.pt}) và seed (26848113 so với 145). \Cref{tab:modelcmp} cho thấy YOLO26s cao hơn YOLO26n ở cả bốn giá trị mAP: mAP50 tăng từ 0,658 lên 0,701 trên val và từ 0,636 lên 0,695 trên test, mAP50--95 tăng từ 0,399 lên 0,431 và từ 0,349 lên 0,379. Vì mAP gộp kết quả trên toàn dải ngưỡng nên chênh lệch này không do việc mỗi mô hình được đo ở một ngưỡng $\tau$ khác nhau.
+
+\begin{table}[t]
+  \centering
+  \caption{So sánh YOLO26n và YOLO26s. Phần trên là mAP (không phụ thuộc $\tau$); phần dưới là các chỉ số trên tập val tại cùng $\tau=0{,}1$, là ngưỡng cho $F_1$ tốt nhất của cả hai mô hình trong bảng quét.}
+  \label{tab:modelcmp}
+  \begin{tabular}{lcc}
+    \toprule
+    Chỉ số & YOLO26n & YOLO26s \\
+    \midrule
+    mAP50 (val)        & 0,658 & 0,701 \\
+    mAP50--95 (val)    & 0,399 & 0,431 \\
+    mAP50 (test)       & 0,636 & 0,695 \\
+    mAP50--95 (test)   & 0,349 & 0,379 \\
+    \midrule
+    Precision (val)    & 0,919 & 0,915 \\
+    Recall (val)       & 0,560 & 0,612 \\
+    $F_1$ (val)        & 0,696 & 0,733 \\
+    Recall $<20$ px (val)    & 0,160 & 0,234 \\
+    Recall $20$--$27$ px (val) & 0,372 & 0,453 \\
+    Recall $\ge 28$ px (val)   & 0,824 & 0,854 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/model_compare.png}
+  \caption{So sánh YOLO26n và YOLO26s: (a) mAP trên val và test; (b) $F_1$ trên val theo ngưỡng $\tau$ trong bảng quét; (c) độ phủ trên val tại $\tau=0{,}1$ theo nhóm chiều rộng biển số.}
+  \label{fig:modelcmp}
+\end{figure*}
+
+Phần dưới của \cref{tab:modelcmp} và \cref{fig:modelcmp}(b,c) cho thấy lợi thế của YOLO26s tập trung ở độ phủ chứ không ở độ chuẩn xác: Precision của hai mô hình gần như bằng nhau (0,919 so với 0,915) nhưng Recall tăng từ 0,560 lên 0,612. Mức tăng rõ nhất ở biển nhỏ: độ phủ nhóm $<20$ px tăng từ 0,160 lên 0,234 (gấp khoảng 1,5 lần) và nhóm $20$--$27$ px từ 0,372 lên 0,453, trong khi nhóm $\ge 28$ px chỉ tăng từ 0,824 lên 0,854. Điều này khớp với hạn chế của YOLO26n với biển số nhỏ đã nêu ở \cref{sec:model_choice}. Cũng trong \cref{fig:modelcmp}(b), $F_1$ của YOLO26s cao hơn YOLO26n ở mọi ngưỡng từ 0,1 đến 0,6, và cả hai mô hình đều đạt $F_1$ lớn nhất tại $\tau=0{,}1$ (0,733 và 0,696), nên quy tắc chọn ngưỡng theo $F_1$ tốt nhất cho $\tau=0{,}1$ ở mô hình được chọn. Ở các ngưỡng cao ($\tau\ge 0{,}7$), YOLO26n nhỉnh hơn một chút nhưng khi đó cả hai đều có $F_1<0{,}48$ vì độ phủ đã quá thấp, nên sự khác biệt có ý nghĩa giữa hai mô hình nằm ở vùng ngưỡng thấp, nơi biển nhỏ được giữ lại.
+
 \subsection{Phân tích lỗi}
 Trên tập val tại $\tau=0{,}1$, mô hình bỏ sót 2\,550 hộp (52,4\% thuộc nhóm $<20$ px, 27,3\% thuộc nhóm $20$--$27$ px và 20,3\% thuộc nhóm $\ge 28$ px), kèm trung bình 0,610 hộp dương tính giả và 0,278 hộp dự đoán trùng trên mỗi ảnh. Khi xem trực tiếp các ảnh dự đoán trên tập val do Ultralytics xuất ra (vẽ ở ngưỡng mặc định của thư viện chứ không phải $\tau$), chúng tôi thấy mô hình bắt tốt các xe ở gần camera và xe máy đang chạy, nhưng bỏ sót nhiều biển số nhỏ của xe đỗ sát lề đường hoặc xe ở xa (thường nằm ở nửa trên khung hình và vẫn được gán nhãn đầy đủ). Một số xe máy đang di chuyển chỉ đạt độ tin cậy thấp (0,3--0,5) nên sẽ bị loại nếu tăng ngưỡng lọc. Đây là quan sát định tính trên một số ảnh mẫu chứ chưa phải thống kê đếm lỗi chi tiết. Khi chia theo từng bước 1 px (\cref{fig:recallwidth}), tập val còn xuất hiện hai nhóm có độ phủ thấp bất thường: nhóm 11 px (396 hộp, độ phủ 0,025) và nhóm 25 px (377 hộp, độ phủ 0,170). Hai nhóm này chỉ chiếm 11,8\% tổng số hộp nhãn nhưng lại chiếm tới 27,4\% số hộp bị bỏ sót trên tập val, tạo ra hai điểm gãy rõ rệt trên đường cong val tại $k=12$ và $k=26$; nguyên nhân cụ thể (do đặc điểm cảnh quay hay sai số lúc gán nhãn) hiện chưa được kiểm tra sâu hơn.
