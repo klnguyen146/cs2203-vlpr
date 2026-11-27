@@ -132,22 +132,29 @@
 
 ## 16 — Phát hiện vật thể nhỏ & Phân tích lỗi (1:30)
 
-**Trên slide:** Thanh tiêu đề phụ: *Cạnh ngắn $s = \min(w, h)$ tính theo pixel ảnh gốc · Recall@MinSize(k)*. Hai biểu đồ *val -- conf 0.1, IoU 0.5* và *test -- conf 0.1, IoU 0.5*: trục tung trái là *recall cộng dồn ($\ge k$ px)*, trục tung phải (cột xám) là *số GT mỗi nhóm*. Chú thích dưới: *Bộ dữ liệu V3 (Val: 6.570 GT; Test: 8.400 GT) · Sai số vài pixel làm giảm mạnh IoU đối với biển số siêu nhỏ*.
+**Trên slide:** Thanh tiêu đề phụ: *Cạnh ngắn $s = \min(w, h)$ tính theo pixel ảnh gốc · Recall@MinSize(k)*. Hai biểu đồ *val -- conf 0.1, IoU 0.5* và *test -- conf 0.1, IoU 0.5*: trục tung trái là *recall cộng dồn ($\ge k$ px)*, trục tung phải (cột xám) là *số GT mỗi nhóm*, trục hoành là *cạnh ngắn GT (px ảnh gốc)*. Chú thích dưới: *Bộ dữ liệu V3 (Val: 6.570 GT; Test: 8.400 GT) · Sai số vài pixel làm giảm mạnh IoU đối với biển số siêu nhỏ*.
+
+> ⚠️ **Trước khi trình bày:** hình trên slide 16 trong file `.pptx`/`.pdf` hiện tại **vẫn là bản cũ đo theo độ rộng** (trục hoành ghi `độ rộng GT`, val bắt đầu từ 8 px). Phải thay bằng `paper/figures/recall_by_width_px.png` (bản đo theo cạnh ngắn, trục ghi `cạnh ngắn GT`) rồi xuất lại PDF — các con số trong script dưới đây khớp với **hình mới**, không khớp hình cũ.
 
 **Nói:**
-> Thay vì chỉ nhìn một con số Recall trung bình, nhóm phân tích **Recall cộng dồn theo kích thước biển số** trên ảnh gốc, từ ngưỡng 1 pixel cho đến từ 28 pixel trở lên.
-> Nhìn vào hai biểu đồ của tập Val và tập Test, thầy và các bạn sẽ thấy một quy luật rất rõ ràng:
-> - Các cột màu xám ở bên dưới cho thấy bộ dữ liệu của nhóm chứa một lượng rất lớn các biển số siêu nhỏ ở xa (từ vài pixel đến dưới 15 pixel) — đặc biệt là ở tập Test, các cột xám phân bổ dày đặc ở vùng kích thước cực nhỏ.
-> - Khi tính gộp toàn bộ cả những biển chỉ vài pixel này, Recall khởi điểm ở mức **61,2% trên Val** và **57,0% trên Test**.
-> - Nhưng khi ta dịch dần sang phải — tức là xét các biển số có kích thước lớn dần — đường Recall màu xanh tăng lên rất nhanh. Với các biển từ ngưỡng 15–20 pixel trở lên trên tập Test, **Recall vượt qua mốc 85% đến trên 90%**.
+> Thay vì chỉ nhìn một con số Recall trung bình, nhóm phân tích **Recall cộng dồn theo cạnh ngắn của biển số**, tức là chiều nhỏ hơn giữa rộng và cao, tính trên ảnh gốc. Mỗi điểm trên đường xanh là Recall của tất cả các biển có cạnh ngắn **từ k pixel trở lên**.
+> Nhìn vào hai biểu đồ, thầy và các bạn sẽ thấy:
+> - Các **cột xám** cho thấy tập Test có **rất nhiều biển siêu nhỏ**: khoảng **một phần ba số biển** có cạnh ngắn **dưới 6 pixel**. Tập Val thì không có biển nào dưới 4 pixel.
+> - Tính trên toàn bộ biển, Recall là **61,2% trên Val** và **57,0% trên Test**. Nhưng trên tập Test, chỉ cần xét các biển từ **10 pixel trở lên** là Recall đã vọt lên **92%**, và từ **20 pixel** trở lên đạt khoảng **95%**.
+> - Ngược lại, nhóm biển dưới 6 pixel chỉ bắt được **khoảng 9%**. Nghĩa là gần như toàn bộ phần Recall bị hụt nằm ở nhóm biển siêu nhỏ này.
 >
-> Có hai nguyên nhân khiến vùng biển siêu nhỏ kéo Recall xuống: thứ nhất là ở khoảng cách quá xa, biển số chỉ còn vài điểm ảnh mờ nhòe; thứ hai là với một hộp nhãn cực nhỏ, **chỉ cần mô hình dự đoán lệch đi 1 đến 2 pixel thôi là độ trùng lắp IoU đã tụt xuống dưới 0,5** và bị tính là bỏ sót.
-> Phân tích này cho thấy mô hình thực chất hoạt động rất tốt ở tầm trung và tầm gần, còn phần hao hụt Recall nằm tập trung ở nhóm biển số siêu nhỏ ở xa.
+> Có hai nguyên nhân: một là ở quá xa, biển chỉ còn vài điểm ảnh mờ nhòe; hai là với hộp nhãn cực nhỏ, **chỉ lệch 1–2 pixel là IoU đã tụt dưới 0,5** và bị tính là bỏ sót.
+> Ngoài ra, nhóm cũng ghi nhận một điểm bất thường trên Val: **nhóm biển 25 pixel** có Recall chỉ khoảng **22%**, trong khi hai nhóm kế bên đạt gần 90% — đó là lý do đường Val nhảy vọt ở mốc 26. Nguyên nhân cụ thể nhóm chưa kiểm tra sâu.
 
 **Chuyển:** "Từ mô hình đã huấn luyện và đánh giá này, nhóm đã đóng gói và đưa vào hai ứng dụng thực tế. Em xin chuyển sang phần trình bày và demo trực tiếp."
 
-**Lưu ý quan trọng khi chỉ biểu đồ:**
-- Trục hoành trên hình vẽ của slide hiện ghi nhãn cũ là `độ rộng GT (px ảnh gốc)` trong khi thanh tiêu đề phía trên ghi `Cạnh ngắn s = min(w,h)`. Khi thuyết trình, bạn chỉ cần nói tự nhiên là **"kích thước biển số tính theo pixel trên ảnh gốc"** và chỉ vào xu hướng đi lên của đường màu xanh + phân bố cột xám (tập Test có rất nhiều mẫu ở vùng 3–17 px nên Recall tổng 57% thấp hơn Val, nhưng từ mốc $\ge 15\text{–}20$ px thì đường cong vọt lên $\sim 90\%$). Nếu giảng viên hỏi kỹ về nhãn trục hoành, trả lời trung thực rằng biểu đồ xuất từ notebook đang để trục theo độ rộng (`width`), còn định nghĩa cạnh ngắn $\min(w,h)$ là hướng chuẩn hóa phân tích kích thước mà nhóm đề xuất.
+**Lưu ý / số liệu dự phòng khi bị hỏi (theo paper, YOLO26s seed 145, $\tau = 0{,}1$):**
+- **Test:** $R_{\ge k}$ = 0,570 (toàn bộ) → **0,920** tại $k=10$ → **0,948** tại $k=20$ → 0,949 tại $k=28$ rồi đi ngang. Dưới 6 px: 2.766 hộp (32,9% tập test), bắt được 261 (9,4%); dưới 4 px: 1.293 hộp, bắt được 29 (2,2%).
+- **Val:** đi ngang 0,612 tới $k=4$ (không có biển < 4 px), tăng chậm tới 0,804 tại $k=20$, 0,817 tại $k=25$, nhảy lên **0,941** tại $k=26$, 0,947 tại $k=28$. Từ $k=4$ tới 25 Val thấp hơn Test; từ $k=26$ hai đường gần trùng (chênh ≤ 0,015).
+- **Nhóm 25 px trên Val:** 361 hộp, Recall 0,224 (nhóm 24 px: 0,895; 26 px: 0,862); chiếm 5,5% hộp nhãn nhưng 11,0% số hộp bị sót. **Chưa rõ nguyên nhân** (cảnh quay hay sai số gán nhãn) — không suy đoán.
+- **Hai thang đo khác nhau:** biểu đồ này dùng **cạnh ngắn** $\min(w,h)$; bảng 3 nhóm trong paper (< 20 / 20–27 / ≥ 28 px) dùng **chiều rộng** $w$ — mốc px của hai bảng **không so trực tiếp**. Nếu bị hỏi bảng 3 nhóm: Val 0,234 / 0,453 / 0,854; Test 0,401 / 0,907 / 0,960.
+- **Vì sao Recall tổng Val ≈ Test:** hai yếu tố bù trừ — Test nhiều biển nhỏ hơn (68,2% biển < 20 px theo chiều rộng, Val 26,6%) kéo Recall xuống, nhưng Recall trong từng nhóm kích thước của Test lại cao hơn Val. Không kết luận "phân bố kích thước không ảnh hưởng".
+- Không nói lại các số cũ của bản đo theo độ rộng (vd "từ 15–20 px Recall 85–90%").
 
 ---
 
@@ -210,6 +217,6 @@ Phải — *Hạn chế & Hướng phát triển*:
 - **Slide 13 (Chọn ngưỡng $\tau$):** Đánh đổi giữa bắt biển khó và báo giả → Quét trên Val đạt đỉnh $F_1^* = 0,733$ tại **$\tau = 0,1$** → Chấp nhận FP/frame tăng nhẹ (0,610) để ưu tiên không sót biển xa.
 - **Slide 14 (So sánh n vs s):** `YOLO26s` thắng `YOLO26n` trên cả Val & Test (mAP50 Val 70,1%, Test 69,5%) → Precision ngang nhau (~91,5%) nhưng **Recall Val tăng +5,2%** → Chốt chọn `YOLO26s`.
 - **Slide 15 (Kết quả Test cuối):** mAP50 **69,5%**, Precision* **93,7%**, F1* **70,9%** → Tốc độ thời gian thực **30,2 FPS** (33,1 ms/ảnh trên L4) → Nhìn thẳng vào **Recall 57,0%** để dẫn sang phân tích kích thước.
-- **Slide 16 (Phân tích kích thước & Lỗi):** Cột xám cho thấy tập dữ liệu cực kỳ nhiều biển siêu nhỏ ở xa → Biển nhỏ kéo Recall tổng xuống 57%, nhưng biển từ 15–20px trở lên Recall vọt lên **>85–90%** → Lý do: biển quá xa mờ + lệch 1–2 pixel là rớt IoU 0,5.
+- **Slide 16 (Phân tích cạnh ngắn & Lỗi):** Đo theo cạnh ngắn min(w,h); Test có ~1/3 biển < 6 px (chỉ bắt ~9%) → Recall Test từ 57% lên **92% khi ≥ 10 px**, **~95% khi ≥ 20 px** → Lý do: biển xa mờ + lệch 1–2 px là rớt IoU 0,5; Val có nhóm 25 px bất thường (~22%), chưa rõ nguyên nhân.
 - **Slide 17 (Tích hợp & Demo):** Đóng gói vào 2 app thật → **Review Tool** (AI gợi ý nét đứt, người duyệt) → **Gradio Demo** (nhận ảnh, xuất hộp + bảng tọa độ + thời gian chạy).
 - **Slide 18 (Kết luận & Hướng mở):** 3 kết quả (+5,2% Recall Val / 69,5% mAP50 & 30,2 FPS Test / chốt điểm đánh đổi $\tau = 0,1$) → 3 hướng mở (giải quyết biển siêu nhỏ bằng Tiling / mở rộng dữ liệu & ảnh nền / làm Giai đoạn 2: Nắn thẳng + OCR).
