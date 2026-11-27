@@ -36,7 +36,7 @@
 
 ## 02 — Lý do thực hiện & Thách thức (0:45)
 
-**Trên slide:** ảnh camera giao thông góc rộng; ba thách thức: *Góc nhìn rộng*, *Biển số siêu nhỏ & góc xiên*, *Mật độ phương tiện dày*; câu "Sai sót ở bước phát hiện sẽ lan truyền sang bước đọc ký tự". (Nếu còn chỗ, thêm một dải nhỏ ứng dụng: giám sát đô thị, an ninh, giao thông, cổng/bãi đỗ.)
+**Trên slide:** tiêu đề "Thách thức Nhận diện trong Giao thông Đô thị"; ảnh ngã tư đông xe máy/ô tô kèm 3 ảnh crop phóng to; ba thẻ thách thức: *Góc nhìn rộng* (biển số chiếm dưới 1% diện tích khung hình), *Biển số siêu nhỏ & góc xiên* (độ phân giải điểm ảnh thấp ở khoảng cách xa), *Mật độ phương tiện dày* (xe máy và ô tô đan xen gây che khuất); dòng cam "Sai sót ở bước phát hiện sẽ lan truyền trực tiếp sang bước đọc ký tự". Slide **không** có dải ứng dụng -- phần ứng dụng chỉ nói miệng.
 
 **Nói:**
 > Phát hiện biển số xe là bài toán **vẫn đang được nghiên cứu và triển khai** cho đến ngày nay, vì nó là đầu vào của rất nhiều ứng dụng như **giám sát đô thị, an ninh, quản lý giao thông**.
@@ -58,12 +58,9 @@
 
 ## 03 — Phát biểu bài toán & Phạm vi (1:15)
 
-**Trên slide:** cặp ảnh Input / Output; khối công thức (xem dưới); chuỗi ALPR: Thu thập video/ảnh → **Phát hiện vị trí biển số (phạm vi đề tài)** → Nắn thẳng / phát hiện ký tự (hướng mở rộng).
+**Trên slide:** tiêu đề "Phạm vi: Phát hiện Vị trí Biển số"; trái -- **một** ảnh ngã tư có các hộp biển số màu xanh lá; phải -- hai khối công thức: **Input** $I \in \mathbb{R}^{H\times W\times 3} \to f_\theta(I) = \{(b_i, c_i)\}_{i=1}^{N}$ và **Output** $b_i = (x_1, y_1, x_2, y_2),\ c_i \in [0,1]$; dòng "1 lớp đối tượng · Hộp bao trục · Số lượng N biến thiên"; dải dưới: Thu thập video/ảnh → **PHÁT HIỆN BIỂN SỐ (PHẠM VI ĐỀ TÀI)** → Nắn thẳng / phát hiện ký tự (Hướng mở rộng).
 
-Công thức cần có trên slide (nếu slide chưa có, thêm vào):
-- Đầu vào: $I \in \mathbb{R}^{H\times W\times 3}$ (ảnh RGB từ camera giao thông)
-- Mô hình: $f_\theta(I) = \{(b_i, c_i)\}_{i=1}^{N}$, với $b_i = (x_1, y_1, x_2, y_2)$ và $c_i \in [0,1]$
-- Giữ lại dự đoán nếu $c_i \ge \tau$; $N$ thay đổi theo ảnh, có thể bằng 0; chỉ một lớp `plate`.
+Slide **không** có dòng ngưỡng $c_i \ge \tau$ -- phần ngưỡng chỉ nói miệng.
 
 **Nói:**
 > Từ bối cảnh giao thông Việt Nam, em phát biểu bài toán dưới dạng toán học như sau.
@@ -76,8 +73,8 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 **Chuyển:** "Vậy hướng đi này của nhóm có gì khác so với các nghiên cứu trước đây?"
 
 **Lưu ý:**
-- Chỉ tay vào hình Input / Output khi nói "đầu vào", chỉ vào khối công thức khi nói hàm f; đừng đọc từng ký hiệu LaTeX, chỉ nói bằng lời như trên.
-- Nếu ảnh output trên slide là GT minh họa chứ không phải dự đoán thật, nói rõ.
+- Chỉ vào ảnh bên trái khi nói "đầu vào", chỉ vào khối Input/Output khi nói hàm f và hộp b; đừng đọc từng ký hiệu LaTeX, chỉ nói bằng lời như trên.
+- Ảnh trái chỉ là **một** ảnh có hộp xanh, không phải cặp Input/Output. Nếu hộp xanh là nhãn GT chứ không phải dự đoán của mô hình, nói rõ "đây là ví dụ hộp nhãn".
 - Không nhắc kết quả nhận dạng chuỗi ký tự (OCR).
 - Ngưỡng τ ở đây là tham số suy luận; giá trị cụ thể (0,1) sẽ nói ở phần B, không nêu ở slide này.
 
@@ -85,33 +82,47 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 ## 04 — Nghiên cứu liên quan & Hướng tiếp cận (1:00)
 
-**Trên slide:** trái — ba công trình: Laroca et al. (IJCNN 2018), WPOD-NET (Silva & Jung, ECCV 2018), CCPD (Xu et al., ECCV 2018). Phải — hướng tiếp cận của nhóm: *Giao thông góc rộng Việt Nam → Gán nhãn tự động có kiểm duyệt → YOLO26 độ phân giải cao → Đánh giá theo kích thước*.
+**Trên slide:** hàng trên -- ba thẻ công trình, mỗi thẻ có dòng xanh nói vai trò với đề tài:
+- *SAHI (2022)* -- Akyon et al. -- "Chia ảnh để hỗ trợ phát hiện vật thể nhỏ" → **Cơ sở cho Tiling**.
+- *YOLOv8n (2025)* -- Zhu et al. -- "Phát hiện biển số trong môi trường giám sát phức tạp" → **Cơ sở bài toán**.
+- *YOLO26 (2026)* -- Jocher et al. -- "STAL, NMS-Free và tối ưu hiệu năng" → **Cơ sở chọn mô hình**.
+
+Hàng dưới -- khối tối *Hướng tiếp cận của nhóm* gồm 4 ô: *Giao thông góc rộng Việt Nam*, *Gán nhãn tự động có kiểm duyệt*, *YOLO26 độ phân giải cao*, *Đánh giá theo kích thước*. Slide **không** có chân trang trích dẫn.
 
 **Nói:**
-> Điểm qua các nghiên cứu nổi bật bên phía tay trái: nhóm của Laroca dùng chuỗi YOLO nhiều tầng từ tìm xe, tìm biển đến đọc chữ; WPOD-NET thì mạnh về nắn biển bị nghiêng; còn CCPD là bộ dữ liệu rất lớn nhưng đa số lại là ảnh chụp biển ở cự ly gần.
-> Trong đề tài này, nhóm **không tạo ra một kiến trúc mạng mới**, mà tập trung **tối ưu YOLO26 cho đặc thù giao thông góc rộng tại Việt Nam**.
-> Điểm khác biệt nằm ở 3 yếu tố thực thi:
-> - Một là **tự xây dựng bộ dữ liệu** sát với thực tế đường phố Việt Nam.
-> - Hai là kết hợp **mô hình gán nhãn tự động với bước con người kiểm duyệt** để làm dữ liệu nhanh mà vẫn chuẩn.
-> - Và ba là huấn luyện ở **độ phân giải cao**, đánh giá chi tiết khả năng bắt biển theo từng nhóm kích thước nhỏ, vừa và lớn.
+> Ở phần nghiên cứu liên quan, nhóm chọn ba công trình, mỗi công trình đóng **một vai trò** cho đề tài -- như dòng chữ xanh dưới mỗi thẻ.
+> - Đầu tiên là **SAHI** của Akyon và cộng sự năm 2022: ý tưởng **chia ảnh lớn thành nhiều mảnh** rồi phát hiện trên từng mảnh để không bỏ sót vật thể nhỏ. Trong đề tài này nhóm **chưa áp dụng** SAHI, nhưng đây là **cơ sở cho hướng tiling** mà em sẽ nhắc lại ở phần kết luận.
+> - Thứ hai là nghiên cứu của **Zhu và cộng sự năm 2025**, dùng **YOLOv8n** để phát hiện biển số trong **môi trường giám sát phức tạp** -- cho thấy bài toán phát hiện biển số từ camera giám sát vẫn đang được nghiên cứu, và đó là **cơ sở bài toán** của nhóm.
+> - Thứ ba là **YOLO26** của Ultralytics, với **STAL** hỗ trợ vật thể nhỏ và cơ chế **NMS-free** -- đây là **cơ sở chọn mô hình**, bạn Khoa sẽ nói kỹ ở slide 10.
+>
+> Từ ba nền tảng đó, nhóm **không tạo ra một kiến trúc mạng mới**, mà tập trung **áp dụng YOLO26 cho giao thông góc rộng tại Việt Nam** -- ô đầu tiên trong khối bên dưới. Ba ô còn lại là 3 yếu tố thực thi:
+> - Một là **gán nhãn tự động có con người kiểm duyệt**, để làm dữ liệu nhanh mà vẫn chuẩn.
+> - Hai là huấn luyện YOLO26 ở **độ phân giải cao** để giữ lại biển nhỏ.
+> - Và ba là **đánh giá theo kích thước** biển số, thay vì chỉ một con số trung bình.
 
 **Chuyển:** "Để hiện thực hóa hướng đi này, nhóm đã thiết kế một quy trình khép kín gồm 9 bước."
 
 **Lưu ý:**
+- **SAHI/tiling chưa được thực hiện** -- luôn nói là "cơ sở cho hướng phát triển", không ngụ ý đã thử. Khớp với slide 18 (*kỹ thuật chia mảnh (tiling)* ở phần hướng phát triển).
+- **Không so mAP với Zhu et al.** -- khác bộ dữ liệu, khác mô hình (YOLOv8n).
 - Không nói các công trình kia "không xử lý biển nhỏ" hay "chưa có human-in-the-loop".
-- Không so mAP giữa các dataset khác nhau.
-- Đóng góp là triển khai/dữ liệu, không phải novelty kiến trúc.
+- Đóng góp là triển khai/dữ liệu, không phải novelty kiến trúc; STAL/NMS-free là đặc trưng có sẵn của YOLO26.
+- **Nguồn (đã có trong `paper/refs.bib`):**
+  - SAHI -- Akyon, Altinuc, Temizel, *Slicing Aided Hyper Inference and Fine-Tuning for Small Object Detection*, **ICIP 2022**, tr. 966–970.
+  - Zhu et al. -- Zhu, He, Jin, Han, Jiang, *License Plate Detection Based on Improved YOLOv8n Network*, tạp chí **Electronics** (MDPI) 14(10):2065, **2025**. Họ sửa C2f, SPPF, đầu phát hiện và thay CIoU bằng WIoU; dữ liệu giám sát tự xây dựng (mAP@0.5 90,9% → 94,4% trên dữ liệu **của họ** -- không so với số của nhóm).
+  - YOLO26 -- trong paper trích *Sapkota et al., 2025 (arXiv:2509.25164)* và *Ultralytics (Jocher & Qiu)*. Thẻ trên slide ghi "Jocher et al. (2026)" -- nếu bị hỏi, nói YOLO26 do Ultralytics phát hành, không có bài báo chính thức; paper dẫn báo cáo phân tích của Sapkota et al.
+- Nếu bị hỏi về Laroca / WPOD-NET / CCPD (có trong paper): Laroca -- chuỗi YOLO xe → biển → ký tự; WPOD-NET -- định vị và nắn phẳng biển nghiêng; CCPD -- bộ dữ liệu lớn, chủ yếu ảnh biển cự ly gần ở bãi đỗ.
 
 ---
 
 ## 05 — Quy trình hệ thống End-to-End (0:45)
 
-**Trên slide:** sơ đồ 9 bước: 01 Thu thập dữ liệu → 02 Trích xuất khung hình → 03 Gán nhãn tự động sơ bộ → 04 Cải thiện bộ gán nhãn → 05 Duyệt nhãn và gán nhãn thủ công → 06 Chuẩn hóa & Chia tập → 07 Huấn luyện mô hình → 08 Đánh giá định lượng → 09 Tích hợp & Demo; mũi tên phản hồi từ 07 về 05.
+**Trên slide:** sơ đồ 9 bước: 01 Thu thập dữ liệu → 02 Trích xuất khung hình → 03 Gán nhãn tự động sơ bộ → 04 Cải thiện bộ gán nhãn → 05 Duyệt nhãn và gán nhãn thủ công → 06 Chuẩn hóa & Chia tập → 07 Huấn luyện mô hình → 08 Đánh giá định lượng → 09 Tích hợp & Demo. Sơ đồ chạy hình chữ Z (hàng 1 trái → phải, hàng 2 phải → trái, hàng 3 trái → phải). Slide **không** vẽ mũi tên phản hồi từ 07 về 05.
 
 **Nói:**
 > Đây là bức tranh tổng thể 9 bước mà nhóm đã thực hiện, có thể chia làm 3 chặng dễ nhớ:
 > - **Chặng đầu (từ bước 1 đến bước 5)** là thu thập video, cắt frame, dùng mô hình gán nhãn sơ bộ rồi con người kiểm duyệt lại để ra nhãn chuẩn.
-> - **Chặng giữa (bước 6 đến bước 8)** là làm sạch, chia tập dữ liệu, rồi đưa vào huấn luyện và đánh giá. Điểm hay ở đây là mũi tên vòng ngược từ bước 7 về bước 5: mô hình sau khi học xong lại được dùng để gợi ý nhãn cho các đợt dữ liệu tiếp theo.
+> - **Chặng giữa (bước 6 đến bước 8)** là làm sạch, chia tập dữ liệu, rồi đưa vào huấn luyện và đánh giá. Sơ đồ vẽ thẳng một chiều cho dễ nhìn, nhưng thực tế có một vòng lặp: mô hình sau khi học xong lại được dùng để gợi ý nhãn cho các đợt dữ liệu tiếp theo -- em sẽ nói kỹ ở slide gán nhãn.
 > - **Và chặng cuối (bước 9)** là đóng gói mô hình vào ứng dụng demo.
 > Bây giờ em xin đi nhanh vào chặng đầu tiên: làm dữ liệu.
 
@@ -123,24 +134,25 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 ## 06 — Thu thập dữ liệu (0:45)
 
-**Trên slide:** *Video camera giao thông* (nguồn dữ liệu chính); *Tập ảnh công khai (Roboflow)*: cph (1.581), bienso (353); *Ảnh bổ sung*: plate (59 ảnh).
+**Trên slide:** tiêu đề "Dữ liệu Hình ảnh Giao thông Đa nguồn"; ba thẻ có ảnh minh họa: *Video Camera Giao thông* (Nguồn dữ liệu chính -- ảnh ngã tư ban ngày), *Tập ảnh Công khai (roboflow)*: cph (1.581) · bienso (353) -- ảnh camera ban đêm, *Ảnh Bổ sung*: plate (59 ảnh) -- ảnh đường cao tốc.
 
 **Nói:**
 > Nguồn dữ liệu chính của nhóm là **các khung hình trích xuất từ video camera giao thông Việt Nam** ở nhiều góc quay và độ phân giải khác nhau.
-> Ngoài ra, để mô hình học được đa dạng hơn, nhóm có bổ sung thêm hai tập ảnh công khai trên Roboflow là `cph` (hơn 1.500 ảnh) và `bienso` (353 ảnh), cộng với 59 ảnh bổ sung.
+> Ngoài ra, để mô hình học được đa dạng hơn, nhóm có bổ sung thêm hai tập ảnh công khai trên Roboflow là `cph` (hơn 1.500 ảnh) và `bienso` (353 ảnh), cộng với 59 ảnh `plate` do nhóm tự chụp.
 > Có một nguyên tắc rất quan trọng ở đây: toàn bộ phần ảnh tĩnh bổ sung này **chỉ được đưa vào tập Train**. Còn tập Validation và Test thì hoàn toàn lấy từ các luồng camera giao thông, để đảm bảo kết quả đánh giá phản ánh đúng thực tế.
 
 **Chuyển:** "Sau khi có hàng nghìn bức ảnh với rất nhiều xe, làm sao để gán nhãn hết mà không bị kiệt sức?"
 
 **Lưu ý:**
-- Nguồn `plate` (59 ảnh): gọi trung tính là "ảnh bổ sung" như trên slide, **không** tự khẳng định là tự chụp hay công khai.
-- Không khẳng định mọi dữ liệu đều công khai hay có giấy phép tái phân phối.
+- Theo paper (`method.tex`): `plate` (59 ảnh) **do nhóm tự chụp**; `cph` và `bienso` lấy từ Roboflow Universe, giấy phép **CC BY 4.0**; `bienso` là 353 ảnh **sau khi lọc trùng**.
+- Ảnh minh họa thẻ Roboflow là cảnh ban đêm -- **không** suy ra là nhóm đã đánh giá riêng ban đêm.
+- Không khẳng định dữ liệu video camera có giấy phép tái phân phối.
 
 ---
 
 ## 07 — Quy trình gán nhãn (1:15)
 
-**Trên slide:** vòng lặp *Gán nhãn tự động ban đầu → Rà soát & chỉnh sửa → Gán nhãn thủ công → Nhãn chuẩn (GT) → Huấn luyện*; ba thao tác của Review Tool: *Xóa nhãn giả*, *Thêm nhãn sót*, *Chỉnh khung bao*; quy tắc chuẩn: một biển số vật lý tương ứng duy nhất một hộp nhãn; screenshot công cụ.
+**Trên slide:** tiêu đề "Duyệt nhãn gán nhãn thủ công"; chuỗi (dạng chữ, không phải sơ đồ vòng) *Gán nhãn tự động ban đầu → Rà soát & chỉnh sửa → Gán nhãn thủ công → Nhãn chuẩn (GT) → Huấn luyện*; ba ô thao tác: *Xóa nhãn giả*, *Thêm nhãn sót*, *Chỉnh khung bao*; dòng xanh: quy tắc chuẩn -- một biển số vật lý tương ứng duy nhất một hộp nhãn; bên phải là screenshot Review Tool. Slide **không** vẽ mũi tên quay lại từ Huấn luyện -- vòng lặp chỉ nói miệng.
 
 **Nói:**
 > Nếu ngồi vẽ tay từng biển số trên hàng nghìn bức ảnh đông xe thì sẽ cực kỳ tốn thời gian. Vì vậy nhóm áp dụng quy trình **gán nhãn có mô hình hỗ trợ**, kết hợp với một công cụ **Review Tool** do nhóm tự xây dựng.
@@ -161,7 +173,7 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 ## 08 — Xử lý dữ liệu & Kiểm soát chất lượng (0:45)
 
-**Trên slide:** 6.715 → 6.617 ảnh (loại 98 ảnh trùng lặp và gần trùng lặp); bốn bước: 1. Kiểm tra hợp lệ; 2. Khử trùng lặp (MD5, dHash, IoU); 3. Phân chia tập (theo nhóm nguồn và video gốc); 4. Đóng gói phiên bản (manifest, checksum).
+**Trên slide:** tiêu đề "Khử Trùng lặp & Chia tập"; khối tối 6.715 → 6.617 ảnh (loại bỏ 98 ảnh trùng lặp và gần trùng lặp); bốn thẻ: 1. Kiểm tra hợp lệ (chuẩn hóa nhãn và tọa độ hộp bao); 2. Khử trùng lặp (kết hợp MD5, dHash và độ trùng IoU); 3. Phân chia tập (theo nhóm nguồn và video gốc); 4. Đóng gói phiên bản (lưu trữ manifest và mã kiểm tra). Phần khử trùng **cấp hộp** (xóa hộp vẽ đè, cảnh báo hộp chồng) không có trên slide -- chỉ nói miệng.
 
 **Nói:**
 > Ở khâu kiểm soát chất lượng, nhóm cho dữ liệu chạy qua 4 chốt chặn:
@@ -173,7 +185,7 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 **Chuyển:** "Vậy bộ dữ liệu sạch cuối cùng của nhóm có quy mô và phân bổ như thế nào?"
 
-**Chi tiết kỹ thuật dự phòng (khi bị hỏi, không cần đọc):** box trùng khít IoU ≥ 0,999 bị loại (46 box); cặp IoU ≥ 0,7 chỉ cảnh báo; frame trùng: dHash 256-bit, khoảng cách Hamming ≤ 6, cùng nhóm nguồn và bộ bbox khớp IoU ≥ 0,9.
+**Chi tiết kỹ thuật dự phòng (khi bị hỏi, không cần đọc):** box trùng khít IoU ≥ 0,999 bị loại (46 box); cặp IoU ≥ 0,7 chỉ cảnh báo; frame trùng: trùng MD5, hoặc gần trùng khi thỏa cả ba -- dHash 256-bit Hamming ≤ 6, cùng cảnh quay, và bộ bbox khớp IoU ≥ 0,9. Ảnh nền (không có biển) chỉ gộp khi trùng MD5 vì không có hộp để đối chiếu.
 
 **Lưu ý:**
 - Không tuyên bố các scene độc lập tuyệt đối vì nguồn video hỗn hợp.
@@ -183,7 +195,7 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 ## 09 — Thống kê bộ dữ liệu V3 (0:45)
 
-**Trên slide:** bảng split; biểu đồ phân bổ; 6.617 ảnh, 69.594 biển số được gán nhãn, 10,5 biển/ảnh (tối đa 54).
+**Trên slide:** tiêu đề "Phân bổ Tập dữ liệu & Mật độ Biển số"; ba thẻ số lớn: 6.617 tổng số ảnh, 69.594 biển số được gán nhãn, 10,5 biển số/ảnh (tối đa 54); thanh ngang tỷ lệ Train 82,5% / Val 9,2% / Test 8,2%; bảng split bên dưới (không có dòng Tổng); chân trang "Tỷ lệ làm tròn từ 82,53%, 9,23% và 8,24%". Các ý *15,4 biển/ảnh ở Test* và *18 ảnh nền* **không có trên slide** -- chỉ nói miệng.
 
 | Tập | Ảnh | Tỷ lệ | Hộp nhãn |
 |---|---:|---:|---:|
@@ -202,7 +214,7 @@ Công thức cần có trên slide (nếu slide chưa có, thêm vào):
 
 **Lưu ý:**
 - Tỷ lệ trên slide là làm tròn từ 82,53 / 9,23 / 8,24 %.
-- Kiểm tra lại 15,4 biển/ảnh test = 8.400 / 545 ≈ 15,41. ✔
+- Kiểm tra lại 15,4 biển/ảnh test = 8.400 / 545 ≈ 15,41 ✔; Val = 6.570 / 611 ≈ 10,8 (paper dùng 10,8 cho Val -- đừng nhầm với 10,5 là trung bình toàn bộ).
 - Không nói "không có ảnh nền" mà phải nói rõ "18 ảnh nền ở tập Train, chưa có ở Val/Test".
 
 ---
@@ -213,9 +225,9 @@ Bạn không cần học thuộc lòng từng chữ, chỉ cần nhớ **công t
 - **Slide 01 (Title):** Chào & Tên đề tài → Mục tiêu (giao thông VN, đông xe, biển nhỏ) → Lộ trình bài nói.
 - **Slide 02 (Lý do & Thách thức):** Bài toán còn đang làm, ứng dụng giám sát đô thị/an ninh → Vì vậy nhóm chọn, đặt trong bối cảnh giao thông VN → 3 cái khó (camera góc rộng / biển xa, nhỏ, xiên / xe đông che khuất).
 - **Slide 03 (Bài toán):** Input là ảnh I (H×W×3) → Hàm f_θ trả tập N cặp (hộp b, độ tin cậy c), 1 class, giữ nếu c ≥ τ → Mục tiêu tránh 3 lỗi (sót, sai, trùng) + phạm vi chỉ Detection, chưa OCR.
-- **Slide 04 (Hướng tiếp cận):** 3 nghiên cứu cũ (Laroca, WPOD-NET, CCPD cận cảnh) → Không đổi kiến trúc, tối ưu YOLO26 cho góc rộng VN → 3 điểm khác (tự làm data / máy gợi ý + người duyệt / độ phân giải cao + đo theo kích thước).
-- **Slide 05 (Quy trình 9 bước):** Gom làm 3 chặng: Làm dữ liệu & gán nhãn (1–5) → Làm sạch, train & vòng lặp gợi ý ngược về gán nhãn (6–8) → Đóng gói app demo (9).
-- **Slide 06 (Thu thập):** Nguồn chính từ video camera giao thông → Bổ sung ảnh tĩnh Roboflow (`cph`, `bienso`) + `plate` → Nguyên tắc: ảnh tĩnh bổ sung chỉ bỏ vào Train, Val/Test lấy từ camera.
+- **Slide 04 (Hướng tiếp cận):** 3 công trình = 3 vai trò (SAHI → cơ sở tiling, chưa làm / Zhu YOLOv8n → cơ sở bài toán / YOLO26 → cơ sở chọn mô hình) → Không đổi kiến trúc, áp dụng YOLO26 cho góc rộng VN → 3 yếu tố (máy gợi ý + người duyệt / độ phân giải cao / đo theo kích thước).
+- **Slide 05 (Quy trình 9 bước):** Gom làm 3 chặng: Làm dữ liệu & gán nhãn (1–5) → Làm sạch, train, đánh giá (6–8; có vòng lặp gợi ý ngược về gán nhãn nhưng slide không vẽ) → Đóng gói app demo (9).
+- **Slide 06 (Thu thập):** Nguồn chính từ video camera giao thông → Bổ sung ảnh tĩnh Roboflow (`cph`, `bienso`, CC BY 4.0) + `plate` nhóm tự chụp → Nguyên tắc: ảnh tĩnh bổ sung chỉ bỏ vào Train, Val/Test lấy từ camera.
 - **Slide 07 (Gán nhãn):** Máy gán nháp trước → Người duyệt trên Review Tool (xóa sai, sửa lệch, vẽ bù sót) → Train xong lấy model gợi ý ngược lại cho lô sau (nhanh mà chuẩn 100%).
 - **Slide 08 (Làm sạch):** 4 chốt chặn: Hợp lệ file/tọa độ → Khử trùng hộp & ảnh (kết hợp hash + bbox để không xóa nhầm camera tĩnh có xe chạy) → Chia tập theo nguồn video → Đóng gói (lọc 98 ảnh, còn 6.617 ảnh).
 - **Slide 09 (Thống kê V3):** 6.617 ảnh & ~70.000 biển → Mật độ cực dày (TB 10,5 biển/ảnh, max 54, tập Test ~15,4) → Tỷ lệ 82/9/8 & hạn chế thẳng thắn (18 ảnh nền ở Train, 0 ở Val/Test).
