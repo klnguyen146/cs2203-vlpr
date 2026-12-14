@@ -1,8 +1,7 @@
 # Report (LaTeX, dạng paper khoa học)
 
 Bản nộp cuối kỳ, viết theo format bài báo khoa học (không phải báo cáo đồ án thông
-thường). Template: `IEEEtran` (2-column), mặc định theo thống nhất nhóm — **chờ xác
-nhận giảng viên**.
+thường). Template: `IEEEtran` (2-column).
 
 ## Structure
 
@@ -25,5 +24,5 @@ latexmk -pdf main.tex
 ## Writing Convention
 
 Viết dần theo tiến độ code, không dồn cuối:
-- Method viết được ngay sau khi chốt dataset và architecture (Stage 1 xong; không có Stage 2).
+- Method viết được ngay sau khi chốt dataset và architecture (đã chốt).
 - Experiments chỉ điền số khi có kết quả thật — không điền placeholder vào bản nộp cuối.
