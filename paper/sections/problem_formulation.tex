@@ -7,6 +7,6 @@ Khi đối chiếu với nhãn thực tế (ground truth), các hộp dự đoá
 \begin{equation}
 P=\frac{TP}{TP+FP},\quad R=\frac{TP}{TP+FN},\quad F_1=\frac{2PR}{P+R}.
 \end{equation}
-Ngoài các chỉ số trên, chúng tôi báo cáo thêm mAP50 và mAP50--95 (tính theo chuẩn COCO của Ultralytics), số dương tính giả trung bình trên mỗi khung hình (FP/khung hình), số dương tính giả trên ảnh nền không có biển số, và độ phủ $R$ tách theo ba nhóm chiều rộng biển số trên ảnh gốc: $<20$ px, $20$--$27$ px và $\ge 28$ px. Trong ba nhóm này, nhóm $\ge 28$ px gồm các biển số đủ gần và rõ để chuyển sang mô-đun đọc ký tự, còn nhóm $<20$ px cho thấy khả năng phát hiện xe ở xa của mô hình.
+Ngoài các chỉ số trên, nhóm báo cáo thêm mAP50 và mAP50--95 (tính theo chuẩn COCO của Ultralytics), số dương tính giả trung bình trên mỗi khung hình (FP/khung hình), số dương tính giả trên ảnh nền không có biển số, và độ phủ $R$ tách theo ba nhóm chiều rộng biển số trên ảnh gốc: $<20$ px, $20$--$27$ px và $\ge 28$ px. Trong ba nhóm này, nhóm $\ge 28$ px gồm các biển số đủ gần và rõ để chuyển sang mô-đun đọc ký tự, còn nhóm $<20$ px cho thấy khả năng phát hiện xe ở xa của mô hình.
 
 Vì suy luận không dùng NMS, kết quả đầu ra ở bước hậu xử lý chỉ phụ thuộc vào ngưỡng lọc độ tin cậy $\tau$. Do đó, bước chọn $\tau$ được đưa thẳng vào quy trình đánh giá (\cref{sec:protocol}).
