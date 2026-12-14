@@ -8,7 +8,7 @@ import numpy as np
 
 from lpr.device import get_device
 
-TABLE_HEADERS = ["#", "x1", "y1", "x2", "y2", "w", "h", "conf"]
+TABLE_HEADERS = ["#", "x_c", "y_c", "w", "h", "conf"]  # tâm + kích thước theo pixel ảnh gốc, như output trong paper
 
 
 def load_run(run_dir):
@@ -72,10 +72,10 @@ def draw_boxes(image_rgb, boxes):
 
 
 def boxes_to_rows(boxes):
-    """Chuyển box sang hàng bảng hiển thị (toạ độ làm tròn pixel ảnh gốc)."""
+    """Chuyển box xyxy sang hàng bảng (x_c, y_c, w, h, conf); giữ 1 chữ số thập phân vì biển nhỏ chỉ vài px."""
     return [
-        [i + 1, round(x1), round(y1), round(x2), round(y2), round(x2 - x1), round(y2 - y1), round(float(s), 3)]
-        for i, (x1, y1, x2, y2, s) in enumerate(boxes)
+        [i + 1, round((x1 + x2) / 2, 1), round((y1 + y2) / 2, 1), round(x2 - x1, 1), round(y2 - y1, 1), round(s, 3)]
+        for i, (x1, y1, x2, y2, s) in enumerate(boxes.astype(float).tolist())  # tolist: số Python thuần cho bảng Gradio
     ]
 
 
