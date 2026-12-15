@@ -10,7 +10,7 @@ import numpy as np
 
 from . import dedupe, fpgroup, refine, settings, still
 from .boxfilter import keep_box
-from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, iou, manual_id, plate_id, read_csv, vehicle_id)
+from .schema import (FRAME_STATUSES, PLATE_STATUSES, VEHICLE_REASONS, iou, manual_id, plate_id, read_csv, vehicle_id, write_json)
 from .export import exclude_from_test, export_dataset, frame_outcome, yolo_lines
 from .scoring import plate_flags, uncovered_vehicles
 from .store import ReviewStore
@@ -43,9 +43,9 @@ class Session:
                              "Dựng lại bằng build rồi assign vào một thư mục --work mới.")
         self._sug = (None, {})      # (thời điểm sửa suggestions.json, nội dung); xem suggestions_for
         self.store = ReviewStore(self.work / f"review_{user}.csv", user)
-        self._flags, self._img = {}, {}
-        self.settings, self._hidden_base, self._exact, self._still = settings.load(user), None, None, None
-        self._fpg = self._fpg_by_lead = None
+        self._flags, self._img, self._gray, self._vecs = {}, {}, {}, {}
+        self.settings, self._hidden_base, self._exact = settings.load(user), None, None
+        self._still = self._still_by_lead = self._fpg = self._fpg_by_lead = None
         self.sync_small()
 
     # ---- gom frame trùng ----
@@ -78,7 +78,7 @@ class Session:
         tmp = (self.work / "workspace.json").with_suffix(".tmp")
         tmp.write_text(json.dumps(info, ensure_ascii=False, indent=1), encoding="utf-8")
         os.replace(tmp, self.work / "workspace.json")
-        self._hidden_base = self._still = self._fpg = None
+        self._hidden_base = self._still = self._still_by_lead = self._fpg = self._fpg_by_lead = None
 
     def _plan_hidden(self, dcfg):
         """{sid: lý do}: ảnh trùng hoàn toàn (nếu đã chọn bỏ) rồi mới gom theo cấu hình, để đại diện không bị ẩn cùng nhóm trùng."""
@@ -104,7 +104,15 @@ class Session:
         return {s: why for s, why in base.items() if s not in touched}
 
     def set_settings(self, cfg):
-        self.settings, self._hidden_base, self._still, self._fpg = settings.clean(cfg), None, None, None
+        old, new = self.settings, settings.clean(cfg)
+        self.settings = new
+        if new["dedupe"] != old["dedupe"]:
+            self._hidden_base = self._still = self._still_by_lead = self._fpg = self._fpg_by_lead = None
+        else:
+            if new["still"] != old["still"]:
+                self._still = self._still_by_lead = self._fpg = self._fpg_by_lead = None
+            elif new["fpg"] != old["fpg"]:
+                self._fpg = self._fpg_by_lead = None
         if self.settings["still"]["on"]:
             self.sync_still()
         if self.settings["fpg"]["on"]:
@@ -167,11 +175,81 @@ class Session:
         total = sum(v["total"] for v in per.values())
         return {"total": total, "hidden": len(base), "kept": total - len(base), "videos": sorted(per.values(), key=lambda v: v["video"])}
 
+    # ---- cache vector ngoại hình và kết quả gom ----
+    def _frame_gray(self, sid):
+        if sid in self._img:
+            return self._img[sid]
+        if sid in self._gray:
+            img = self._gray.pop(sid)
+            self._gray[sid] = img
+            return img
+        path = Path(self.image_path(sid))
+        if path.exists():
+            data = np.fromfile(path, np.uint8)
+            img = cv2.imdecode(data, cv2.IMREAD_GRAYSCALE)
+        else:
+            img = self._frame_img(sid)
+        if len(self._gray) >= 32:
+            self._gray.pop(next(iter(self._gray)))
+        self._gray[sid] = img
+        return img
+
+    def _plate_vec(self, sid, bbox):
+        key = (sid, bbox[0], bbox[1], bbox[2], bbox[3])
+        if key not in self._vecs:
+            self._vecs[key] = still._vec(self._frame_gray(sid), bbox)
+        return self._vecs[key]
+
+    def _plan_cache_file(self):
+        return self.work / f"plan_cache_{self.user}.json"
+
+    def _plan_cache_key(self, kind):
+        ws = self._ws_info()
+        files = []
+        for fn in ("manifest.csv", "assignments.csv", "detections.json"):
+            try:
+                st = (self.work / fn).stat()
+                files.append([st.st_mtime_ns, st.st_size])
+            except OSError:
+                files.append(None)
+        key = {"exact_dups": ws.get("exact_dups", ""), "purged": ws.get("purged", []),
+               "images_root": str(self.images_root or ""), "files": files,
+               "dedupe": self.settings["dedupe"], "still": self.settings["still"]}
+        if kind == "fpg":
+            key["fpg"] = self.settings["fpg"]
+        return key
+
+    def _read_plan_cache(self):
+        p = self._plan_cache_file()
+        try:
+            return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        except (OSError, ValueError):
+            return {}
+
+    def _load_cached_plan(self, kind):
+        entry = self._read_plan_cache().get(kind)
+        if isinstance(entry, dict) and entry.get("key") == self._plan_cache_key(kind):
+            data = entry.get("map")
+            if isinstance(data, dict):
+                return data
+        return None
+
+    def _save_cached_plan(self, kind, mapping):
+        try:
+            cache = self._read_plan_cache()
+            cache[kind] = {"key": self._plan_cache_key(kind), "map": mapping}
+            write_json(self._plan_cache_file(), cache)
+        except OSError:
+            pass
+
     # ---- gom biển đứng yên: duyệt biển dẫn đầu, các biển theo sau nhận cùng quyết định ----
     def _still_plan(self, cfg, base=None):
         base = self._base() if base is None else base
         sids = [s for s in self._eligible() if s not in base]
-        return still.plan(sids, self.manifest, self.det, cfg, self._frame_img)
+        try:
+            return still.plan(sids, self.manifest, self.det, cfg, self._frame_img, get_vec=self._plate_vec)
+        finally:
+            self._gray.clear()
 
     def still_map(self):
         """{id biển theo sau: id biển dẫn đầu}; rỗng khi tắt."""
@@ -179,7 +257,14 @@ class Session:
         if not cfg["on"]:
             return {}
         if self._still is None:
-            self._still = self._still_plan(cfg)
+            cached = self._load_cached_plan("still")
+            if cached is None:
+                cached = self._still_plan(cfg)
+                self._save_cached_plan("still", cached)
+            self._still = cached
+            self._still_by_lead = {}
+            for f, lead in self._still.items():
+                self._still_by_lead.setdefault(lead, []).append(f)
             self.sync_still()       # biển dẫn đầu đã chốt từ trước (nạp lại, hoặc vừa bật gom): đưa quyết định xuống biển theo sau
         return self._still
 
@@ -193,7 +278,10 @@ class Session:
     def _fpg_plan(self, cfg, base=None):
         base = self._base() if base is None else base
         sids = [s for s in self._eligible() if s not in base]
-        return fpgroup.plan(sids, self.manifest, self.det, cfg, self._frame_img, skip=set(self.still_map()))
+        try:
+            return fpgroup.plan(sids, self.manifest, self.det, cfg, self._frame_img, skip=set(self.still_map()), get_vec=self._plate_vec)
+        finally:
+            self._gray.clear()
 
     def fpg_map(self):
         """{id biển theo sau: id biển dẫn đầu}; rỗng khi tắt."""
@@ -201,7 +289,11 @@ class Session:
         if not cfg["on"]:
             return {}
         if self._fpg is None:
-            self._fpg = self._fpg_plan(cfg)
+            cached = self._load_cached_plan("fpg")
+            if cached is None:
+                cached = self._fpg_plan(cfg)
+                self._save_cached_plan("fpg", cached)
+            self._fpg = cached
             self._fpg_by_lead = {}
             for f, lead in self._fpg.items():
                 self._fpg_by_lead.setdefault(lead, []).append(f)
@@ -243,8 +335,9 @@ class Session:
     def _follow_changes(self, leader, status, bbox=None):
         """Thay đổi cho các biển theo sau còn chưa duyệt của `leader`: cùng trạng thái, và cùng box nếu leader được vẽ lại."""
         out = []
-        for f, lead in self.still_map().items():
-            if lead != leader or self.store.status("plate", f) != "pending":
+        self.still_map()
+        for f in (self._still_by_lead or {}).get(leader, []):
+            if self.store.status("plate", f) != "pending":
                 continue
             row = {"sample_id": self._sid_of(f), "status": status, "reason": f"same_pos:{leader}"}
             if bbox:
@@ -664,18 +757,21 @@ class Session:
 
     # ---- ảnh ----
     def _frame_img(self, sid):
-        if sid not in self._img:
-            if len(self._img) > 12:
-                self._img.pop(next(iter(self._img)))
-            path = Path(self.image_path(sid))
-            if path.exists():
-                data = np.fromfile(path, np.uint8)   # imdecode vì đường dẫn có ký tự Unicode
-                self._img[sid] = cv2.imdecode(data, cv2.IMREAD_COLOR)
-            else:       # ảnh gốc đã dọn sau khi verify: nền xám cùng kích thước để bbox và giao diện vẫn hoạt động
-                m = self.manifest[sid]
-                img = np.full((int(m["height"]), int(m["width"]), 3), 40, np.uint8)
-                cv2.putText(img, "anh goc da duoc don (frames/ da xoa)", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (200, 200, 200), 2)
-                self._img[sid] = img
+        if sid in self._img:
+            img = self._img.pop(sid)
+            self._img[sid] = img
+            return img
+        if len(self._img) >= 24:
+            self._img.pop(next(iter(self._img)))
+        path = Path(self.image_path(sid))
+        if path.exists():
+            data = np.fromfile(path, np.uint8)   # imdecode vì đường dẫn có ký tự Unicode
+            self._img[sid] = cv2.imdecode(data, cv2.IMREAD_COLOR)
+        else:       # ảnh gốc đã dọn sau khi verify: nền xám cùng kích thước để bbox và giao diện vẫn hoạt động
+            m = self.manifest[sid]
+            img = np.full((int(m["height"]), int(m["width"]), 3), 40, np.uint8)
+            cv2.putText(img, "anh goc da duoc don (frames/ da xoa)", (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (200, 200, 200), 2)
+            self._img[sid] = img
         return self._img[sid]
 
     def frame_bytes(self, sid):
@@ -818,17 +914,21 @@ class Session:
         img = cv2.resize(img, (width, int(h * width / w)), interpolation=cv2.INTER_AREA)
         return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
 
+    def _explicit_only(self):
+        return bool(self.settings.get("export", {}).get("explicit_only", False))
+
     def export_own(self):
         """Xuất dataset YOLO từ các frame primary đã duyệt xong của người này."""
         from .merge import _load
         info = _load(self.work, self.det, self.manifest, list(self.store.rows.values()))
         items, skipped, waiting, near = [], {}, 0, []
         hid = self.hidden()
+        explicit_only = self._explicit_only()
         for sid, i in sorted(info.items()):
             if self.role.get(sid) != "primary" or sid in hid:
                 continue
             m = self.manifest[sid]
-            why = frame_outcome(i)
+            why = frame_outcome(i, explicit_only=explicit_only)
             if why:
                 skipped[why] = skipped.get(why, 0) + 1
                 waiting += len(i["kept"])      # biển Y nằm trong frame chưa đủ điều kiện nên chưa được xuất
@@ -854,6 +954,7 @@ class Session:
         labs = {p.stem: p for p in (out / "labels").glob("*.txt")} if (out / "labels").exists() else {}
         has_plate = {r["sample_id"] for r in self.store.rows.values() if r["kind"] == "plate"}
         hid = self.hidden()
+        explicit_only = self._explicit_only()
         primary = [sid for sid in self.samples() if self.role.get(sid) == "primary" and sid not in hid]
         exported, need_save, not_eligible, stale, untouched = [], [], [], [], []
         for sid in primary:
@@ -866,7 +967,7 @@ class Session:
             i = info.get(sid)
             if i is None:
                 continue
-            why = frame_outcome(i)
+            why = frame_outcome(i, explicit_only=explicit_only)
             base = {"sample_id": sid, "camera": m["camera"], "n_boxes": len(i["kept"]), "n_plates": len(self.det[sid]["plates"])}
             if why:
                 not_eligible.append({**base, "reason": why, "remaining": len(i["unres"]), "fix": len(i["fix"])})
@@ -890,6 +991,7 @@ class Session:
         from .merge import _load
         info = _load(self.work, self.det, self.manifest, list(self.store.rows.values()))
         out, hid = {}, self.hidden()
+        explicit_only = self._explicit_only()
         for sid in self.samples():
             if self.role.get(sid) != "primary" or sid in hid:
                 continue
@@ -905,7 +1007,7 @@ class Session:
                     "unsure" if st in ("unsure", "ambiguous") else "pending"
                 v[k] += 1
             i = info.get(sid)
-            if i is not None and not frame_outcome(i) and (i["kept"] or i["frame"] == "approved"):
+            if i is not None and not frame_outcome(i, explicit_only=explicit_only) and (i["kept"] or i["frame"] == "approved"):
                 v["ready"] += 1
         return out
 

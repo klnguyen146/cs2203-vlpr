@@ -176,7 +176,7 @@ const api=(p,b)=>fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.strin
 const toast=t=>{$('#toast').textContent=t;setTimeout(()=>$('#toast').textContent='',3500)};
 let ST={has_session:false},WS={items:[],current:null,scan:null,out:''},C={plates:{},frames:{}},T='grid',G={items:[],page:0,focus:0,sel:new Set(),order:'asc',mode:'pending',status:'',total:0,box:true},U={q:[],i:0,back:null},F={list:[],i:0,v:null,selP:null,selV:null,draw:false,ctx:'queue'},D={items:[],filter:''};
 const SIZES=[20,40,60,100,200];
-let CFG={dedupe:{mode:'off'},redraw:{handles:true,suggest:true,auto_next:true,step:1,big_step:5}};   // cấu hình duyệt nhanh, nạp ở boot
+let CFG={dedupe:{mode:'off'},redraw:{handles:true,suggest:true,auto_next:true,step:1,big_step:5},export:{explicit_only:false}};   // cấu hình duyệt nhanh, nạp ở boot
 let SIZE=(()=>{try{const v=+localStorage.getItem('pgsize');return SIZES.includes(v)?v:40}catch(e){return 40}})();
 
 async function refresh(){if(!ST.has_session)return;const c=await api('config');if(c.error)return;C=c;const fr=c.frames,P=c.plates,fdone=(fr.approved||0)+(fr.needs_fix||0)+(fr.rejected||0),ftot=fdone+(fr.todo||0);
@@ -247,11 +247,12 @@ function rowSel(){const c=[...document.querySelectorAll('.cell')],top=c[G.focus]
 function openDetail(pid){U={q:[pid],i:0,back:'grid'};T='unsure';renderOpt();tab_view()}
 
 /* ---- viewer có zoom/pan ---- */
-class View{constructor(){this.c=document.createElement('canvas');this.c.id='cv';this.img=null;this.k=1;this.ox=0;this.oy=0;this.drag=null;this.onclick=null;this.ondraw=null;this.dr=null;this.draw=false;this.grab=null;
- this.c.onwheel=e=>{e.preventDefault();const p=this.pt(e),f=e.deltaY<0?1.2:1/1.2;this.k*=f;this.ox=e.offsetX-p[0]*this.k;this.oy=e.offsetY-p[1]*this.k;this.paint()};
+class View{constructor(){this.c=document.createElement('canvas');this.c.id='cv';this.img=null;this.k=1;this.ox=0;this.oy=0;this.drag=null;this.onclick=null;this.ondraw=null;this.dr=null;this.draw=false;this.grab=null;this.mp=null;this.hoverCur='';
+ this.c.onwheel=e=>{e.preventDefault();this.mp=[e.offsetX,e.offsetY];const p=this.pt(e),f=e.deltaY<0?1.2:1/1.2;this.k*=f;this.ox=e.offsetX-p[0]*this.k;this.oy=e.offsetY-p[1]*this.k;this.paint()};
  this.c.onmousedown=e=>{const g=!e.shiftKey&&this.grabAt&&this.grabAt(this.pt(e));if(g){this.grab=g;return}this.drag={x:e.offsetX,y:e.offsetY,ox:this.ox,oy:this.oy,moved:false,p:this.pt(e),pan:e.shiftKey}};
- this.c.onmousemove=e=>{if(this.grab){this.onmove(this.grab,this.pt(e));this.paint();return}if(!this.drag){if(this.hoverAt)this.c.style.cursor=this.hoverAt(this.pt(e))||(this.draw?'crosshair':'');return}const dx=e.offsetX-this.drag.x,dy=e.offsetY-this.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)this.drag.moved=true;
+ this.c.onmousemove=e=>{this.mp=[e.offsetX,e.offsetY];if(this.grab){this.onmove(this.grab,this.pt(e));this.paint();return}if(!this.drag){this.hoverCur=this.hoverAt?this.hoverAt(this.pt(e)):'';if(this.hoverAt)this.c.style.cursor=this.hoverCur||(this.draw?'crosshair':'');if(this.draw)this.paint();return}const dx=e.offsetX-this.drag.x,dy=e.offsetY-this.drag.y;if(Math.abs(dx)+Math.abs(dy)>3)this.drag.moved=true;
   if(this.draw&&!this.drag.pan){this.dr=[...this.drag.p,...this.pt(e)]}else{this.ox=this.drag.ox+dx;this.oy=this.drag.oy+dy}this.paint()};
+ this.c.onmouseleave=()=>{this.mp=null;this.hoverCur='';if(this.draw)this.paint()};
  window.addEventListener('mouseup',e=>{if(this.grab){this.grab=null;this.ongrabend&&this.ongrabend();this.paint();return}if(!this.drag)return;const d=this.drag;this.drag=null;
   if(this.draw&&!d.pan&&d.moved&&this.dr){const b=this.dr;this.dr=null;this.ondraw&&this.ondraw(b)}else if(!d.moved&&this.onclick)this.onclick(d.p);this.paint()})}
  pt(e){return[(e.offsetX-this.ox)/this.k,(e.offsetY-this.oy)/this.k]}
@@ -259,7 +260,11 @@ class View{constructor(){this.c=document.createElement('canvas');this.c.id='cv';
  zoomTo(b,frac=.3){const c=this.c;c.width=c.clientWidth;c.height=c.clientHeight;this.k=Math.min(8,c.width*frac/Math.max(8,b[2]-b[0]));this.ox=c.width/2-(b[0]+b[2])/2*this.k;this.oy=c.height/2-(b[1]+b[3])/2*this.k}
  load(url,cb){const im=new Image();im.onload=()=>{this.img=im;cb()};im.src=url}
  paint(){const c=this.c,x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,c.width,c.height);if(!this.img)return;
-  x.setTransform(this.k,0,0,this.k,this.ox,this.oy);x.drawImage(this.img,0,0);this.ondrawlayer&&this.ondrawlayer(x,this.k)}}
+  x.setTransform(this.k,0,0,this.k,this.ox,this.oy);x.drawImage(this.img,0,0);this.ondrawlayer&&this.ondrawlayer(x,this.k);
+  if(this.draw&&this.mp&&!this.grab&&!(this.drag&&this.drag.pan)&&(this.drag||!this.hoverCur)){const mx=Math.round(this.mp[0])+.5,my=Math.round(this.mp[1])+.5;
+   x.save();x.setTransform(1,0,0,1,0,0);x.beginPath();x.moveTo(0,my);x.lineTo(c.width,my);x.moveTo(mx,0);x.lineTo(mx,c.height);
+   x.strokeStyle='rgba(0,0,0,.38)';x.lineWidth=3;x.setLineDash([]);x.stroke();
+   x.strokeStyle='rgba(34,211,238,.9)';x.lineWidth=1;x.stroke();x.restore()}}}
 const box=(x,b,col,lw,k,dash)=>{x.strokeStyle=col;x.lineWidth=lw/k;x.setLineDash(dash?[6/k,4/k]:[]);x.strokeRect(b[0],b[1],b[2]-b[0],b[3]-b[1])};
 const COL={keep:'#3fb950',false_positive:'#f85149',needs_fix:'#d29922',unsure:'#58a6ff',ambiguous:'#bc8cff',pending:'#ffffff'};
 
@@ -360,7 +365,7 @@ async function copyPrevManual(){const prev=F.i>0&&F.list[F.i-1]?F.list[F.i-1].sa
 async function setVeh(id,r){await api('vehicle',{id,reason:r});await reloadFrame()}
 async function keepAll(){const ids=F.v.plates.filter(p=>p.status=='pending').map(p=>p.id);if(!ids.length)return;await api('plate',{ids,status:'keep'});await reloadFrame()}
 function drawFor(vid){F.selV=vid;F.draw=true;FV.draw=true;FV.c.style.cursor='crosshair';sidePanel();FV.paint();toast('Kéo chuột trên ảnh để vẽ khung quanh biển')}
-function toggleDraw(){F.draw=!F.draw;FV.draw=F.draw;FV.c.style.cursor=F.draw?'crosshair':'';sidePanel();toast(F.draw?'Kéo chuột trên ảnh để vẽ khung quanh biển':'Đã tắt chế độ vẽ')}
+function toggleDraw(){F.draw=!F.draw;FV.draw=F.draw;FV.c.style.cursor=F.draw?'crosshair':'';sidePanel();FV.paint();toast(F.draw?'Kéo chuột trên ảnh để vẽ khung quanh biển':'Đã tắt chế độ vẽ')}
 async function approve(){const r=await api('frame',{sample_id:F.v.sample_id,status:'approved'});if(r._code==409){toast('Chưa duyệt được, xem mục "Việc cần làm"');return}
  leaveFrame('approved')}
 async function leaveFrame(st){F.list[F.i].status=st;
@@ -403,7 +408,7 @@ function sidePanel(){const v=F.v,wv=warnV(),needV=wv.filter(h=>!h.reason),okV=v.
   <h4>Chú thích màu</h4><div class="lg"><span><i class="sw" style="border-color:#fff"></i>biển chưa duyệt</span><span><i class="sw" style="border-color:#3fb950"></i>giữ</span><span><i class="sw" style="border-color:#f85149"></i>loại</span><span><i class="sw" style="border-color:#d29922"></i>cần sửa</span><span><i class="sw" style="border-color:#58a6ff"></i>chưa chắc</span><span><i class="sw" style="border-color:#ff922b"></i>xe chưa thấy biển</span><span><i class="sw" style="border-color:#868e96"></i>xe đã xử lý</span></div>
   <details><summary>Phím tắt</summary>Enter duyệt frame · ← → đổi frame · G giữ hết biển chưa duyệt · L nhận hết gợi ý · M vẽ biển · H ẩn/hiện khung xe · P lan truyền biển vẽ tay sang các frame giống · C chép biển vẽ tay từ frame trước · Z hoàn tác · cuộn để zoom, kéo để di chuyển<br>Biển đang chọn: Y giữ · N loại · F cần sửa · U chưa chắc · E mơ hồ · D vẽ lại box · X xóa<br>Xe đang chọn: 1 không thấy biển · 2 biển quá nhỏ · 3 không chắc</details>`}
 
-const SKIP_VN={unresolved:'còn biển chưa chấm hoặc đang "Chưa chắc"',needs_fix:'còn biển "Cần sửa" (F)',rejected:'frame đã bị loại',no_plates_left:'không còn biển nào được giữ (Y)'};
+const SKIP_VN={unresolved:'còn biển chưa chấm hoặc đang "Chưa chắc"',needs_fix:'còn biển "Cần sửa" (F)',rejected:'frame đã bị loại',no_plates_left:'không còn biển nào được giữ (Y)',auto_only:'chỉ mới duyệt tự động (chưa bấm Duyệt ở tab Frame)'};
 function dsExplain(d){const sk=Object.entries(d.skipped||{});const lines=sk.map(([k,v])=>`<li>${v} frame: ${SKIP_VN[k]||k}</li>`).join('');
  const near=(d.closest||[]).map(c=>`<div><button class="mini" onclick="gotoFrame('${c.sample_id}')">Mở frame ${c.sample_id.split('_').pop()}</button> còn <b>${c.remaining}</b> biển chưa chấm${c.kept?` · đã có ${c.kept} biển Y`:''}</div>`).join('');
  const banner=!d.images?`<div class="card todo" style="margin:10px 0 6px"><b class="wm">Dataset đang trống: 0/${d.frames_total} frame đủ điều kiện.</b><div class="hint" style="margin-top:4px">Ảnh chỉ được xuất theo <b>frame</b>, khi mọi biển trong frame đã chấm Y hoặc N. Các crop bạn đã chấm đang rải trên nhiều frame chưa chấm xong.</div>${near?`<div style="margin-top:6px"><b>Frame gần xong nhất:</b>${near}</div>`:''}</div>`:'';
@@ -1040,15 +1045,16 @@ function renderDataset(){const d=DS.d,k=DS.k;if(!d)return;
   not_eligible:'Frame bạn <b>đã chấm một phần nên chưa xác minh đủ</b> để vào dataset (còn biển chưa chấm, biển Cần sửa, hoặc frame bị loại). Xếp frame gần xong nhất trước; bấm vào frame để mở và chấm nốt.',
   untouched:'Frame chưa có quyết định nào, hoàn toàn chưa xác minh. Xếp frame ít biển nhất trước (nhanh nhất để hoàn tất). Bấm vào frame để mở.',
   stale:'File đang nằm trong dataset nhưng frame không còn đủ điều kiện (hoặc không thuộc dữ liệu hiện tại). <b>Lần Lưu tiếp theo sẽ xóa các file này khỏi dataset.</b> Muốn giữ lại, mở frame và chấm lại cho xong hết biển.'}[k];
- const why=x=>x.reason=='unresolved'?`còn ${x.remaining} biển chưa chấm`:x.reason=='needs_fix'?`còn ${x.fix} biển Cần sửa (F)`:x.reason=='rejected'?'frame đã bị loại':'không còn biển Y nào';
+ const why=x=>x.reason=='unresolved'?`còn ${x.remaining} biển chưa chấm`:x.reason=='needs_fix'?`còn ${x.fix} biển Cần sửa (F)`:x.reason=='rejected'?'frame đã bị loại':x.reason=='auto_only'?'chỉ mới duyệt tự động (chưa bấm Duyệt frame)':'không còn biển Y nào';
  const cell=(x,i)=>`<div class="cell" style="cursor:pointer;border-color:${k=='exported'?'#3fb950':k=='untouched'?'#444':'#d29922'}" onclick="openFromDs(${i})"><img loading="lazy" src="/thumb/${x.sample_id}.jpg"><div class="tag" style="font-size:11px"><b>${x.sample_id.split('_').pop()}</b> · ${k=='not_eligible'?`${why(x)} · ${x.n_boxes} Y / ${x.n_plates} biển`:k=='untouched'?`${x.n_plates} biển chưa chấm`:`${x.n_boxes} box`}${k=='need_save'?' · '+x.why:''}</div></div>`;
  const body=!list.length?`<div style="padding:18px;color:var(--mut)">Không có frame nào ở mục này.</div>`:
   k=='stale'?`<table class="wst"><tr><th>Mã frame</th><th>Camera</th></tr>${list.map(x=>`<tr><td>${x.sample_id}</td><td>${x.camera||'(không thuộc dữ liệu hiện tại)'}</td></tr>`).join('')}</table>`:
   `<div id="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));padding:8px 0">${list.map(cell).join('')}</div>`;
  $('#main').innerHTML=`<div style="padding:12px 16px"><div class="card ${sev}"><b>Kiểm tra dataset</b> · ${d.frames_total} frame của bạn: <b class="okm">${n('exported')} đã vào dataset</b> · <b class="${n('need_save')?'wm':''}">${n('need_save')} cần lưu lại</b> · <b class="${n('not_eligible')?'wm':''}">${n('not_eligible')} chưa xác minh đủ</b> · <b>${n('untouched')} chưa chấm</b>${n('stale')?` · <b class="wm">${n('stale')} file thừa</b>`:''}
   <div class="hint" style="margin-top:4px">Mỗi frame chỉ có <b>một</b> ảnh và <b>một</b> nhãn trong dataset, đặt tên theo mã frame, nên không bị trùng lặp; quyết định đổi thì được ghi đè ở lần Lưu, frame không còn đủ điều kiện thì bị xóa khỏi dataset ở lần Lưu. Thư mục: ${d.dataset_dir}${d.hidden?` · ${d.hidden} frame đang ẩn do gom trùng, không tính ở đây (tab Cấu hình)`:''}</div>
-  <div style="margin-top:8px"><button class="mini on" onclick="saveCheck().then(loadDataset)">Lưu &amp; cập nhật dataset</button> <button class="mini" onclick="loadDataset()">Kiểm tra lại</button></div></div>
+  <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini on" onclick="saveCheck().then(loadDataset)">Lưu &amp; cập nhật dataset</button> <button class="mini" onclick="loadDataset()">Kiểm tra lại</button> <label style="display:inline-flex;align-items:center;gap:6px;margin-left:6px;cursor:pointer;font-size:12px" title="Khi bật, chỉ xuất những frame đã bấm Duyệt (Enter) ở tab Frame; bỏ qua các frame chỉ mới ở trạng thái Đã duyệt (tự động)"><input type="checkbox" ${CFG.export&&CFG.export.explicit_only?'checked':''} onchange="toggleExplicitExport(this.checked)"> Chỉ xuất frame đã bấm Duyệt (bỏ "Đã duyệt tự động")</label></div></div>
   <div style="margin:10px 0 4px">${seg}</div><div class="hint" style="margin-bottom:6px">${info}</div>${body}</div>`}
+async function toggleExplicitExport(on){CFG.export=CFG.export||{};CFG.export.explicit_only=!!on;const r=await api('settings',{settings:CFG});if(r.settings)CFG=r.settings;await loadDataset()}
 function openFromDs(i){const list=dsList(DS.k);
  F.list=list.map(x=>({sample_id:x.sample_id,status:''}));F.i=i;F.ctx='ds';F.back=null;T='frame';renderOpt();showFrame()}
 
@@ -1263,6 +1269,9 @@ function renderSettings(h){if(h!==undefined)SCH=h;const d=SC.dedupe,r=SC.redraw,
   <label class="scchk"><input type="checkbox" ${SC.boxfilter.auto?'checked':''} onchange="SC.boxfilter.auto=this.checked"><span><b>Tự loại biển dưới ngưỡng khi nạp dữ liệu (giảm việc duyệt)</b><span class="hint">Bật rồi bấm Lưu: biển chưa duyệt có box nhỏ hơn ngưỡng hoặc confidence thấp hơn ngưỡng được đánh dấu Loại (N, lý do <code>small</code>) và biến mất khỏi hàng đợi; áp dụng cả với dữ liệu nạp sau này. Áp cả lên biển <b>đã duyệt</b> (quyết định cũ được nhớ lại, không mất). Sửa ngưỡng hoặc tắt rồi Lưu thì biển nay đạt ngưỡng lấy lại đúng quyết định cũ. Frame đang ẩn và box vẽ tay không bị đụng.</span></span></label>
   <label class="scchk"><input type="checkbox" ${SC.boxfilter.keep_empty?'checked':''} onchange="SC.boxfilter.keep_empty=this.checked"><span><b>Giữ frame hết box (nhãn rỗng)</b><span class="hint">Mặc định frame không còn box nào bị bỏ khỏi dataset mới.</span></span></label>
   <div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" onclick="bfPreview()">Xem trước trên dataset của tôi</button><button class="mini" onclick="bfOpen()">Mở tab Lọc box với các tiêu chí này</button><span id="bfn" class="hint"></span></div></div>
+
+ <div class="card"><h4>6. Xuất dataset (Lưu &amp; kiểm tra)</h4>
+  <label class="scchk"><input type="checkbox" ${(SC.export&&SC.export.explicit_only)?'checked':''} onchange="SC.export=SC.export||{};SC.export.explicit_only=this.checked"><span><b>Chỉ xuất frame đã bấm Duyệt ở tab Frame (bỏ qua "Đã duyệt tự động")</b><span class="hint">Mặc định, frame có mọi biển đã chấm Y/N (kể cả chấm từ lưới crop) cũng được xuất và hiển thị là <b>Đã duyệt (tự động)</b>. Bật mục này nếu bạn muốn kiểm tra từng frame ở tab Frame và chỉ xuất những frame bạn đã chủ động bấm Duyệt (Enter).</span></span></label></div>
 
  <div style="display:flex;gap:8px;align-items:center"><button class="btn" style="background:#2b8a3e;border-color:#2b8a3e" onclick="saveSettings()">Lưu cấu hình</button><button class="btn" onclick="resetSettings()">Khôi phục mặc định</button><span class="hint">Mục 2 áp dụng ngay khi chọn; các mục còn lại cần bấm Lưu.</span></div></div>`}
 function fltFromCfg(b){FLT.w=b.min_w;FLT.h=b.min_h;FLT.a=b.min_area;FLT.c=b.min_conf;FLT.empty=b.keep_empty;FLT.page=0;FLT.i=0}

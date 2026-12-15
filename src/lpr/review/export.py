@@ -12,7 +12,7 @@ from .schema import write_csv
 INDEX_COLUMNS = ["sample_id", "image", "label", "split_source", "camera", "exclude_from_test", "n_boxes"]
 
 
-def frame_outcome(i):
+def frame_outcome(i, explicit_only=False):
     """'' nếu frame được đưa vào tập, ngược lại là lý do loại."""
     if i["frame"] == "rejected":
         return "rejected"
@@ -20,6 +20,8 @@ def frame_outcome(i):
         return "unresolved"
     if i["frame"] == "needs_fix" or i["fix"]:
         return "needs_fix"
+    if explicit_only and i["frame"] != "approved":
+        return "auto_only"
     if not i["kept"]:
         return "no_plates_left"
     return ""
