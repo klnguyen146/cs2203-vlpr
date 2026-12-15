@@ -37,15 +37,15 @@ AGENTS.md
 .aider*
 
 # LaTeX build artifacts
-paper/*.aux
-paper/*.bbl
-paper/*.blg
-paper/*.log
-paper/*.out
-paper/*.synctex.gz
-paper/*.fls
-paper/*.fdb_latexmk
-paper/*.pdf
+final_report/*.aux
+final_report/*.bbl
+final_report/*.blg
+final_report/*.log
+final_report/*.out
+final_report/*.synctex.gz
+final_report/*.fls
+final_report/*.fdb_latexmk
+final_report/*.pdf
 
 # dữ liệu công cụ duyệt nhãn
 review_work/

@@ -7,7 +7,7 @@ Nhóm:
 - Nguyễn Khánh Linh — 26848113
 - Đặng Anh Khoa — 26848099
 
-**Hạn nộp: 27/11/2026** (sản phẩm + slides + paper LaTeX).
+**Hạn nộp: 27/11/2026** (sản phẩm + slides + báo cáo tổng kết LaTeX).
 
 Đặc tả và các quyết định thiết kế: [SPEC.md](SPEC.md).
 
@@ -20,7 +20,7 @@ Nhóm:
 ├── src/lpr/data/dedup.py   # dedup ảnh bằng pHash
 ├── scripts/review.py       # lối vào của công cụ duyệt nhãn
 ├── scripts/demo.py         # demo localhost Stage 1 (Gradio)
-├── paper/                  # paper LaTeX (IEEEtran)
+├── final_report/           # báo cáo tổng kết LaTeX (IEEEtran)
 ├── team/                   # kế hoạch và tiến độ duyệt nhãn
 └── data/, weights/         # gitignored; dữ liệu nặng để trên Drive
 ```
