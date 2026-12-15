@@ -1,14 +1,23 @@
 {
- "ts": 1795061910.0630982,
+ "ts": 1795536081.0182872,
  "user": "A",
  "videos": {
+  "mixed": {
+   "done": 4254,
+   "fix": 0,
+   "frames": 261,
+   "pending": 0,
+   "plates": 4254,
+   "ready": 215,
+   "unsure": 0
+  },
   "v2a8d0a189d": {
    "done": 1870,
    "fix": 0,
    "frames": 334,
    "pending": 0,
    "plates": 1870,
-   "ready": 330,
+   "ready": 16,
    "unsure": 0
   },
   "v3dce772186": {
@@ -17,7 +26,7 @@
    "frames": 272,
    "pending": 0,
    "plates": 886,
-   "ready": 272,
+   "ready": 0,
    "unsure": 0
   },
   "v8c7e8101c8": {
@@ -26,7 +35,7 @@
    "frames": 339,
    "pending": 0,
    "plates": 2446,
-   "ready": 339,
+   "ready": 0,
    "unsure": 0
   }
  }
