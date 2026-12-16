@@ -8,7 +8,7 @@ import numpy as np
 
 from lpr.device import get_device
 
-TABLE_HEADERS = ["#", "x_c", "y_c", "w", "h", "conf"]  # tâm + kích thước theo pixel ảnh gốc, như output trong paper
+TABLE_HEADERS = ["#", "x_c", "y_c", "w", "h", "conf"]  # tâm + kích thước theo pixel ảnh gốc, như output trong báo cáo
 
 
 def load_run(run_dir):

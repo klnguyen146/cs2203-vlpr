@@ -60,7 +60,7 @@ Lưu ý:
 - Ghép tham lam theo conf giảm dần, ngưỡng IoU ≥ 0.5.
 - FP là box không đạt IoU ≥ 0.5 với GT nào.
 - `P = TP/(TP+FP)`, `R = TP/(TP+FN)`, F1.
-- Box dư trúng một biển đã khớp (D) **không báo cáo**. Notebook vẫn ghi `dup_per_image` nhưng paper và slide không dùng (chốt 2026-12-14).
+- Box dư trúng một biển đã khớp (D) **không báo cáo**. Notebook vẫn ghi `dup_per_image` nhưng báo cáo và slide không dùng (chốt 2026-12-14).
 - P/R mà Ultralytics in kèm mAP không dùng để báo cáo.
 
 **Metric báo cáo:**
@@ -78,7 +78,7 @@ Lưu ý:
 
 - **Tốc độ trên test:** 33.1 ms/ảnh (30.2 FPS). mAP50 test 0.695.
 - **Recall test theo cảnh:** `v2a8d0a189d` 0.672, `mixed` 0.479.
-- **Recall cộng dồn theo cạnh ngắn** (số trong paper; `results/stage1/*/recall_by_width_px.csv` trong repo vẫn là bản cũ đo theo độ rộng):
+- **Recall cộng dồn theo cạnh ngắn** (số trong báo cáo; `results/stage1/*/recall_by_width_px.csv` trong repo vẫn là bản cũ đo theo độ rộng):
   - Test: ≥10 px 0.920, ≥20 px 0.948, ≥28 px 0.949. Biển dưới 6 px chỉ bắt được 9.4%.
   - Val: ≥20 px 0.804, ≥28 px 0.947. Nhóm 25 px bất thường (recall 0.224), chưa rõ nguyên nhân.
 - **So sánh model:** YOLO26n (seed 26848113) có mAP thấp hơn YOLO26s trên cả val và test, nên chọn YOLO26s.
